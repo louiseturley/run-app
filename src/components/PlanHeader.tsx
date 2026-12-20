@@ -16,7 +16,7 @@ export function PlanHeader({ view, right }: { view: "week" | "all"; right?: stri
         <Segmented
           options={[
             { value: "week", label: "Week" },
-            { value: "all", label: `All ${TOTAL_WEEKS} weeks` },
+            { value: "all", label: `${TOTAL_WEEKS} week overview` },
           ]}
           value={shown}
           onChange={(v) => {

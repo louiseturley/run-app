@@ -36,7 +36,7 @@ function Gate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!signedIn) return;
     const t = setTimeout(() => {
-      for (const href of ["/", "/plan", "/plan/all", "/activities", "/settings"]) router.prefetch(href);
+      for (const href of ["/", "/plan", "/plan/all", "/activities", "/progress", "/settings"]) router.prefetch(href);
       if (anySession) router.prefetch(`/session/${anySession}`);
     }, 1000);
     return () => clearTimeout(t);

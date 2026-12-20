@@ -149,7 +149,7 @@ export function SessionScale({ session, marginTop = 24, animate = true }: { sess
   );
 }
 
-/** Week / All 16 weeks style switch. */
+/** Week / 16 week overview style switch. */
 export function Segmented<T extends string>({
   options,
   value,
@@ -202,7 +202,7 @@ export function TopBar({ left, right }: { left: ReactNode; right?: ReactNode }) 
 const TABS = [
   {
     href: "/",
-    label: "Today",
+    label: "In focus",
     icon: (on: boolean) => (
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={on ? 2 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z" />
@@ -228,6 +228,15 @@ const TABS = [
       </svg>
     ),
   },
+  {
+    href: "/progress",
+    label: "Progress",
+    icon: (on: boolean) => (
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={on ? 2 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 19h16M5 15l4.5-4.5 3.5 3 6-6.5M15 7h4v4" />
+      </svg>
+    ),
+  },
 ];
 
 export function TabBar() {
@@ -248,7 +257,7 @@ export function TabBar() {
         bottom: "max(22px, env(safe-area-inset-bottom))",
         zIndex: 20,
         display: "grid",
-        gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+        gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))`,
         padding: "6px 8px",
         borderRadius: 28,
         background: "rgba(255, 255, 255, 0.7)",

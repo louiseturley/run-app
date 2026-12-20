@@ -51,12 +51,12 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 
 ## Decisions already made
 
-- Tabs: Today, Plan, Activities. No Progress tab. Settings is the cog on Home.
+- Tabs: In focus, Plan, Activities, Progress (the first was called Today until 21 Dec 2026; the screen is still Home in code). Progress was added as a fourth tab on 21 Dec 2026 (Louise's call; it reverses the earlier "no Progress tab"). Settings is the cog on Home. In Plan, the switch reads "Week" and "16 week overview" (was "All 16 weeks"); the brief still calls that screen All 16 weeks.
 - Louise can drag any session to any day this week or next. Dragging is never blocked. Rules in `docs/rules.md` marked "Block" apply to what the app itself schedules or adapts, not to her manual moves.
 - No hard limits on weekly km increases, and no rule against hard sessions on consecutive days (removed on purpose).
 - Easy runs are judged more leniently than the running chat's draft (already updated in `docs/rules.md`).
 - Weeks 3 and later are read-only in the Plan tab, because the adaptive rules may rewrite them. Past weeks are read-only and show results.
-- "How you're going" text comes from the improvement metrics in section 3 of the rules. Early on it says week 1 is about settling in. Where it shows is not decided yet: it was taken off All 16 weeks on 21 Dec 2026, and Louise will choose a new place (ask her before building it).
+- "How you're going" text comes from the improvement metrics in section 3 of the rules. It lives at the top of the Progress tab (design 60, decided 21 Dec 2026): one word (Improving, Flat, Declining; "Settling in" before week 5) and a sentence on why, then km per week as bars in phase colours, then "The details" rows (easy runs, intervals, threshold, long runs, sessions done). Until stage 4, the metric rows show a dash; sessions done is counted already. Checkpoints, the 5K best and the trends (VO2 max, cadence and so on) were tried and left off on purpose.
 - Manual sessions are tagged "Manual". There's no "Added" or "On target" pill in Activities.
 - Settings (decided 20 Dec 2026) holds: the Garmin connection status, the Export for Claude button (stage 6), and sign out. Race day is not chosen in Settings yet; the app shows Sat 10 Apr.
 - Gym: week 1 starts with Tue Pull and Thu Push. Later weeks start empty; Louise adds gym sessions herself. (Renamed 21 Dec 2026 from "Back & biceps" and "Shoulders, chest, triceps"; sessions saved under the old names are renamed when the app loads.)
@@ -75,7 +75,7 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 1. App shell: three tabs, Home, Plan (week view with drag, add gym or run, next week, 16-week list anchored to this week), workout details, Activities. Use real data from `plan.json`. Ticks save to Supabase.
 2. intervals.icu sync: athlete ID and API key as Vercel environment variables, Settings shows the connection status with a Check connection button, matching runs to planned sessions, the log-a-run sheet states, the manual fallback, found-later banner.
 3. Judging (section 2): verdicts on completed details, Activities cards, the Home "Complete" row.
-4. Improvement (section 3): "How you're going" (place to be decided with Louise), weekly status.
+4. Improvement (section 3): fill in the Progress tab (status word, the sentence, the detail rows), weekly status.
 5. Adaptation (section 1) and limits (section 4): run after each logged session and on Sunday night; write to `adjustments`; show what changed.
 6. Export for Claude: a button in Settings that copies or downloads the plan as it now stands, recent results and the adjustment log, as markdown plus JSON, for Louise's running chat.
 

@@ -119,3 +119,27 @@ export function SettingsLoading() {
     </main>
   );
 }
+
+export function ProgressLoading() {
+  return (
+    <main className="screen" aria-busy="true" aria-label="Loading">
+      <TopBar left="Progress" right={formatDay(todayNZ())} />
+      <Box w={120} h={12} style={{ marginTop: 32 }} />
+      <Box w={220} h={40} r={8} style={{ marginTop: 14 }} />
+      <Box w="100%" h={14} style={{ marginTop: 16 }} />
+      <Box w="70%" h={14} style={{ marginTop: 8 }} />
+      <Box w="100%" h={88} r={8} style={{ marginTop: 40 }} />
+      <div style={{ marginTop: 40, borderTop: `1px solid ${DIVIDER}` }}>
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: 64, borderBottom: `1px solid ${DIVIDER}` }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <Box w={100} h={14} />
+              <Box w={150} h={10} />
+            </div>
+            <Box w={40} h={14} />
+          </div>
+        ))}
+      </div>
+    </main>
+  );
+}

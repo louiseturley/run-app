@@ -6,18 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { PlanHeader } from "@/components/PlanHeader";
 import { dayName, dayOfMonth, formatDay, formatRange, todayNZ } from "@/lib/dates";
 import { PHASE_LABEL, RACE_DATE, TOTAL_WEEKS, WEEKS, weekEnd, weekOf, weekStart, type Phase } from "@/lib/plan";
-import { DIVIDER, GREY, INK, LOOKS, lookOf, minutes, summary, title } from "@/lib/session";
+import { DIVIDER, GREY, INK, LOOKS, PHASE_COLOR, lookOf, minutes, summary, title } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { byDayOrder } from "@/lib/week";
 
-const PHASE_COLOR: Record<Phase, string> = {
-  foundation: "#8F98FF",
-  build: "#00C9B7",
-  specific: "#4B57E8",
-  down: "#D5D9D3",
-  taper: "#C2F95A",
-  race: INK,
-};
 
 export default function AllWeeks() {
   const { sessions, gyms } = useStore();

@@ -1,5 +1,5 @@
 // Everything the screens show about a run: names, headline, minutes, steps, the tick scale and copy.
-import { COOLDOWN_MIN, EASY_BAND, RACE_GOAL_S, WARMUP_MIN } from "./plan";
+import { COOLDOWN_MIN, EASY_BAND, RACE_GOAL_S, WARMUP_MIN, type Phase } from "./plan";
 import { band, clock, km, pace, round5, word } from "./format";
 import type { PlannedSession, Prescription, RunKind } from "./types";
 
@@ -7,6 +7,16 @@ export const INK = "#0E2A2C";
 export const GREY = "#4F5B57";
 export const DIVIDER = "rgba(14, 42, 44, 0.1)";
 const LAVENDER = "#8F98FF";
+
+/** Phase colours: the 16-week strip and the Progress distance bars. */
+export const PHASE_COLOR: Record<Phase, string> = {
+  foundation: "#8F98FF",
+  build: "#00C9B7",
+  specific: "#4B57E8",
+  down: "#D5D9D3",
+  taper: "#C2F95A",
+  race: INK,
+};
 
 export interface Look {
   color: string; // session colour (ticks, pills, dots)
