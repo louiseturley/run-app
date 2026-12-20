@@ -25,7 +25,7 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 
 - Next.js (App Router) + TypeScript, deployed on Vercel from GitHub. Every push to `main` deploys.
 - PWA: web manifest, `display: standalone`, apple-touch-icon, works offline for viewing the plan.
-- Supabase (Postgres) for all data. Simple auth so only Louise can read or write (email magic link is fine).
+- Supabase (Postgres) for all data. Sign-in is email and password (decided 20 Dec 2026: Supabase's free plan can't add a code to its emails, and magic links don't open the home-screen app). New sign-ups are turned off in Supabase.
 - intervals.icu API for activities. Basic auth: username `API_KEY`, password = her API key. Athlete ID from her intervals.icu settings. Call it only from server routes; the key lives in Vercel environment variables, never in the browser.
 - Rules engine: plain TypeScript functions in `src/rules/`, one file per section of `docs/rules.md`, every threshold in one `rules.config.ts`. Each rule gets table-driven tests using the examples in the doc.
 
@@ -57,11 +57,14 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 - Weeks 3 and later are read-only in the Plan tab, because the adaptive rules may rewrite them. Past weeks are read-only and show results.
 - "How you're going" text comes from the improvement metrics in section 3 of the rules. Early on it says week 1 is about settling in.
 - Manual sessions are tagged "Manual". There's no "Added" or "On target" pill in Activities.
+- Settings (decided 20 Dec 2026) holds: the Garmin connection status, the Export for Claude button (stage 6), and sign out. Race day is not chosen in Settings yet; the app shows Sat 10 Apr.
+- Gym: week 1 starts with Tue Back & biceps and Thu Shoulders, chest, triceps. Later weeks start empty; Louise adds gym sessions herself.
+- All 16 weeks uses the design with the phase strip (40–44), not the one without (45–49).
 
 ## Build order (each stage should work on its own before moving on)
 
 1. App shell: three tabs, Home, Plan (week view with drag, add gym or run, next week, 16-week list anchored to this week), workout details, Activities. Use real data from `plan.json`. Ticks save to Supabase.
-2. intervals.icu sync: settings screen for athlete ID and API key, matching runs to planned sessions, the log-a-run sheet states, the manual fallback, found-later banner.
+2. intervals.icu sync: athlete ID and API key as Vercel environment variables, Settings shows the connection status with a Check connection button, matching runs to planned sessions, the log-a-run sheet states, the manual fallback, found-later banner.
 3. Judging (section 2): verdicts on completed details, Activities cards, the Home "Complete" row.
 4. Improvement (section 3): "How you're going" on the 16-week screen, weekly status.
 5. Adaptation (section 1) and limits (section 4): run after each logged session and on Sunday night; write to `adjustments`; show what changed.
@@ -69,11 +72,10 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 
 ## Not designed yet (ask Louise before building these)
 
-- Settings screen content (likely: run data connection, shoes, race date and goal, export).
 - Daily check-in (the rules use fatigue, sleep, niggle, illness, football). Keep it 20 seconds and optional.
 - RPE: the rules use it, but the log-a-run sheet doesn't ask for it yet.
 - A ticked-off gym day; missed and skipped sessions; how an adapted session is shown.
-- App icon and name.
+- App icon and name (a placeholder icon and the name "Run" are in place).
 
 ## Style
 
