@@ -119,6 +119,21 @@ button {
   -webkit-touch-callout: none;
 }
 
+/* Grey boxes standing in for words while a screen loads. */
+.skeleton {
+  background: #eef0ec;
+  animation: skeleton 1.2s ease-in-out infinite;
+}
+@keyframes skeleton {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
 /* The gap a workout leaves while it's being moved. */
 .ghost > * {
   visibility: hidden;
@@ -135,7 +150,8 @@ button {
   .strip,
   .sheet-in,
   .fade-in,
-  .dot {
+  .dot,
+  .skeleton {
     animation: none;
   }
 }
