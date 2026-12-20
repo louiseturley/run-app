@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Workout test · threshold</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0E2A2C;text-decoration:none}a:hover{opacity:.7}
+button{font-family:inherit;cursor:pointer}
+sup{font-size:11px;font-weight:500;vertical-align:top;position:relative;top:4px;margin-left:3px;letter-spacing:0}
+.strip{animation:slide .45s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes slide{from{transform:translateY(18px);opacity:0}to{transform:translateY(0);opacity:1}}
+.tick{transform-box:fill-box;transform-origin:50% 100%;animation:rise .5s ease-out both}
+@keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion: reduce){.tick,.strip{animation:none}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; padding: 54px 24px 0; background: #FFFFFF; font-family: 'Inter Tight', sans-serif; color: #0E2A2C; display: flex; flex-direction: column; overflow: hidden">
+  <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; padding: 0 0 12px; border-bottom: 1px solid rgba(14, 42, 44, 0.1)">
+    <span>Wed 23 Dec</span>
+    <span style="display: flex; align-items: center; gap: 12px"><span style="color: #4F5B57; font-weight: 500">Week 1 / 16</span><a href="#settings" aria-label="Settings" style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></a></span>
+  </div>
+
+  <section aria-label="Today's session" style="display: flex; flex-direction: column; margin-top: 30px">
+    <span style="align-self: flex-start; font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: #0E2A2C; color: #FFFFFF; margin-bottom: 14px">Today</span>
+    <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 500; color: #4F5B57">
+      <span><span style="color: #0E2A2C; font-weight: 600">Threshold</span> · Evo SL</span>
+      <span>42min</span>
+    </div>
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; margin-top: 8px">
+      <h1 style="margin: 0; font-size: 84px; line-height: 0.95; font-weight: 400; letter-spacing: -0.065em">2×8<span style="font-size: 24px; letter-spacing: -0.02em; margin-left: 4px">min</span></h1>
+      <button type="button" aria-label="Mark threshold as complete" style="width: 52px; height: 52px; flex-shrink: 0; margin-bottom: 6px; border-radius: 26px; border: 1.5px solid #0E2A2C; background: #FFFFFF; color: #0E2A2C; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></button>
+    </div>
+    <svg viewBox="0 0 342 48" width="100%" role="img" aria-label="Session from start to finish: warm up, two 8 minute threshold blocks with a 2 minute jog, cool down" style="margin-top: 24px">
+      <rect class="tick" x="0.84" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.00s"></rect>
+      <rect class="tick" x="5.11" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.01s"></rect>
+      <rect class="tick" x="9.39" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.02s"></rect>
+      <rect class="tick" x="13.66" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.02s"></rect>
+      <rect class="tick" x="17.94" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.03s"></rect>
+      <rect class="tick" x="22.21" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.04s"></rect>
+      <rect class="tick" x="26.49" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.05s"></rect>
+      <rect class="tick" x="30.76" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.06s"></rect>
+      <rect class="tick" x="35.04" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.06s"></rect>
+      <rect class="tick" x="39.31" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.07s"></rect>
+      <rect class="tick" x="43.59" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.08s"></rect>
+      <rect class="tick" x="47.86" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.09s"></rect>
+      <rect class="tick" x="52.14" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.10s"></rect>
+      <rect class="tick" x="56.41" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.10s"></rect>
+      <rect class="tick" x="60.69" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.11s"></rect>
+      <rect class="tick" x="64.96" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.12s"></rect>
+      <rect class="tick" x="69.24" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.13s"></rect>
+      <rect class="tick" x="73.51" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.14s"></rect>
+      <rect class="tick" x="77.79" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.14s"></rect>
+      <rect class="tick" x="82.06" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.15s"></rect>
+      <rect class="tick" x="86.34" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.16s"></rect>
+      <rect class="tick" x="90.61" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.17s"></rect>
+      <rect class="tick" x="94.89" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.18s"></rect>
+      <rect class="tick" x="99.16" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.18s"></rect>
+      <rect class="tick" x="103.44" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.19s"></rect>
+      <rect class="tick" x="107.71" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.20s"></rect>
+      <rect class="tick" x="111.99" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.21s"></rect>
+      <rect class="tick" x="116.26" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.22s"></rect>
+      <rect class="tick" x="120.54" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.22s"></rect>
+      <rect class="tick" x="124.81" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.23s"></rect>
+      <rect class="tick" x="129.09" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.24s"></rect>
+      <rect class="tick" x="133.36" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.25s"></rect>
+      <rect class="tick" x="137.64" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.26s"></rect>
+      <rect class="tick" x="141.91" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.26s"></rect>
+      <rect class="tick" x="146.19" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.27s"></rect>
+      <rect class="tick" x="150.46" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.28s"></rect>
+      <rect class="tick" x="154.74" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.29s"></rect>
+      <rect class="tick" x="159.01" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.30s"></rect>
+      <rect class="tick" x="163.29" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.30s"></rect>
+      <rect class="tick" x="167.56" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.31s"></rect>
+      <rect class="tick" x="171.84" y="36" width="2.6" height="12" fill="#A9AEEA" style="animation-delay: 0.32s"></rect>
+      <rect class="tick" x="176.11" y="36" width="2.6" height="12" fill="#A9AEEA" style="animation-delay: 0.33s"></rect>
+      <rect class="tick" x="180.39" y="36" width="2.6" height="12" fill="#A9AEEA" style="animation-delay: 0.34s"></rect>
+      <rect class="tick" x="184.66" y="36" width="2.6" height="12" fill="#A9AEEA" style="animation-delay: 0.34s"></rect>
+      <rect class="tick" x="188.94" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.35s"></rect>
+      <rect class="tick" x="193.21" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.36s"></rect>
+      <rect class="tick" x="197.49" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.37s"></rect>
+      <rect class="tick" x="201.76" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.38s"></rect>
+      <rect class="tick" x="206.04" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.38s"></rect>
+      <rect class="tick" x="210.31" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.39s"></rect>
+      <rect class="tick" x="214.59" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.40s"></rect>
+      <rect class="tick" x="218.86" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.41s"></rect>
+      <rect class="tick" x="223.14" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.42s"></rect>
+      <rect class="tick" x="227.41" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.42s"></rect>
+      <rect class="tick" x="231.69" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.43s"></rect>
+      <rect class="tick" x="235.96" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.44s"></rect>
+      <rect class="tick" x="240.24" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.45s"></rect>
+      <rect class="tick" x="244.51" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.46s"></rect>
+      <rect class="tick" x="248.79" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.46s"></rect>
+      <rect class="tick" x="253.06" y="0" width="2.6" height="48" fill="#5A63D0" style="animation-delay: 0.47s"></rect>
+      <rect class="tick" x="257.34" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.48s"></rect>
+      <rect class="tick" x="261.61" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.49s"></rect>
+      <rect class="tick" x="265.89" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.50s"></rect>
+      <rect class="tick" x="270.16" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.50s"></rect>
+      <rect class="tick" x="274.44" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.51s"></rect>
+      <rect class="tick" x="278.71" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.52s"></rect>
+      <rect class="tick" x="282.99" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.53s"></rect>
+      <rect class="tick" x="287.26" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.54s"></rect>
+      <rect class="tick" x="291.54" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.54s"></rect>
+      <rect class="tick" x="295.81" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.55s"></rect>
+      <rect class="tick" x="300.09" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.56s"></rect>
+      <rect class="tick" x="304.36" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.57s"></rect>
+      <rect class="tick" x="308.64" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.58s"></rect>
+      <rect class="tick" x="312.91" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.58s"></rect>
+      <rect class="tick" x="317.19" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.59s"></rect>
+      <rect class="tick" x="321.46" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.60s"></rect>
+      <rect class="tick" x="325.74" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.61s"></rect>
+      <rect class="tick" x="330.01" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.62s"></rect>
+      <rect class="tick" x="334.29" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.62s"></rect>
+      <rect class="tick" x="338.56" y="28" width="2.6" height="20" fill="#A9AEEA" style="animation-delay: 0.63s"></rect>
+    </svg>
+    <div style="display: grid; grid-template-columns: 12fr 18fr 10fr; column-gap: 8px; margin-top: 18px; padding-bottom: 26px; border-bottom: 1px solid rgba(14, 42, 44, 0.1)">
+      <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 28px; line-height: 1; font-weight: 400; letter-spacing: -0.045em">12<span style="font-size: 13px; letter-spacing: 0; margin-left: 2px">min</span></span><span style="font-size: 13px; color: #4F5B57">Warm up</span></div>
+      <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 28px; line-height: 1; font-weight: 400; letter-spacing: -0.045em">2×8<span style="font-size: 13px; letter-spacing: 0; margin-left: 2px">min</span></span><span style="font-size: 13px; color: #4F5B57">4:58–5:05/km, 2min jog</span></div>
+      <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 28px; line-height: 1; font-weight: 400; letter-spacing: -0.045em">10<span style="font-size: 13px; letter-spacing: 0; margin-left: 2px">min</span></span><span style="font-size: 13px; color: #4F5B57">Cool down</span></div>
+    </div>
+  </section>
+
+  <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-top: 34px">
+    <span>This week</span><span style="color: #4F5B57; font-weight: 500">8.4km&nbsp;&nbsp;•&nbsp;&nbsp;2 / 6</span>
+  </div>
+  <div style="display: flex; flex-direction: column; margin-top: 14px">
+    <div class="strip" style="height: 64px; box-sizing: border-box; margin-top: 0; border-radius: 20px 20px 0 0; background: #CBEEEA; padding: 14px 16px 0; display: flex; justify-content: space-between; align-items: flex-start; color: #0E2A2C; animation-delay: 0.15s">
+      <span style="display: flex; align-items: baseline; gap: 10px; min-width: 0; overflow: hidden; padding-right: 10px; opacity: 0.5;"><span style="font-size: 12px; font-weight: 500; width: 28px; flex-shrink: 0">Mon</span><span style="font-size: 21px; font-weight: 300; letter-spacing: -0.03em; white-space: nowrap; text-decoration: line-through; text-decoration-thickness: 1.5px">Intervals</span></span>
+      <span style="display: flex; align-items: center; gap: 8px; flex-shrink: 0; opacity: 0.5;"><span style="min-width: 60px; text-align: right; font-size: 20px; font-weight: 500; letter-spacing: -0.03em">48<span style="font-size: 12px; margin-left: 2px">min</span></span></span>
+    </div>
+    <div class="strip" style="height: 64px; box-sizing: border-box; margin-top: -16px; border-radius: 20px 20px 0 0; background: #E2E5DF; padding: 14px 16px 0; display: flex; justify-content: space-between; align-items: flex-start; color: #0E2A2C; animation-delay: 0.21s">
+      <span style="display: flex; align-items: baseline; gap: 10px; min-width: 0; overflow: hidden; padding-right: 10px; opacity: 0.5;"><span style="font-size: 12px; font-weight: 500; width: 28px; flex-shrink: 0">Tue</span><span style="font-size: 21px; font-weight: 300; letter-spacing: -0.03em; white-space: nowrap; text-decoration: line-through; text-decoration-thickness: 1.5px">Back &amp; biceps</span></span>
+      <span style="display: flex; align-items: center; gap: 8px; flex-shrink: 0; opacity: 0.5;"><span style="min-width: 60px; text-align: right; font-size: 20px; font-weight: 500; letter-spacing: -0.03em"><span style="font-size: 14px">Gym</span></span></span>
+    </div>
+    <div class="strip" style="height: 64px; box-sizing: border-box; margin-top: -16px; border-radius: 20px 20px 0 0; background: #D3D7F5; padding: 14px 16px 0; display: flex; justify-content: space-between; align-items: flex-start; color: #0E2A2C; animation-delay: 0.27s">
+      <span style="display: flex; align-items: baseline; gap: 10px; min-width: 0; overflow: hidden; padding-right: 10px; "><span style="font-size: 12px; font-weight: 500; width: 28px; flex-shrink: 0">Wed</span><span style="font-size: 21px; font-weight: 400; letter-spacing: -0.03em; white-space: nowrap;">Threshold</span></span>
+      <span style="display: flex; align-items: center; gap: 8px; flex-shrink: 0; "><span style="font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #5A63D0; color: #FFFFFF">Today</span><span style="min-width: 60px; text-align: right; font-size: 20px; font-weight: 500; letter-spacing: -0.03em">42<span style="font-size: 12px; margin-left: 2px">min</span></span></span>
+    </div>
+    <div class="strip" style="height: 64px; box-sizing: border-box; margin-top: -16px; border-radius: 20px 20px 0 0; background: #E9EAFC; padding: 14px 16px 0; display: flex; justify-content: space-between; align-items: flex-start; color: #0E2A2C; animation-delay: 0.33s">
+      <span style="display: flex; align-items: baseline; gap: 10px; min-width: 0; overflow: hidden; padding-right: 10px; "><span style="font-size: 12px; font-weight: 500; width: 28px; flex-shrink: 0">Thu</span><span style="font-size: 21px; font-weight: 400; letter-spacing: -0.03em; white-space: nowrap">Easy</span><span style="font-size: 12px; color: #0E2A2C; opacity: 0.75; margin-left: -5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0">+ Shoulders, chest, triceps</span></span>
+      <span style="display: flex; align-items: center; gap: 8px; flex-shrink: 0; "><span style="min-width: 60px; text-align: right; font-size: 20px; font-weight: 500; letter-spacing: -0.03em">35<span style="font-size: 12px; margin-left: 2px">min</span></span></span>
+    </div>
+    <div class="strip" style="height: 64px; box-sizing: border-box; margin-top: -16px; border-radius: 20px 20px 0 0; background: #E3F5C8; padding: 14px 16px 0; display: flex; justify-content: space-between; align-items: flex-start; color: #0E2A2C; animation-delay: 0.39s">
+      <span style="display: flex; align-items: baseline; gap: 10px; min-width: 0; overflow: hidden; padding-right: 10px; "><span style="font-size: 12px; font-weight: 500; width: 28px; flex-shrink: 0">Sat</span><span style="font-size: 21px; font-weight: 400; letter-spacing: -0.03em; white-space: nowrap">Long run</span></span>
+      <span style="display: flex; align-items: center; gap: 8px; flex-shrink: 0; "><span style="min-width: 60px; text-align: right; font-size: 20px; font-weight: 500; letter-spacing: -0.03em">50<span style="font-size: 12px; margin-left: 2px">min</span></span></span>
+    </div>
+  </div>
+  <nav aria-label="Main" style="position: absolute; left: 20px; right: 20px; bottom: 22px; z-index: 20; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 6px 8px; border-radius: 28px; background: rgba(255, 255, 255, 0.7); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); border: 1px solid rgba(14, 42, 44, 0.08); box-shadow: 0 10px 30px rgba(14, 42, 44, 0.12)"><a href="#today" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: #0E2A2C; font-size: 11px; font-weight: 600"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"></path></svg>Today</a><a href="#plan" style="display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: rgba(14, 42, 44, 0.5); font-size: 11px; font-weight: 500"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"></rect><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"></path></svg>Plan</a><a href="#activities" style="display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: rgba(14, 42, 44, 0.5); font-size: 11px; font-weight: 500"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12.5h4l2.5-6 5 12 2.5-6H21"></path></svg>Activities</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { done: false }; }
+renderVals() {
+const done = this.state.done;
+return {
+toggleDone: () => this.setState({ done: !this.state.done }),
+doneAria: done ? 'Marked as done, tap to undo' : 'Mark as done',
+circleBg: done ? '#16BDB5' : '#C6F27A',
+todayTag: done ? 'Done' : 'Today',
+km: done ? '15.3' : '8.4'
+};
+}
+}
+</script>
+</body>
+</html>

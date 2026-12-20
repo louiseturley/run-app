@@ -1,0 +1,29 @@
+# Designs
+
+Final screens from Claude Design. Each file is one screen at 390px wide (iPhone). They were authored as Claude Design components, so open them for their HTML and inline styles: the colours, sizes, spacing and copy are exact. Some may not render perfectly in a plain browser because the design tool's runtime isn't included.
+
+## Screens
+
+| Files | Screen and state |
+|---|---|
+| 01–07 | Home: today's workout (intervals, threshold, easy, long run, gym only, easy + gym), rest day showing what's next |
+| 08 | Home: today's workout complete, next one shown big |
+| 10–14 | Log a run sheet (after the tick): checking Garmin, found, not synced yet, manual empty, manual filled |
+| 20–21 | Workout details, upcoming (intervals, threshold) |
+| 22–25 | Workout details, complete: with splits, without splits, Garmin run found later |
+| 26 | Workout details for a manual run (with Delete) |
+| 30–34 | Plan: this week, dragging a workout, add gym, add run, next week |
+| 40–44 | All 16 weeks, with the phase strip: week 1, mid-plan opened on this week, scrolled up, race week, plan complete |
+| 45–49 | All 16 weeks, without the strip (alternative; Louise to pick one) |
+| 50–52 | Activities: all, runs only, empty |
+
+## Design rules
+
+- Font: Inter Tight. Page background white. Ink #0E2A2C, grey text #4F5B57, dividers rgba(14, 42, 44, 0.1).
+- Session colours: intervals #16BDB5, threshold/quality B #5A63D0, easy #A9AEEA, long #9FD94A, gym #0E2A2C (grey #8A938F as a dot).
+- Ticket tints: intervals #CBEEEA, gym #E2E5DF, threshold #D3D7F5, easy #E9EAFC, long #E3F5C8.
+- Shoe cards: Evo SL on #F4F0E6, Superblast on #ECEAF8, with the drawings in `assets/`.
+- Session scale: thin vertical ticks, warm-up and cool-down in lavender, work reps taller in the session colour.
+- Complete: tick circle beside the headline (one per workout on two-workout days). Done tickets are struck through, faded, lighter weight.
+- Bottom nav: three items (Today, Plan, Activities) with icons, a floating frosted bar 22px from the bottom.
+- Units have no space (600m, 42min, 5:24/km). Seconds are "secs".

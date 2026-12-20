@@ -1,0 +1,315 @@
+"use client";
+// Small shared pieces, styled to match designs/screens.
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { CSSProperties, ReactNode } from "react";
+import { DIVIDER, GREY, INK, ticks as buildTicks } from "@/lib/session";
+import type { PlannedSession } from "@/lib/types";
+
+export function CheckIcon({ size = 22 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+export function ChevronLeft() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <path d="M15 6l-6 6 6 6" />
+    </svg>
+  );
+}
+
+export function ChevronRight() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <path d="M9 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+export function PlusIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+export function GripIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+      <circle cx="9" cy="6" r="1.6" />
+      <circle cx="15" cy="6" r="1.6" />
+      <circle cx="9" cy="12" r="1.6" />
+      <circle cx="15" cy="12" r="1.6" />
+      <circle cx="9" cy="18" r="1.6" />
+      <circle cx="15" cy="18" r="1.6" />
+    </svg>
+  );
+}
+
+export function CogIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+    </svg>
+  );
+}
+
+/** The round tick beside a headline. Filled in the session colour once done. */
+export function TickButton({
+  done,
+  color,
+  onClick,
+  label,
+  style,
+}: {
+  done: boolean;
+  color: string;
+  onClick: () => void;
+  label: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={done}
+      aria-label={done ? `${label} done, tap to undo` : `Mark ${label} as complete`}
+      style={{
+        width: 52,
+        height: 52,
+        flexShrink: 0,
+        borderRadius: 26,
+        border: done ? `1.5px solid ${color}` : `1.5px solid ${INK}`,
+        background: done ? color : "#FFFFFF",
+        color: done && color === INK ? "#FFFFFF" : INK,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        transition: "background 0.15s, border-color 0.15s",
+        ...style,
+      }}
+    >
+      <CheckIcon />
+    </button>
+  );
+}
+
+export function Pill({ children, bg, color, style }: { children: ReactNode; bg: string; color: string; style?: CSSProperties }) {
+  return (
+    <span style={{ fontSize: 12, fontWeight: 600, padding: "4px 10px", borderRadius: 999, background: bg, color, whiteSpace: "nowrap", ...style }}>
+      {children}
+    </span>
+  );
+}
+
+/** Big dark pill above a headline: "Today", "Next up · Sat 26 Dec". */
+export function HeadPill({ children }: { children: ReactNode }) {
+  return (
+    <span style={{ alignSelf: "flex-start", fontSize: 12, fontWeight: 600, padding: "5px 11px", borderRadius: 999, background: INK, color: "#FFFFFF", marginBottom: 14 }}>
+      {children}
+    </span>
+  );
+}
+
+/** 48 + "min" with the unit small. */
+export function Num({ value, unit, size, unitSize, spacing }: { value: string | number; unit: string; size: number; unitSize: number; spacing?: string }) {
+  return (
+    <span style={{ fontSize: size, letterSpacing: spacing }}>
+      {value}
+      {unit && <span style={{ fontSize: unitSize, letterSpacing: 0, marginLeft: 2 }}>{unit}</span>}
+    </span>
+  );
+}
+
+/** The session from start to finish as thin ticks. */
+export function SessionScale({ session, marginTop = 24, animate = true }: { session: PlannedSession; marginTop?: number; animate?: boolean }) {
+  const { ticks, height, label } = buildTicks(session);
+  const step = 342 / ticks.length;
+  return (
+    <svg viewBox={`0 0 342 ${height}`} width="100%" role="img" aria-label={`Session from start to finish: ${label}`} style={{ display: "block", marginTop }}>
+      {ticks.map((t, i) => (
+        <rect
+          key={i}
+          className={animate ? "tick" : undefined}
+          x={(i * step + (step - t.w) / 2).toFixed(2)}
+          y={height === 20 ? 0 : t.y}
+          width={t.w}
+          height={height === 20 ? 20 : t.h}
+          fill={t.fill}
+          style={animate ? { animationDelay: `${((i / ticks.length) * 0.7).toFixed(2)}s` } : undefined}
+        />
+      ))}
+    </svg>
+  );
+}
+
+/** Week / All 16 weeks style switch. */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  height = 36,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  height?: number;
+}) {
+  return (
+    <div style={{ display: "flex", padding: 3, borderRadius: 999, background: "#F2F3F0" }}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(o.value)}
+            style={{
+              flex: 1,
+              height,
+              border: 0,
+              borderRadius: 999,
+              background: on ? "#FFFFFF" : "transparent",
+              color: on ? INK : GREY,
+              fontSize: 13,
+              fontWeight: on ? 600 : 500,
+            }}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function TopBar({ left, right }: { left: ReactNode; right?: ReactNode }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13, fontWeight: 600, padding: "0 0 12px", borderBottom: `1px solid ${DIVIDER}`, minHeight: 45 }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 4 }}>{left}</span>
+      {right && <span style={{ display: "flex", alignItems: "center", gap: 12, color: GREY, fontWeight: 500 }}>{right}</span>}
+    </div>
+  );
+}
+
+const TABS = [
+  {
+    href: "/",
+    label: "Today",
+    icon: (on: boolean) => (
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={on ? 2 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z" />
+      </svg>
+    ),
+  },
+  {
+    href: "/plan",
+    label: "Plan",
+    icon: (on: boolean) => (
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={on ? 2 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
+        <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+      </svg>
+    ),
+  },
+  {
+    href: "/activities",
+    label: "Activities",
+    icon: (on: boolean) => (
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={on ? 2 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3 12.5h4l2.5-6 5 12 2.5-6H21" />
+      </svg>
+    ),
+  },
+];
+
+export function TabBar() {
+  const path = usePathname();
+  const active = path === "/" ? "/" : TABS.find((t) => t.href !== "/" && path.startsWith(t.href))?.href;
+  return (
+    <nav
+      aria-label="Main"
+      style={{
+        position: "fixed",
+        left: "50%",
+        transform: "translateX(-50%)",
+        width: "calc(min(100vw, 430px) - 40px)",
+        bottom: "max(22px, env(safe-area-inset-bottom))",
+        zIndex: 20,
+        display: "grid",
+        gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+        padding: "6px 8px",
+        borderRadius: 28,
+        background: "rgba(255, 255, 255, 0.7)",
+        WebkitBackdropFilter: "blur(20px) saturate(180%)",
+        backdropFilter: "blur(20px) saturate(180%)",
+        border: "1px solid rgba(14, 42, 44, 0.08)",
+        boxShadow: "0 10px 30px rgba(14, 42, 44, 0.12)",
+      }}
+    >
+      {TABS.map((t) => {
+        const on = t.href === active;
+        return (
+          <Link
+            key={t.href}
+            href={t.href}
+            aria-current={on ? "page" : undefined}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 3,
+              padding: "6px 0",
+              color: on ? INK : "rgba(14, 42, 44, 0.5)",
+              fontSize: 11,
+              fontWeight: on ? 600 : 500,
+            }}
+          >
+            {t.icon(on)}
+            {t.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 50 }}>
+      <div className="fade-in" aria-hidden="true" onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(14, 42, 44, 0.42)" }} />
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        className="sheet-in"
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          margin: "0 auto",
+          width: "100%",
+          maxWidth: 430,
+          bottom: 0,
+          background: "#FFFFFF",
+          borderRadius: "28px 28px 0 0",
+          padding: "12px 24px calc(34px + env(safe-area-inset-bottom))",
+          display: "flex",
+          flexDirection: "column",
+          maxHeight: "92dvh",
+          overflowY: "auto",
+        }}
+      >
+        <span aria-hidden="true" style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, background: "rgba(14, 42, 44, 0.15)" }} />
+        {children}
+      </section>
+    </div>
+  );
+}

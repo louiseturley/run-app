@@ -1,0 +1,699 @@
+{
+  "name": "16-week 5K plan",
+  "athlete": "Louise",
+  "start": "2026-12-21",
+  "timezone": "Pacific/Auckland",
+  "goal_5k": "23:00",
+  "current_pb_5k": "23:49 (15 Dec 2026)",
+  "warmup_min": 12,
+  "cooldown_min": 10,
+  "easy_band_s_per_km": [
+    360,
+    390
+  ],
+  "shoes": {
+    "quality": "Adidas Adizero Evo SL",
+    "easy_and_long": "ASICS Superblast 3"
+  },
+  "default_week_pattern": "Mon Quality A, Tue gym, Wed Quality B, Thu easy + strides (+ gym), Sat long run. Days are defaults; Louise can drag any session to another day.",
+  "weeks": [
+    {
+      "week": 1,
+      "starts": "2026-12-21",
+      "phase": "foundation",
+      "approx_km": 28,
+      "quality_a": {
+        "type": "interval",
+        "reps": 5,
+        "rep_m": 600,
+        "band_s_per_km": [
+          265,
+          275
+        ],
+        "recovery": "400m easy jog",
+        "scored": true,
+        "note": null
+      },
+      "quality_b": {
+        "type": "threshold",
+        "blocks": 2,
+        "block_min": 8,
+        "band_s_per_km": [
+          298,
+          305
+        ],
+        "recovery": "2min easy jog"
+      },
+      "easy": {
+        "minutes": 30,
+        "strides": 4
+      },
+      "long": {
+        "minutes": 50,
+        "band_s_per_km": [
+          365,
+          395
+        ]
+      },
+      "default_days": {
+        "quality_a": "2026-12-21",
+        "quality_b": "2026-12-23",
+        "easy": "2026-12-24",
+        "long": "2026-12-26"
+      }
+    },
+    {
+      "week": 2,
+      "starts": "2026-12-28",
+      "phase": "foundation",
+      "approx_km": 34,
+      "quality_a": {
+        "type": "interval",
+        "reps": 6,
+        "rep_m": 600,
+        "band_s_per_km": [
+          265,
+          275
+        ],
+        "recovery": "400m easy jog",
+        "scored": true,
+        "note": null
+      },
+      "quality_b": {
+        "type": "threshold",
+        "blocks": 3,
+        "block_min": 8,
+        "band_s_per_km": [
+          298,
+          305
+        ],
+        "recovery": "2min easy jog"
+      },
+      "easy": {
+        "minutes": 35,
+        "strides": 4
+      },
+      "long": {
+        "minutes": 60,
+        "band_s_per_km": [
+          365,
+          395
+        ]
+      },
+      "default_days": {
+        "quality_a": "2026-12-28",
+        "quality_b": "2026-12-30",
+        "easy": "2026-12-31",
+        "long": "2027-01-02"
+      }
+    },
+    {
+      "week": 3,
+      "starts": "2027-01-04",
+      "phase": "foundation",
+      "approx_km": 35,
+      "quality_a": {
+        "type": "interval",
+        "reps": 5,
+        "rep_m": 800,
+        "band_s_per_km": [
+          265,
+          275
+        ],
+        "recovery": "400m easy jog",
+        "scored": true,
+        "note": null
+      },
+      "quality_b": {
+        "type": "threshold",
+        "blocks": 2,
+        "block_min": 12,
+        "band_s_per_km": [
+          298,
+          305
+        ],
+        "recovery": "2min easy jog"
+      },
+      "easy": {
+        "minutes": 35,
+        "strides": 4
+      },
+      "long": {
+        "minutes": 70,
+        "band_s_per_km": [
+          365,
+          395
+        ]
+      },
+      "default_days": {
+        "quality_a": "2027-01-04",
+        "quality_b": "2027-01-06",
+        "easy": "2027-01-07",
+        "long": "2027-01-09"
+      }
+    },
+    {
+      "week": 4,
+      "starts": "2027-01-11",
+      "phase": "down",
+      "approx_km": 28,
+      "quality_a": {
+        "type": "interval",
+        "reps": 4,
+        "rep_m": 800,
+        "band_s_per_km": [
+          265,
+          275
+        ],
+        "recovery": "400m easy jog",
+        "scored": true,
+        "note": null
+      },
+      "quality_b": {
+        "type": "tempo",
+        "block_min": 15,
+        "band_s_per_km": [
+          300,
+          308
+        ]
+      },
+      "easy": {
+        "minutes": 30,
+        "strides": 4
+      },
+      "long": {
+        "minutes": 55,
+        "band_s_per_km": [
+          365,
+          395
+        ]
+      },
+      "default_days": {
+        "quality_a": "2027-01-11",
+        "quality_b": "2027-01-13",
+        "easy": "2027-01-14",
+        "long": "2027-01-16"
+      }
+    },
+    {
+      "week": 5,
+      "starts": "2027-01-18",
+      "phase": "build",
+      "approx_km": 38,
+      "quality_a": {
+        "type": "interval",
+        "reps": 5,
+        "rep_m": 1000,
+        "band_s_per_km": [
+          268,
+          278
+        ],
+        "recovery": "400m easy jog",
+        "scored": true,
+        "note": null
+      },
+      "quality_b": {
+        "type": "threshold",
+        "blocks": 3,
+        "block_min": 10,
+        "band_s_per_km": [
+          298,
+          305
+        ],
+        "recovery": "2min easy jog"
+      },
+      "easy": {
+        "minutes": 40,
+        "strides": 6
+      },
+      "long": {
+        "minutes": 70,
+        "band_s_per_km": [
+          365,
+          395
+        ]
+      },
+      "default_days": {
+        "quality_a": "2027-01-18",
+        "quality_b": "2027-01-20",
+        "easy": "2027-01-21",
+        "long": "2027-01-23"
+      }
+    },
+    {
+      "week": 6,
+      "starts": "2027-01-25",
+      "phase": "build",
+      "approx_km": 33,
+      "quality_a": {
+        "type": "interval",
+        "reps": 5,
+        "rep_m": 600,
+        "band_s_per_km": [
+          265,
+          275
+        ],
+        "recovery": "400m easy jog",
+        "scored": true,
+        "note": "light"
+      },
+      "quality_b": {
+        "type": "time_trial",
+        "distance_km": 3.22
+      },
+      "easy": {
+        "minutes": 40,
+        "strides": 6
+      },
+      "long": {
+        "minutes": 70,
+        "band_s_per_km": [
+          365,
+          395
+        ]
+      },
+      "default_days": {
+        "quality_a": "2027-01-25",
+        "quality_b": "2027-01-27",
+        "easy": "2027-01-28",
+        "long": "2027-01-30"
+      }
+    },
+    {
+      "week": 7,
+      "starts": "2027-02-01",
+      "phase": "build",
+      "approx_km": 39,
+      "quality_a": {
+        "type": "interval",
+        "reps": 6,
+        "rep_m": 1000,
+        "band_s_per_km": [
+          268,
+          278
+        ],
+        "recovery": "400m easy jog",
+        "scored": true,
+        "note": null
+      },
+      "quality_b": {
+        "type": "tempo",
+        "block_min": 25,
+        "band_s_per_km": [
+          300,
+          308
+        ]
+      },
+      "easy": {
+        "minutes": 40,
+        "strides": 6
+      },
+      "long": {
+        "minutes": 75,
+        "band_s_per_km": [
+          365,
+          395
+        ]
+      },
+      "default_days": {
+        "quality_a": "2027-02-01",
+        "quality_b": "2027-02-03",
+        "easy": "2027-02-04",
+        "long": "2027-02-06"
+      }
+    },
+    {
+      "week": 8,
+      "starts": "2027-02-08",
+      "phase": "down",
+      "approx_km": 28,
+      "quality_a": {
+        "type": "interval",
+        "reps": 4,
+        "rep_m": 800,
+        "band_s_per_km": [
+          265,
+          275
+        ],
+        "recovery": "400m easy jog",
+        "scored": true,
+        "note": null
+      },
+      "quality_b": {
+        "type": "tempo",
+        "block_min": 15,
+        "band_s_per_km": [
+          300,
+          308
+        ]
+      },
+      "easy": {
+        "minutes": 30,
+        "strides": 6
+      },
+      "long": {
+        "minutes": 55,
+        "band_s_per_km": [
+          365,
+          395
+        ]
+      },
+      "default_days": {
+        "quality_a": "2027-02-08",
+        "quality_b": "2027-02-10",
+        "easy": "2027-02-11",
+        "long": "2027-02-13"
+      }
+    },
+    {
+      "week": 9,
+      "starts": "2027-02-15",
+      "phase": "specific",
+      "approx_km": 39,
+      "quality_a": {
+        "type": "interval",
+        "reps": 5,
+        "rep_m": 1200,
+        "band_s_per_km": [
+          270,
+          280
+        ],
+        "recovery": "400m easy jog",
+        "scored": true,
+        "note": null
+      },
+      "quality_b": {
+        "type": "goal_pace",
+        "blocks": 3,
+        "block_km": 1.6,
+        "goal_s_per_km": 280,
+        "recovery": "3min easy jog"
+      },
+      "easy": {
+        "minutes": 40,
+        "strides": 6
+      },
+      "long": {
+        "minutes": 75,
+        "band_s_per_km": [
+          365,
+          395
+        ]
+      },
+      "default_days": {
+        "quality_a": "2027-02-15",
+        "quality_b": "2027-02-17",
+        "easy": "2027-02-18",
+        "long": "2027-02-20"
+      }
+    },
+    {
+      "week": 10,
+      "starts": "2027-02-22",
+      "phase": "specific",
+      "approx_km": 39,
+      "quality_a": {
+        "type": "interval",
+        "reps": 6,
+        "rep_m": 1000,
+        "band_s_per_km": [
+          268,
+          278
+        ],
+        "recovery": "400m easy jog",
+        "scored": true,
+        "note": null
+      },
+      "quality_b": {
+        "type": "goal_pace",
+        "blocks": 2,
+        "block_km": 2.4,
+        "goal_s_per_km": 278,
+        "recovery": "3min easy jog"
+      },
+      "easy": {
+        "minutes": 40,
+        "strides": 6
+      },
+      "long": {
+        "minutes": 75,
+        "band_s_per_km": [
+          365,
+          395
+        ]
+      },
+      "default_days": {
+        "quality_a": "2027-02-22",
+        "quality_b": "2027-02-24",
+        "easy": "2027-02-25",
+        "long": "2027-02-27"
+      }
+    },
+    {
+      "week": 11,
+      "starts": "2027-03-01",
+      "phase": "specific",
+      "approx_km": 39,
+      "quality_a": {
+        "type": "interval",
+        "reps": 6,
+        "rep_m": 1000,
+        "band_s_per_km": [
+          268,
+          278
+        ],
+        "recovery": "400m easy jog",
+        "scored": true,
+        "note": null
+      },
+      "quality_b": {
+        "type": "goal_pace",
+        "blocks": 3,
+        "block_km": 1.6,
+        "goal_s_per_km": 278,
+        "recovery": "3min easy jog"
+      },
+      "easy": {
+        "minutes": 40,
+        "strides": 6
+      },
+      "long": {
+        "minutes": 75,
+        "band_s_per_km": [
+          365,
+          395
+        ]
+      },
+      "default_days": {
+        "quality_a": "2027-03-01",
+        "quality_b": "2027-03-03",
+        "easy": "2027-03-04",
+        "long": "2027-03-06"
+      }
+    },
+    {
+      "week": 12,
+      "starts": "2027-03-08",
+      "phase": "down",
+      "approx_km": 30,
+      "quality_a": {
+        "type": "interval",
+        "reps": 5,
+        "rep_m": 600,
+        "band_s_per_km": [
+          265,
+          275
+        ],
+        "recovery": "400m easy jog",
+        "scored": true,
+        "note": null
+      },
+      "quality_b": {
+        "type": "tempo",
+        "block_min": 20,
+        "band_s_per_km": [
+          300,
+          308
+        ]
+      },
+      "easy": {
+        "minutes": 30,
+        "strides": 6
+      },
+      "long": {
+        "minutes": 60,
+        "band_s_per_km": [
+          365,
+          395
+        ]
+      },
+      "default_days": {
+        "quality_a": "2027-03-08",
+        "quality_b": "2027-03-10",
+        "easy": "2027-03-11",
+        "long": "2027-03-13"
+      }
+    },
+    {
+      "week": 13,
+      "starts": "2027-03-15",
+      "phase": "specific",
+      "approx_km": 36,
+      "quality_a": {
+        "type": "interval",
+        "reps": 5,
+        "rep_m": 800,
+        "band_s_per_km": [
+          265,
+          275
+        ],
+        "recovery": "400m easy jog",
+        "scored": true,
+        "note": null
+      },
+      "quality_b": {
+        "type": "time_trial",
+        "distance_km": 5.0
+      },
+      "easy": {
+        "minutes": 40,
+        "strides": 6
+      },
+      "long": {
+        "minutes": 70,
+        "band_s_per_km": [
+          365,
+          395
+        ]
+      },
+      "default_days": {
+        "quality_a": "2027-03-15",
+        "quality_b": "2027-03-17",
+        "easy": "2027-03-18",
+        "long": "2027-03-20"
+      }
+    },
+    {
+      "week": 14,
+      "starts": "2027-03-22",
+      "phase": "taper",
+      "approx_km": 35,
+      "quality_a": {
+        "type": "interval",
+        "reps": 5,
+        "rep_m": 1000,
+        "band_s_per_km": [
+          268,
+          278
+        ],
+        "recovery": "400m easy jog",
+        "scored": true,
+        "note": null
+      },
+      "quality_b": {
+        "type": "goal_pace",
+        "blocks": 2,
+        "block_km": 2.4,
+        "goal_s_per_km": 276,
+        "recovery": "3min easy jog"
+      },
+      "easy": {
+        "minutes": 35,
+        "strides": 6
+      },
+      "long": {
+        "minutes": 65,
+        "band_s_per_km": [
+          365,
+          395
+        ]
+      },
+      "default_days": {
+        "quality_a": "2027-03-22",
+        "quality_b": "2027-03-24",
+        "easy": "2027-03-25",
+        "long": "2027-03-27"
+      }
+    },
+    {
+      "week": 15,
+      "starts": "2027-03-29",
+      "phase": "taper",
+      "approx_km": 28,
+      "quality_a": {
+        "type": "interval",
+        "reps": 5,
+        "rep_m": 600,
+        "band_s_per_km": [
+          265,
+          275
+        ],
+        "recovery": "400m easy jog",
+        "scored": true,
+        "note": null
+      },
+      "quality_b": {
+        "type": "goal_pace",
+        "blocks": 3,
+        "block_km": 1.0,
+        "goal_s_per_km": 276,
+        "recovery": "3min easy jog"
+      },
+      "easy": {
+        "minutes": 30,
+        "strides": 6
+      },
+      "long": {
+        "minutes": 50,
+        "band_s_per_km": [
+          365,
+          395
+        ]
+      },
+      "default_days": {
+        "quality_a": "2027-03-29",
+        "quality_b": "2027-03-31",
+        "easy": "2027-04-01",
+        "long": "2027-04-03"
+      }
+    },
+    {
+      "week": 16,
+      "starts": "2027-04-05",
+      "phase": "race",
+      "approx_km": 17,
+      "quality_a": {
+        "type": "interval",
+        "reps": 4,
+        "rep_m": 400,
+        "band_s_per_km": [
+          265,
+          275
+        ],
+        "recovery": "400m easy jog",
+        "scored": false,
+        "note": "sharpener"
+      },
+      "quality_b": {
+        "type": "easy",
+        "minutes": 20,
+        "strides": 6
+      },
+      "easy": null,
+      "long": null,
+      "default_days": {
+        "quality_a": "2027-04-05",
+        "quality_b": "2027-04-07",
+        "easy": "2027-04-08"
+      },
+      "race": {
+        "date_options": [
+          "2027-04-10",
+          "2027-04-11"
+        ],
+        "goal": "23:00",
+        "goal_s": 1380
+      }
+    }
+  ]
+}

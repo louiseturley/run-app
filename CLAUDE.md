@@ -1,0 +1,81 @@
+# Run app — project brief
+
+A personal running planner and tracker for one person (Louise), built as a home-screen web app (PWA) for iPhone. It runs her 16-week 5K plan, pulls her runs from Garmin through intervals.icu, judges each session against the plan, adapts the plan with fixed rules, and shows progress.
+
+Read this file at the start of every session. The other sources of truth:
+
+| File | What it holds |
+|---|---|
+| `data/plan.json` | The 16 weeks: dates, phases, every session with its pace band, default days, shoes |
+| `docs/rules.md` | Every rule: inputs, adaptation (section 1), judging (2), improvement (3), limits (4). All numbers live here |
+| `designs/screens/*.html` | Final screen designs (HTML + inline styles). Match them closely |
+| `designs/README.md` | Which design file is which screen and state, plus design rules |
+
+If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update the doc and the code together.
+
+## Key facts
+
+- Plan: Mon 21 Dec 2026 to race day, Sat 10 or Sun 11 Apr 2027 (not yet decided; keep both options). Goal 23:00 for 5K. Current PB 23:49 (15 Dec 2026).
+- Timezone: Pacific/Auckland. Weeks run Monday to Sunday.
+- Units: km, min/km, bpm. Paces are stored as seconds per km (4:36 = 276).
+- Shoes: Adidas Adizero Evo SL for quality sessions; ASICS Superblast 3 for easy and long runs.
+- Single user. No sign-up flow, no social features, no App Store.
+
+## Stack
+
+- Next.js (App Router) + TypeScript, deployed on Vercel from GitHub. Every push to `main` deploys.
+- PWA: web manifest, `display: standalone`, apple-touch-icon, works offline for viewing the plan.
+- Supabase (Postgres) for all data. Simple auth so only Louise can read or write (email magic link is fine).
+- intervals.icu API for activities. Basic auth: username `API_KEY`, password = her API key. Athlete ID from her intervals.icu settings. Call it only from server routes; the key lives in Vercel environment variables, never in the browser.
+- Rules engine: plain TypeScript functions in `src/rules/`, one file per section of `docs/rules.md`, every threshold in one `rules.config.ts`. Each rule gets table-driven tests using the examples in the doc.
+
+## Data (Supabase tables, suggested)
+
+- `planned_sessions`: one row per session from `plan.json`, plus its current date (after drags), adjusted reps/band (after rules), source (`plan` or `manual`), status (`planned`, `done`, `skipped`).
+- `activities`: runs from intervals.icu or typed in by hand: date, distance, time, avg pace, avg/max HR, laps (JSON), source (`garmin`, `manual`), linked `planned_session_id`.
+- `session_results`: verdict (`on_target`, `slightly_off`, `miss`), per-rep verdicts, fade, flags, rpe.
+- `gym_sessions`: name (Back & biceps, Shoulders chest triceps, Legs, BodyPump, Pilates, or custom), date, done, `legs_heavy`.
+- `daily_checkins`: fatigue, sleep, niggle, illness, football (fields in `docs/rules.md`). Optional; every rule must still work when a day has no check-in.
+- `adjustments`: log of every rule that fired: rule ID, what changed, when. Shown to Louise and included in the export.
+
+## How syncing works
+
+- Garmin watch, then the Garmin Connect phone app, then intervals.icu (automatic push). The app never talks to Garmin directly.
+- The app checks intervals.icu when it opens and when a run's tick is tapped. A PWA can't sync in the background.
+- Tick a run: show "Finding your run…", then either "Is this your run?" (distance, pace, time, rep check) or "Not on your Garmin yet" (Check again / Enter it myself).
+- Manual entry asks for distance and average pace only; time is worked out.
+- If a Garmin run turns up later for a day entered by hand, show the "Found on your Garmin" banner (Use Garmin run / Keep mine). There's also a "Find it on my Garmin" button on that day's details.
+- No laps: show the plan with dashes in place of actual values, and a tip to run it as a watch workout or press lap. Never ask Louise to type rep paces.
+- Gym ticks just mark the session done. No sheet.
+
+## Decisions already made
+
+- Tabs: Today, Plan, Activities. No Progress tab. Settings is the cog on Home.
+- Louise can drag any session to any day this week or next. Dragging is never blocked. Rules in `docs/rules.md` marked "Block" apply to what the app itself schedules or adapts, not to her manual moves.
+- No hard limits on weekly km increases, and no rule against hard sessions on consecutive days (removed on purpose).
+- Easy runs are judged more leniently than the running chat's draft (already updated in `docs/rules.md`).
+- Weeks 3 and later are read-only in the Plan tab, because the adaptive rules may rewrite them. Past weeks are read-only and show results.
+- "How you're going" text comes from the improvement metrics in section 3 of the rules. Early on it says week 1 is about settling in.
+- Manual sessions are tagged "Manual". There's no "Added" or "On target" pill in Activities.
+
+## Build order (each stage should work on its own before moving on)
+
+1. App shell: three tabs, Home, Plan (week view with drag, add gym or run, next week, 16-week list anchored to this week), workout details, Activities. Use real data from `plan.json`. Ticks save to Supabase.
+2. intervals.icu sync: settings screen for athlete ID and API key, matching runs to planned sessions, the log-a-run sheet states, the manual fallback, found-later banner.
+3. Judging (section 2): verdicts on completed details, Activities cards, the Home "Complete" row.
+4. Improvement (section 3): "How you're going" on the 16-week screen, weekly status.
+5. Adaptation (section 1) and limits (section 4): run after each logged session and on Sunday night; write to `adjustments`; show what changed.
+6. Export for Claude: a button in Settings that copies or downloads the plan as it now stands, recent results and the adjustment log, as markdown plus JSON, for Louise's running chat.
+
+## Not designed yet (ask Louise before building these)
+
+- Settings screen content (likely: run data connection, shoes, race date and goal, export).
+- Daily check-in (the rules use fatigue, sleep, niggle, illness, football). Keep it 20 seconds and optional.
+- RPE: the rules use it, but the log-a-run sheet doesn't ask for it yet.
+- A ticked-off gym day; missed and skipped sessions; how an adapted session is shown.
+- App icon and name.
+
+## Style
+
+- Writing in the app is short and plain. Units with no space (600m, 8.4km, 42min, 5:24/km, 158bpm). Seconds are "secs".
+- Ask Louise before adding any feature, rule or screen that isn't in this brief or the designs.

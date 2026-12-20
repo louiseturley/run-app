@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Workout details · threshold, complete, no laps</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0E2A2C;text-decoration:none}a:hover{opacity:.7}
+button{font-family:inherit;cursor:pointer}
+sup{font-size:11px;font-weight:500;vertical-align:top;position:relative;top:4px;margin-left:3px;letter-spacing:0}
+.strip{animation:slide .45s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes slide{from{transform:translateY(18px);opacity:0}to{transform:translateY(0);opacity:1}}
+.tick{transform-box:fill-box;transform-origin:50% 100%;animation:rise .5s ease-out both}
+@keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion: reduce){.tick,.strip{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1230px; box-sizing: border-box; padding: 54px 24px 48px; background: #FFFFFF; font-family: 'Inter Tight', sans-serif; color: #0E2A2C; display: flex; flex-direction: column">
+  <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; padding: 0 0 12px; border-bottom: 1px solid rgba(14, 42, 44, 0.1)">
+    <span style="display: flex; align-items: center; gap: 4px"><a href="#back" aria-label="Back" style="width: 32px; height: 32px; margin-left: -8px; display: flex; align-items: center; justify-content: center"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>Wed 23 Dec</span>
+    <span style="color: #4F5B57; font-weight: 500">Week 1 / 16</span>
+  </div>
+  <section aria-label="Session" style="display: flex; flex-direction: column; margin-top: 30px">
+    <span style="font-size: 13px; font-weight: 600; color: #5A63D0; margin-bottom: 10px">Complete</span>
+    <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 500; color: #4F5B57">
+      <span><span style="color: #0E2A2C; font-weight: 600">Threshold</span> · ran in Evo SL</span>
+      <span>38:20</span>
+    </div>
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; margin-top: 8px">
+      <h1 style="margin: 0; font-size: 84px; line-height: 0.95; font-weight: 400; letter-spacing: -0.065em">2×8<span style="font-size: 24px; letter-spacing: -0.02em; margin-left: 4px">min</span></h1>
+      <span role="img" aria-label="Completed" style="width: 52px; height: 52px; flex-shrink: 0; margin-bottom: 6px; border-radius: 26px; background: #5A63D0; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 26px; padding-bottom: 24px; border-bottom: 1px solid rgba(14, 42, 44, 0.1)">
+      <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span style="font-size: 26px; line-height: 1; font-weight: 400; letter-spacing: -0.05em">7.1<span style="font-size: 12px; letter-spacing: 0; margin-left: 2px">km</span></span><span style="font-size: 12px; color: #4F5B57">Distance</span></div><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span style="font-size: 26px; line-height: 1; font-weight: 400; letter-spacing: -0.05em">5:24<span style="font-size: 12px; letter-spacing: 0; margin-left: 2px">/km</span></span><span style="font-size: 12px; color: #4F5B57">Avg pace</span></div><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span style="font-size: 26px; line-height: 1; font-weight: 400; letter-spacing: -0.05em">38:20<span style="font-size: 12px; letter-spacing: 0; margin-left: 2px"></span></span><span style="font-size: 12px; color: #4F5B57">Time</span></div>
+    </div>
+  </section>
+  <section aria-label="How it went" style="margin-top: 24px; padding: 18px; border-radius: 22px; background: #E3E5F8; display: flex; flex-direction: column; gap: 6px">
+    <span style="font-size: 13px; color: #4F5B57">How it went</span>
+    <span style="font-size: 24px; line-height: 1.15; letter-spacing: -0.03em">Entered by you.</span>
+    <span style="font-size: 14px; line-height: 1.4; color: #4F5B57">You entered the distance and average pace, so there’s no detail for each block yet.</span>
+    <button type="button" style="margin-top: 12px; align-self: flex-start; height: 44px; padding: 0 18px; border: 1.5px solid #0E2A2C; border-radius: 999px; background: transparent; color: #0E2A2C; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"></path><path d="M20 5v6h-6"></path></svg>Find it on my Garmin</button>
+  </section>
+  <section aria-label="Planned and actual" style="margin-top: 32px">
+    <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 6px"><span>Step by step</span><span style="color: #4F5B57; font-weight: 500">Plan · Actual</span></div>
+    <ol style="list-style: none; margin: 0; padding: 0">
+      <li style="display: flex; gap: 14px; padding: 13px 0; border-top: 1px solid rgba(14, 42, 44, 0.1)">
+        <span aria-hidden="true" style="width: 4px; border-radius: 2px; background: #A9AEEA; flex-shrink: 0"></span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 17px; letter-spacing: -0.02em">Warm up</span><span style="font-size: 13px; color: #4F5B57">Plan 12:00 · 6:00–6:30 easy</span></span>
+        <span style="flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 5px"><span style="font-size: 17px; letter-spacing: -0.02em"><span style="color: rgba(14, 42, 44, 0.35)">—</span></span><span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #4F5B57"></span></span>
+      </li>
+      <li style="display: flex; gap: 14px; padding: 13px 0; border-top: 1px solid rgba(14, 42, 44, 0.1)">
+        <span aria-hidden="true" style="width: 4px; border-radius: 2px; background: #5A63D0; flex-shrink: 0"></span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 17px; letter-spacing: -0.02em">Block 1</span><span style="font-size: 13px; color: #4F5B57">Plan 8:00 · 4:58–5:05</span></span>
+        <span style="flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 5px"><span style="font-size: 17px; letter-spacing: -0.02em"><span style="color: rgba(14, 42, 44, 0.35)">—</span></span><span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #4F5B57"></span></span>
+      </li>
+      <li style="display: flex; gap: 14px; padding: 13px 0; border-top: 1px solid rgba(14, 42, 44, 0.1)">
+        <span aria-hidden="true" style="width: 4px; border-radius: 2px; background: #A9AEEA; flex-shrink: 0"></span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 17px; letter-spacing: -0.02em">Easy jog</span><span style="font-size: 13px; color: #4F5B57">Plan 2:00</span></span>
+        <span style="flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 5px"><span style="font-size: 17px; letter-spacing: -0.02em"><span style="color: rgba(14, 42, 44, 0.35)">—</span></span><span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #4F5B57"></span></span>
+      </li>
+      <li style="display: flex; gap: 14px; padding: 13px 0; border-top: 1px solid rgba(14, 42, 44, 0.1)">
+        <span aria-hidden="true" style="width: 4px; border-radius: 2px; background: #5A63D0; flex-shrink: 0"></span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 17px; letter-spacing: -0.02em">Block 2</span><span style="font-size: 13px; color: #4F5B57">Plan 8:00 · 4:58–5:05</span></span>
+        <span style="flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 5px"><span style="font-size: 17px; letter-spacing: -0.02em"><span style="color: rgba(14, 42, 44, 0.35)">—</span></span><span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #4F5B57"></span></span>
+      </li>
+      <li style="display: flex; gap: 14px; padding: 13px 0; border-top: 1px solid rgba(14, 42, 44, 0.1)">
+        <span aria-hidden="true" style="width: 4px; border-radius: 2px; background: #A9AEEA; flex-shrink: 0"></span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 17px; letter-spacing: -0.02em">Easy jog</span><span style="font-size: 13px; color: #4F5B57">Plan 2:00</span></span>
+        <span style="flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 5px"><span style="font-size: 17px; letter-spacing: -0.02em"><span style="color: rgba(14, 42, 44, 0.35)">—</span></span><span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #4F5B57"></span></span>
+      </li>
+      <li style="display: flex; gap: 14px; padding: 13px 0; border-top: 1px solid rgba(14, 42, 44, 0.1)">
+        <span aria-hidden="true" style="width: 4px; border-radius: 2px; background: #A9AEEA; flex-shrink: 0"></span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 17px; letter-spacing: -0.02em">Cool down</span><span style="font-size: 13px; color: #4F5B57">Plan 10:00 · 6:00–6:30 easy</span></span>
+        <span style="flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 5px"><span style="font-size: 17px; letter-spacing: -0.02em"><span style="color: rgba(14, 42, 44, 0.35)">—</span></span><span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #4F5B57"></span></span>
+      </li>
+    </ol>
+    <div style="border-top: 1px solid rgba(14, 42, 44, 0.1)"></div>
+  </section>
+  <section aria-label="Next time" style="margin-top: 28px; display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 13px; font-weight: 600">For splits next time</span>
+    <p style="margin: 0; padding-left: 14px; border-left: 2px solid #E2E5DF; font-size: 14px; line-height: 1.45; color: #4F5B57">Run it as a workout on your watch, or press lap at the start and end of each block. The app then fills this in from your Garmin.</p>
+  </section>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { done: false }; }
+renderVals() {
+const done = this.state.done;
+return {
+toggleDone: () => this.setState({ done: !this.state.done }),
+doneAria: done ? 'Marked as done, tap to undo' : 'Mark as done',
+circleBg: done ? '#16BDB5' : '#C6F27A',
+todayTag: done ? 'Done' : 'Today',
+km: done ? '15.3' : '8.4'
+};
+}
+}
+</script>
+</body>
+</html>
