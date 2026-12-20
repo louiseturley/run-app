@@ -302,7 +302,7 @@ export function TabBar({ onTap }: { onTap?: (href: string) => void }) {
               alignItems: "center",
               gap: 3,
               padding: "6px 0",
-              color: on ? INK : "rgba(14, 42, 44, 0.5)",
+              color: on ? INK : "#879595", // solid, so crossing lines in an icon don't show darker
               fontSize: 11,
               fontWeight: on ? 600 : 500,
             }}
