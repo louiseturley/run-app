@@ -152,7 +152,7 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
       {needsSplitsTip(s, activity) && (
         <section aria-label="Next time" style={{ marginTop: 28, display: "flex", flexDirection: "column", gap: 8 }}>
           <span style={{ fontSize: 13, fontWeight: 600 }}>For splits next time</span>
-          <p style={{ margin: 0, paddingLeft: 14, borderLeft: "2px solid #E4E8DC", fontSize: 14, lineHeight: 1.45, color: GREY }}>
+          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: INK }}>
             Run it as a workout on your watch, or press lap at the start and end of each {what}. The app then fills this in from your Garmin.
           </p>
         </section>
@@ -179,14 +179,14 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
 function ActualStep({ row }: { row: ActualRow }) {
   return (
     <li style={{ display: "flex", gap: 14, padding: "13px 0", borderTop: `1px solid ${DIVIDER}` }}>
-      <span aria-hidden="true" style={{ width: row.work ? 6 : 4, borderRadius: 2, background: row.color, flexShrink: 0 }} />
+      <span aria-hidden="true" style={{ width: 3, borderRadius: 2, background: row.color, flexShrink: 0 }} />
       <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-        <span style={{ fontSize: 17, letterSpacing: "-0.02em" }}>{row.label}</span>
-        <span style={{ fontSize: 13, color: GREY }}>{row.plan}</span>
+        <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{row.label}</span>
+        <span style={{ fontSize: 14, color: GREY }}>{row.plan}</span>
       </span>
       <span style={{ flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 5 }}>
-        <span style={{ fontSize: 17, letterSpacing: "-0.02em" }}>{row.actual ? row.actual.main : <span style={{ color: "rgba(14, 42, 44, 0.35)" }}>—</span>}</span>
-        {row.actual?.sub && <span style={{ fontSize: 13, color: GREY }}>{row.actual.sub}</span>}
+        <span style={{ fontSize: 16, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{row.actual ? row.actual.main : <span style={{ color: "rgba(14, 42, 44, 0.35)" }}>—</span>}</span>
+        {row.actual?.sub && <span style={{ fontSize: 14, color: GREY }}>{row.actual.sub}</span>}
       </span>
     </li>
   );

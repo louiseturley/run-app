@@ -138,7 +138,7 @@ export default function SessionDetails() {
           {steps(s).map((item, i) =>
             "repeat" in item ? (
               <li key={i} style={{ padding: "14px 0 4px", borderTop: `1px solid ${DIVIDER}` }}>
-                <span style={{ display: "inline-block", fontSize: 12, fontWeight: 600, padding: "4px 10px", borderRadius: 999, background: "#F2F3F0" }}>
+                <span style={{ display: "inline-block", fontSize: 13, fontWeight: 600, color: GREY }}>
                   Repeat {item.repeat}×
                 </span>
                 <ul style={{ listStyle: "none", margin: "4px 0 0", padding: "0 0 0 14px" }}>
@@ -158,8 +158,9 @@ export default function SessionDetails() {
       {tipList.length > 0 && (
         <section aria-label="Tips" style={{ marginTop: 28, display: "flex", flexDirection: "column", gap: 10 }}>
           <span style={{ fontSize: 13, fontWeight: 600 }}>From your plan</span>
-          {tipList.map((t) => (
-            <p key={t} style={{ margin: 0, paddingLeft: 14, borderLeft: "2px solid #E4E8DC", fontSize: 14, lineHeight: 1.45, color: GREY }}>
+          {/* The first tip reads darker, the rest grey. */}
+          {tipList.map((t, i) => (
+            <p key={t} style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: i === 0 ? INK : GREY }}>
               {t}
             </p>
           ))}
@@ -204,12 +205,12 @@ function BackButton({ onClick }: { onClick: () => void }) {
 function StepRow({ step }: { step: Step }) {
   return (
     <li style={{ display: "flex", gap: 14, padding: "14px 0", borderTop: `1px solid ${DIVIDER}` }}>
-      <span aria-hidden="true" style={{ width: step.work ? 6 : 4, borderRadius: 2, background: step.color, flexShrink: 0 }} />
+      <span aria-hidden="true" style={{ width: 3, borderRadius: 2, background: step.color, flexShrink: 0 }} />
       <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-        <span style={{ fontSize: 17, letterSpacing: "-0.02em" }}>{step.label}</span>
-        <span style={{ fontSize: 13, color: GREY }}>{step.sub}</span>
+        <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{step.label}</span>
+        <span style={{ fontSize: 14, color: GREY }}>{step.sub}</span>
       </span>
-      <span style={{ fontSize: 17, letterSpacing: "-0.02em", flexShrink: 0 }}>{step.right}</span>
+      <span style={{ fontSize: 16, fontWeight: 500, fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>{step.right}</span>
     </li>
   );
 }
