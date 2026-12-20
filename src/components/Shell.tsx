@@ -34,8 +34,8 @@ const TAB_LOADING: Record<string, ComponentType> = {
   "/progress": ProgressLoading,
 };
 
-/** Wait this long before showing grey boxes, so a screen that's already there doesn't flash them. */
-const SKELETON_DELAY_MS = 80;
+/** Wait this long before showing grey boxes. Most screens arrive sooner, and then the boxes never show. */
+const SKELETON_DELAY_MS = 250;
 
 function Gate({ children }: { children: ReactNode }) {
   const { auth, ready, error, clearError, sessions } = useStore();
@@ -84,7 +84,11 @@ function Gate({ children }: { children: ReactNode }) {
   if (auth === "signed-out") return <SignIn />;
   return (
     <>
-      {Waiting && <Waiting />}
+      {Waiting && (
+        <div className="boxes-in">
+          <Waiting />
+        </div>
+      )}
       {/* Kept, but hidden, while the grey boxes show, so the screen on its way isn't interrupted. */}
       <div style={{ display: Waiting ? "none" : "contents" }}>{children}</div>
       <TabBar onTap={setPending} />

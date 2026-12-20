@@ -189,3 +189,18 @@ button:not(:disabled):active,
 @media (prefers-reduced-motion: reduce) {
   .seg-pill { transition: none; }
 }
+
+/* Grey boxes for a slow screen fade in, so they never blink. The wrapper adds no box of its own. */
+.boxes-in {
+  display: contents;
+}
+.boxes-in > * {
+  animation: boxes-in 0.2s ease-out both;
+}
+@keyframes boxes-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boxes-in > * { animation: none; }
+}

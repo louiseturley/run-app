@@ -6,8 +6,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { PlanHeader, type PlanView } from "@/components/PlanHeader";
 import { PlanAllBody, PlanWeekBody } from "@/components/Skeletons";
 
-/** Wait this long before showing grey boxes, so a quick switch doesn't flash them. */
-const SKELETON_DELAY_MS = 80;
+/** Wait this long before showing grey boxes. Most screens arrive sooner, and then the boxes never show. */
+const SKELETON_DELAY_MS = 250;
 
 export default function PlanLayout({ children }: { children: ReactNode }) {
   const path = usePathname();
@@ -59,7 +59,7 @@ export default function PlanLayout({ children }: { children: ReactNode }) {
           router.replace(v === "week" ? "/plan" : "/plan/all", { scroll: false });
         }}
       />
-      {showBoxes && (want === "all" ? <PlanAllBody /> : <PlanWeekBody />)}
+      {showBoxes && <div className="boxes-in">{want === "all" ? <PlanAllBody /> : <PlanWeekBody />}</div>}
       <div style={{ display: showBoxes ? "none" : "contents" }}>{children}</div>
     </main>
   );
