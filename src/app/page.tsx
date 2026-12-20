@@ -1,16 +1,19 @@
 "use client";
 // Home (Today tab): today's workout big, then this week as a stack of tickets.
 import Link from "next/link";
+import { useRunTick } from "@/components/LogRunSheet";
 import { CogIcon, HeadPill, Num, Pill, SessionScale, TickButton, TopBar } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
 import { TOTAL_WEEKS, weekOf } from "@/lib/plan";
+import { km as formatKm } from "@/lib/format";
 import { DIVIDER, GREY, INK, LOOKS, cells, headline, lookOf, minutes, shoeOf, ticketTitle, title } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { GymSession, PlannedSession } from "@/lib/types";
 import { byDayOrder, daysOfWeek, weekCounts } from "@/lib/week";
 
 export default function Home() {
-  const { sessions, gyms, toggleSession, toggleGym } = useStore();
+  const { sessions, gyms, activities, toggleGym } = useStore();
+  const { tick, sheet } = useRunTick();
   const today = todayNZ();
   const week = weekOf(today);
 
@@ -26,6 +29,8 @@ export default function Home() {
   const nextId = !todayOpen ? nextRun?.id : undefined;
 
   const counts = weekCounts(week, sessions, gyms);
+  const weekIds = new Set(sessions.filter((s) => s.week === week && s.status === "done").map((s) => s.id));
+  const weekKm = activities.reduce((sum, a) => sum + (a.planned_session_id && weekIds.has(a.planned_session_id) ? (a.distance_km ?? 0) : 0), 0);
 
   return (
     <main className="screen">
@@ -49,7 +54,7 @@ export default function Home() {
         <RunHero
           session={heroRun}
           pill="Today"
-          onTick={() => toggleSession(heroRun.id)}
+          onTick={() => tick(heroRun)}
           extra={[...todayGyms.map((g) => <AlsoGym key={g.id} gym={g} onTick={() => toggleGym(g.id)} />)]}
         />
       ) : gymHero ? (
@@ -73,10 +78,11 @@ export default function Home() {
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 600, marginTop: 34 }}>
         <span>This week</span>
         <span style={{ color: GREY, fontWeight: 500 }}>
-          0km&nbsp;&nbsp;•&nbsp;&nbsp;{counts.done} / {counts.total}
+          {formatKm(weekKm)}km&nbsp;&nbsp;•&nbsp;&nbsp;{counts.done} / {counts.total}
         </span>
       </div>
       <WeekStack week={week} today={today} nextId={nextId} />
+      {sheet}
     </main>
   );
 }
@@ -270,7 +276,7 @@ function WeekStack({ week, today, nextId }: { week: number; today: string; nextI
                   fontWeight: t.done ? 300 : 400,
                   letterSpacing: "-0.03em",
                   whiteSpace: "nowrap",
-                  textDecoration: t.done ? "line-through" : undefined,
+                  textDecorationLine: t.done ? "line-through" : "none",
                   textDecorationThickness: "1.5px",
                 }}
               >

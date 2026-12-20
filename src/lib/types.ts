@@ -58,6 +58,44 @@ export interface GymSession {
   legs_heavy: boolean;
 }
 
+/** One lap of a run, from the watch (via intervals.icu). */
+export interface Lap {
+  distance_m: number;
+  time_s: number;
+  avg_pace_s_per_km: number | null;
+  avg_hr: number | null;
+  max_hr: number | null;
+}
+
+/** A run as intervals.icu reports it. Laps are only filled in when asked for. */
+export interface GarminRun {
+  external_id: string;
+  date: string;
+  /** "6:42 pm", local time. */
+  start_time: string;
+  distance_km: number;
+  time_s: number;
+  avg_pace_s_per_km: number;
+  avg_hr: number | null;
+  max_hr: number | null;
+  laps?: Lap[] | null;
+}
+
+/** A logged run: from Garmin, or typed in by hand. Mirrors the activities table. */
+export interface Activity {
+  id: string;
+  date: string;
+  distance_km: number | null;
+  time_s: number | null;
+  avg_pace_s_per_km: number | null;
+  avg_hr: number | null;
+  max_hr: number | null;
+  laps: Lap[] | null;
+  source: "garmin" | "manual";
+  external_id: string | null;
+  planned_session_id: string | null;
+}
+
 export const GYM_PRESETS = [
   "Back & biceps",
   "Shoulders, chest, triceps",

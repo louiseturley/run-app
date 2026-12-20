@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of the app's pages and files so the plan can be viewed without signal.
 // Pages: try the network first, fall back to the saved copy. Files (scripts, fonts, images): saved copy first.
-const CACHE = "run-app-v1";
+const CACHE = "run-app-v2";
 const SHELL = ["/", "/plan", "/plan/all", "/activities", "/manifest.webmanifest", "/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -20,6 +20,7 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== self.location.origin) return; // never cache database calls
+  if (url.pathname.startsWith("/api/")) return; // or Garmin runs: always ask the server
 
   if (req.mode === "navigate") {
     event.respondWith(

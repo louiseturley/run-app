@@ -1,7 +1,9 @@
 "use client";
-// Workout details: what to run, step by step, and which shoes.
+// Workout details: what to run, step by step, and which shoes. Once done, what was run against the plan.
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { CompleteDetails } from "@/components/CompleteDetails";
+import { useRunTick } from "@/components/LogRunSheet";
 import { ChevronLeft, HeadPill, SessionScale, TickButton, TopBar } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
 import { TOTAL_WEEKS, weekOf } from "@/lib/plan";
@@ -27,7 +29,8 @@ import { useStore } from "@/lib/store";
 export default function SessionDetails() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { sessions, toggleSession, deleteSession } = useStore();
+  const { sessions, deleteSession } = useStore();
+  const { tick, sheet } = useRunTick();
   const s = sessions.find((x) => x.id === decodeURIComponent(id));
   const today = todayNZ();
 
@@ -66,6 +69,25 @@ export default function SessionDetails() {
   const shoe = shoeOf(s);
   const tipList = tips(s);
 
+  if (done) {
+    return (
+      <main className="screen" style={{ paddingBottom: 140 }}>
+        <TopBar
+          left={
+            <>
+              <BackButton onClick={back} />
+              {formatDay(s.date)}
+            </>
+          }
+          right={`Week ${week} / ${TOTAL_WEEKS}`}
+        />
+        <CompleteDetails session={s} onTick={() => tick(s)} />
+        {s.source === "manual" && <DeleteRun onDelete={() => { deleteSession(s.id); back(); }} />}
+        {sheet}
+      </main>
+    );
+  }
+
   return (
     <main className="screen" style={{ paddingBottom: 140 }}>
       <TopBar
@@ -91,7 +113,7 @@ export default function SessionDetails() {
             {h.big}
             <span style={{ fontSize: 24, letterSpacing: "-0.02em", marginLeft: 4 }}>{h.unit}</span>
           </h1>
-          <TickButton done={done} color={look.color} onClick={() => toggleSession(s.id)} label={title(s).toLowerCase()} style={{ marginBottom: 6 }} />
+          <TickButton done={done} color={look.color} onClick={() => tick(s)} label={title(s).toLowerCase()} style={{ marginBottom: 6 }} />
         </div>
         <SessionScale session={s} marginTop={28} />
         <p style={{ margin: "22px 0 0", fontSize: 16, lineHeight: 1.4, letterSpacing: "-0.01em" }}>{description(s)}</p>
@@ -144,23 +166,25 @@ export default function SessionDetails() {
         </section>
       )}
 
-      {s.source === "manual" && (
-        <section aria-label="Change this workout" style={{ marginTop: 32, paddingTop: 20, borderTop: `1px solid ${DIVIDER}`, display: "flex", flexDirection: "column", gap: 8 }}>
-          <button
-            type="button"
-            onClick={() => {
-              if (confirm("Delete this run?")) {
-                deleteSession(s.id);
-                back();
-              }
-            }}
-            style={{ height: 48, border: "1.5px solid #B3261E", borderRadius: 999, background: "#FFFFFF", color: "#B3261E", fontSize: 15, fontWeight: 600 }}
-          >
-            Delete this run
-          </button>
-        </section>
-      )}
+      {s.source === "manual" && <DeleteRun onDelete={() => { deleteSession(s.id); back(); }} />}
+      {sheet}
     </main>
+  );
+}
+
+function DeleteRun({ onDelete }: { onDelete: () => void }) {
+  return (
+    <section aria-label="Change this workout" style={{ marginTop: 32, paddingTop: 20, borderTop: `1px solid ${DIVIDER}`, display: "flex", flexDirection: "column", gap: 8 }}>
+      <button
+        type="button"
+        onClick={() => {
+          if (confirm("Delete this run?")) onDelete();
+        }}
+        style={{ height: 48, border: "1.5px solid #B3261E", borderRadius: 999, background: "#FFFFFF", color: "#B3261E", fontSize: 15, fontWeight: 600 }}
+      >
+        Delete this run
+      </button>
+    </section>
   );
 }
 

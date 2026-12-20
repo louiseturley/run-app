@@ -1,11 +1,14 @@
 "use client";
-// App data: planned runs and gym sessions. Changes show straight away, save to Supabase,
+// App data: planned runs, gym sessions and logged runs. Changes show straight away, save to Supabase,
 // and are copied to this device so the plan can still be viewed offline.
+// Garmin runs (from intervals.icu) are fetched when the app opens and when a run is ticked; they aren't saved until Louise says so.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { addDays, todayNZ } from "./dates";
+import { fetchRuns, GarminFetchError, type GarminError } from "./intervals";
 import { seedGym, seedSessions, weekOf } from "./plan";
 import { supabase, supabaseConfigured } from "./supabase";
-import type { GymSession, PlannedSession } from "./types";
+import type { Activity, GarminRun, GymSession, Lap, PlannedSession } from "./types";
 
 const CACHE_KEY = "run-app:v1";
 
@@ -16,9 +19,21 @@ interface Store {
   ready: boolean;
   sessions: PlannedSession[];
   gyms: GymSession[];
+  activities: Activity[];
+  /** Garmin runs seen this visit, newest fetch wins. */
+  garminRuns: GarminRun[];
+  /** Why the last Garmin check failed, if it did. */
+  garminError: GarminError | null;
   error: string | null;
   clearError: () => void;
+  /** Ticks or unticks a run. Unticking removes the run logged against it. */
   toggleSession: (id: string) => void;
+  /** Asks intervals.icu for runs between two dates. Throws a GarminFetchError if it can't. */
+  refreshGarmin: (oldest: string, newest: string) => Promise<GarminRun[]>;
+  saveGarminRun: (sessionId: string, run: GarminRun, laps: Lap[] | null) => void;
+  saveManualRun: (sessionId: string, input: { distance_km: number; pace_s_per_km: number }) => void;
+  /** "Keep mine": remember a Garmin run without using it, so it isn't offered again. */
+  setAsideGarminRun: (run: GarminRun) => void;
   moveSession: (id: string, date: string) => void;
   addRun: (input: { date: string; minutes: number; name: string }) => void;
   deleteSession: (id: string) => void;
@@ -83,7 +98,66 @@ interface GymRow {
 const gymToRow = (g: GymSession): GymRow => ({ id: g.id, name: g.name, session_date: g.date, done: g.done, legs_heavy: g.legs_heavy });
 const gymFromRow = (r: GymRow): GymSession => ({ id: r.id, name: r.name, date: r.session_date, done: r.done, legs_heavy: r.legs_heavy });
 
-function readCache(): { sessions: PlannedSession[]; gyms: GymSession[] } | null {
+interface ActivityRow {
+  id: string;
+  activity_date: string;
+  distance_km: number | string | null;
+  time_s: number | null;
+  avg_pace_s_per_km: number | null;
+  avg_hr: number | null;
+  max_hr: number | null;
+  laps: Lap[] | null;
+  source: Activity["source"];
+  external_id: string | null;
+  planned_session_id: string | null;
+}
+
+const activityToRow = (a: Activity): ActivityRow => ({
+  id: a.id,
+  activity_date: a.date,
+  distance_km: a.distance_km,
+  time_s: a.time_s,
+  avg_pace_s_per_km: a.avg_pace_s_per_km,
+  avg_hr: a.avg_hr,
+  max_hr: a.max_hr,
+  laps: a.laps,
+  source: a.source,
+  external_id: a.external_id,
+  planned_session_id: a.planned_session_id,
+});
+
+const activityFromRow = (r: ActivityRow): Activity => ({
+  id: r.id,
+  date: r.activity_date,
+  distance_km: r.distance_km === null ? null : Number(r.distance_km), // Postgres numeric arrives as text
+  time_s: r.time_s,
+  avg_pace_s_per_km: r.avg_pace_s_per_km,
+  avg_hr: r.avg_hr,
+  max_hr: r.max_hr,
+  laps: r.laps,
+  source: r.source,
+  external_id: r.external_id,
+  planned_session_id: r.planned_session_id,
+});
+
+/** A Garmin run as a logged activity. Its id comes from intervals.icu, so saving it twice can't make two. */
+function garminActivity(run: GarminRun, laps: Lap[] | null, sessionId: string | null): Activity {
+  return {
+    id: `garmin-${run.external_id}`,
+    date: run.date,
+    distance_km: run.distance_km,
+    time_s: run.time_s,
+    avg_pace_s_per_km: run.avg_pace_s_per_km,
+    avg_hr: run.avg_hr,
+    max_hr: run.max_hr,
+    laps,
+    source: "garmin",
+    external_id: run.external_id,
+    planned_session_id: sessionId,
+  };
+}
+
+function readCache(): { sessions: PlannedSession[]; gyms: GymSession[]; activities?: Activity[] } | null {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     return raw ? JSON.parse(raw) : null;
@@ -103,21 +177,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [sessions, setSessions] = useState<PlannedSession[]>([]);
   const [gyms, setGyms] = useState<GymSession[]>([]);
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [garminRuns, setGarminRuns] = useState<GarminRun[]>([]);
+  const [garminError, setGarminError] = useState<GarminError | null>(null);
   const [error, setError] = useState<string | null>(null);
   const remote = useRef(false);
 
   // Keep the offline copy up to date.
   useEffect(() => {
-    if (ready) localStorage.setItem(CACHE_KEY, JSON.stringify({ sessions, gyms }));
-  }, [ready, sessions, gyms]);
+    if (ready) localStorage.setItem(CACHE_KEY, JSON.stringify({ sessions, gyms, activities }));
+  }, [ready, sessions, gyms, activities]);
 
   const loadRemote = useCallback(async () => {
     const db = supabase();
-    const [s, g] = await Promise.all([
+    const [s, g, a] = await Promise.all([
       db.from("planned_sessions").select("*"),
       db.from("gym_sessions").select("*"),
+      db.from("activities").select("*"),
     ]);
-    if (s.error || g.error) {
+    if (s.error || g.error || a.error) {
       setError("Couldn’t load your plan. Showing the copy saved on this phone.");
       return;
     }
@@ -133,6 +211,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     setSessions(rows);
     setGyms(gymRows);
+    setActivities((a.data as ActivityRow[]).map(activityFromRow));
   }, []);
 
   useEffect(() => {
@@ -140,6 +219,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (cached) {
       setSessions(cached.sessions);
       setGyms(cached.gyms);
+      setActivities(cached.activities ?? []);
     }
 
     if (!supabaseConfigured) {
@@ -170,6 +250,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
     return () => sub.subscription.unsubscribe();
   }, [loadRemote]);
+
+  const refreshGarmin = useCallback(async (oldest: string, newest: string) => {
+    try {
+      const runs = await fetchRuns(oldest, newest);
+      setGarminError(null);
+      setGarminRuns((all) => {
+        const outside = all.filter((r) => r.date < oldest || r.date > newest);
+        return [...outside, ...runs];
+      });
+      return runs;
+    } catch (e) {
+      setGarminError(e instanceof GarminFetchError ? e.code : "unreachable");
+      throw e;
+    }
+  }, []);
+
+  // Check intervals.icu once the app opens: the last two weeks, for the "Found on your Garmin" banner.
+  useEffect(() => {
+    if (auth !== "signed-in" && auth !== "local") return;
+    const today = todayNZ();
+    refreshGarmin(addDays(today, -14), today).catch(() => {});
+  }, [auth, refreshGarmin]);
 
   /** Run a database write; on failure keep the change on this phone and say so. */
   const save = useCallback((write: () => PromiseLike<{ error: unknown }>) => {
@@ -205,12 +307,66 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       sessions,
       gyms,
       error,
+      activities,
+      garminRuns,
+      garminError,
       clearError: () => setError(null),
       toggleSession: (id) => {
         const s = sessions.find((x) => x.id === id);
         if (!s) return;
         const status = s.status === "done" ? "planned" : "done";
+        if (status === "planned" && activities.some((a) => a.planned_session_id === id)) {
+          setActivities((all) => all.filter((a) => a.planned_session_id !== id));
+          save(() => supabase().from("activities").delete().eq("planned_session_id", id));
+        }
         patchSession(id, { status }, { status });
+      },
+      refreshGarmin,
+      saveGarminRun: (sessionId, run, laps) => {
+        const old = activities.filter((a) => a.planned_session_id === sessionId && a.external_id !== run.external_id);
+        const act = garminActivity(run, laps, sessionId);
+        setActivities((all) => [...all.filter((a) => a.planned_session_id !== sessionId && a.id !== act.id), act]);
+        save(async () => {
+          // Replace whatever was logged before (a run typed in by hand), then save the Garmin run.
+          if (old.length) {
+            const del = await supabase().from("activities").delete().in("id", old.map((a) => a.id));
+            if (del.error) return del;
+          }
+          return supabase().from("activities").upsert(activityToRow(act));
+        });
+        patchSession(sessionId, { status: "done" }, { status: "done" });
+      },
+      saveManualRun: (sessionId, { distance_km, pace_s_per_km }) => {
+        const s = sessions.find((x) => x.id === sessionId);
+        if (!s) return;
+        const act: Activity = {
+          id: newId(),
+          date: s.date,
+          distance_km,
+          time_s: Math.round(distance_km * pace_s_per_km),
+          avg_pace_s_per_km: pace_s_per_km,
+          avg_hr: null,
+          max_hr: null,
+          laps: null,
+          source: "manual",
+          external_id: null,
+          planned_session_id: sessionId,
+        };
+        const old = activities.filter((a) => a.planned_session_id === sessionId);
+        setActivities((all) => [...all.filter((a) => a.planned_session_id !== sessionId), act]);
+        save(async () => {
+          if (old.length) {
+            const del = await supabase().from("activities").delete().in("id", old.map((a) => a.id));
+            if (del.error) return del;
+          }
+          return supabase().from("activities").insert(activityToRow(act));
+        });
+        patchSession(sessionId, { status: "done" }, { status: "done" });
+      },
+      setAsideGarminRun: (run) => {
+        const act = garminActivity(run, null, null);
+        setActivities((all) => [...all.filter((a) => a.id !== act.id), act]);
+        save(() => supabase().from("activities").upsert(activityToRow(act)));
       },
       moveSession: (id, date) => patchSession(id, { date }, { session_date: date }),
       addRun: ({ date, minutes, name }) => {
@@ -230,7 +386,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       deleteSession: (id) => {
         setSessions((all) => all.filter((s) => s.id !== id));
-        save(() => supabase().from("planned_sessions").delete().eq("id", id));
+        setActivities((all) => all.filter((a) => a.planned_session_id !== id));
+        save(async () => {
+          const del = await supabase().from("activities").delete().eq("planned_session_id", id);
+          if (del.error) return del;
+          return supabase().from("planned_sessions").delete().eq("id", id);
+        });
       },
       toggleGym: (id) => {
         const g = gyms.find((x) => x.id === id);
@@ -251,7 +412,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         localStorage.removeItem(CACHE_KEY);
       },
     }),
-    [auth, ready, sessions, gyms, error, patchSession, patchGym, save],
+    [auth, ready, sessions, gyms, activities, garminRuns, garminError, error, patchSession, patchGym, save, refreshGarmin],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

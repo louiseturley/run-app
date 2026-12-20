@@ -1,0 +1,120 @@
+// Talks to intervals.icu. Only the routes in src/app/api import this, so the API key never reaches the browser.
+// Docs: https://intervals.icu/api-docs.html. Auth is basic auth, username "API_KEY", password = the key.
+import type { GarminRun, Lap } from "../types";
+
+const BASE = "https://intervals.icu/api/v1";
+
+export function intervalsConfig(): { athleteId: string; apiKey: string } | null {
+  const athleteId = process.env.INTERVALS_ATHLETE_ID?.trim();
+  const apiKey = process.env.INTERVALS_API_KEY?.trim();
+  return athleteId && apiKey ? { athleteId, apiKey } : null;
+}
+
+export class IntervalsError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function call<T>(path: string): Promise<T> {
+  const cfg = intervalsConfig();
+  if (!cfg) throw new IntervalsError(503, "not_configured");
+  const auth = Buffer.from(`API_KEY:${cfg.apiKey}`).toString("base64");
+  const res = await fetch(`${BASE}${path.replace("{athlete}", encodeURIComponent(cfg.athleteId))}`, {
+    headers: { Authorization: `Basic ${auth}`, Accept: "application/json" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new IntervalsError(res.status, res.status === 401 || res.status === 403 ? "bad_key" : `http_${res.status}`);
+  return (await res.json()) as T;
+}
+
+// ---- The bits of intervals.icu's replies we use ----
+
+interface RawActivity {
+  id: string | number;
+  type?: string | null;
+  start_date_local?: string | null;
+  distance?: number | null;
+  moving_time?: number | null;
+  elapsed_time?: number | null;
+  average_heartrate?: number | null;
+  max_heartrate?: number | null;
+}
+
+interface RawInterval {
+  distance?: number | null;
+  moving_time?: number | null;
+  elapsed_time?: number | null;
+  average_heartrate?: number | null;
+  max_heartrate?: number | null;
+}
+
+const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const whole = (v: unknown): number | null => {
+  const n = num(v);
+  return n === null ? null : Math.round(n);
+};
+
+/** "2026-12-23T18:42:11" -> "6:42 pm" */
+function clockTime(local: string): string {
+  const [h, m] = local.slice(11, 16).split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+}
+
+export function toRun(a: RawActivity): GarminRun | null {
+  const distance = num(a.distance);
+  const time = num(a.moving_time) ?? num(a.elapsed_time);
+  if (!a.start_date_local || !distance || !time || distance < 100) return null;
+  return {
+    external_id: String(a.id),
+    date: a.start_date_local.slice(0, 10),
+    start_time: clockTime(a.start_date_local),
+    distance_km: Math.round(distance) / 1000,
+    time_s: Math.round(time),
+    avg_pace_s_per_km: Math.round(time / (distance / 1000)),
+    avg_hr: whole(a.average_heartrate),
+    max_hr: whole(a.max_heartrate),
+  };
+}
+
+export function toLap(i: RawInterval): Lap | null {
+  const distance = num(i.distance) ?? 0;
+  const time = num(i.moving_time) ?? num(i.elapsed_time);
+  if (!time) return null;
+  return {
+    distance_m: Math.round(distance),
+    time_s: Math.round(time),
+    avg_pace_s_per_km: distance > 0 ? Math.round(time / (distance / 1000)) : null,
+    avg_hr: whole(i.average_heartrate),
+    max_hr: whole(i.max_heartrate),
+  };
+}
+
+const isRun = (type: string | null | undefined) => /run/i.test(type ?? "");
+
+// ---- What the routes call ----
+
+export async function athleteName(): Promise<string | null> {
+  const a = await call<{ name?: string | null; firstname?: string | null }>("/athlete/{athlete}");
+  return a.firstname || a.name || null;
+}
+
+/** Runs between two dates, inclusive (local dates, "YYYY-MM-DD"). */
+export async function runsBetween(oldest: string, newest: string): Promise<GarminRun[]> {
+  const raw = await call<RawActivity[]>(`/athlete/{athlete}/activities?oldest=${oldest}&newest=${newest}`);
+  return raw
+    .filter((a) => isRun(a.type))
+    .map(toRun)
+    .filter((r): r is GarminRun => r !== null)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** The laps of one activity, in order. Empty when the run wasn't split. */
+export async function lapsOf(activityId: string): Promise<Lap[]> {
+  const raw = await call<{ icu_intervals?: RawInterval[] | null }>(`/activity/${encodeURIComponent(activityId)}/intervals`);
+  return (raw.icu_intervals ?? []).map(toLap).filter((l): l is Lap => l !== null);
+}

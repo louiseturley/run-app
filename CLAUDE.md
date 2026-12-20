@@ -26,7 +26,7 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 - Next.js (App Router) + TypeScript, deployed on Vercel from GitHub. Every push to `main` deploys.
 - PWA: web manifest, `display: standalone`, apple-touch-icon, works offline for viewing the plan.
 - Supabase (Postgres) for all data. Sign-in is email and password (decided 20 Dec 2026: Supabase's free plan can't add a code to its emails, and magic links don't open the home-screen app). New sign-ups are turned off in Supabase.
-- intervals.icu API for activities. Basic auth: username `API_KEY`, password = her API key. Athlete ID from her intervals.icu settings. Call it only from server routes; the key lives in Vercel environment variables, never in the browser.
+- intervals.icu API for activities. Basic auth: username `API_KEY`, password = her API key. Athlete ID from her intervals.icu settings. Call it only from server routes; the key lives in Vercel environment variables, never in the browser. Variables: `INTERVALS_ATHLETE_ID`, `INTERVALS_API_KEY` (no `NEXT_PUBLIC_` prefix). Routes are in `src/app/api/intervals/` and only answer when the request carries Louise's Supabase sign-in.
 - Rules engine: plain TypeScript functions in `src/rules/`, one file per section of `docs/rules.md`, every threshold in one `rules.config.ts`. Each rule gets table-driven tests using the examples in the doc.
 
 ## Data (Supabase tables, suggested)
@@ -47,6 +47,7 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 - If a Garmin run turns up later for a day entered by hand, show the "Found on your Garmin" banner (Use Garmin run / Keep mine). There's also a "Find it on my Garmin" button on that day's details.
 - No laps: show the plan with dashes in place of actual values, and a tip to run it as a watch workout or press lap. Never ask Louise to type rep paces.
 - Gym ticks just mark the session done. No sheet.
+- Decided while building stage 2 (20 Dec 2026): "Not this run" shows the next Garmin run that day, or "Not on your Garmin yet". "Keep mine" saves the Garmin run unlinked so it isn't offered again. Unticking a run asks first, then removes the run logged against it. The sheet has extra states not in the designs: Garmin not connected, key not accepted, offline, couldn't reach intervals.icu. Saved runs don't store a start time yet, so details say "From your Garmin" without the time.
 
 ## Decisions already made
 
@@ -63,7 +64,7 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 
 ## Build order (each stage should work on its own before moving on)
 
-**Progress:** stage 1 is done and live at https://running-plan-app-v1.vercel.app (checked on Louise's iPhone, 20 Dec 2026). Next is stage 2. Louise deploys by clicking Push origin in GitHub Desktop.
+**Progress:** stage 1 is done and live at https://running-plan-app-v1.vercel.app (checked on Louise's iPhone, 20 Dec 2026). Stage 2 is built and tested locally with a stand-in Garmin run (20 Dec 2026), not yet checked against her real intervals.icu account. Louise deploys by clicking Push origin in GitHub Desktop. Tests: `npm test` (Vitest).
 
 1. App shell: three tabs, Home, Plan (week view with drag, add gym or run, next week, 16-week list anchored to this week), workout details, Activities. Use real data from `plan.json`. Ticks save to Supabase.
 2. intervals.icu sync: athlete ID and API key as Vercel environment variables, Settings shows the connection status with a Check connection button, matching runs to planned sessions, the log-a-run sheet states, the manual fallback, found-later banner.

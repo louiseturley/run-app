@@ -156,13 +156,13 @@ function repMinutes(p: Prescription): number {
   return p.block_min ?? 0;
 }
 
-function recoveryMinutes(p: Prescription): number {
+export function recoveryMinutes(p: Prescription): number {
   if (p.type === "interval") return JOG_400M_MIN;
   const m = p.recovery?.match(/(\d+)\s*min/);
   return m ? Number(m[1]) : 0;
 }
 
-function repCount(p: Prescription): number {
+export function repCount(p: Prescription): number {
   return p.reps ?? p.blocks ?? 1;
 }
 

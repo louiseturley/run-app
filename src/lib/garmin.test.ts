@@ -1,0 +1,208 @@
+import { describe, expect, it } from "vitest";
+import { actualRows, candidates, fitLaps, laterFinds, needsSplitsTip, parseKm, parsePace, repCheck, splitNote } from "./garmin";
+import { toLap, toRun } from "./server/intervals";
+import type { Activity, GarminRun, Lap, PlannedSession } from "./types";
+
+const threshold: PlannedSession = {
+  id: "w01-quality_b",
+  week: 1,
+  slot: "quality_b",
+  date: "2026-12-23",
+  planned_date: "2026-12-23",
+  prescription: { type: "threshold", blocks: 2, block_min: 8, band_s_per_km: [298, 305], recovery: "2 min easy jog" },
+  source: "plan",
+  status: "planned",
+};
+
+const intervals: PlannedSession = {
+  ...threshold,
+  id: "w01-quality_a",
+  slot: "quality_a",
+  date: "2026-12-21",
+  prescription: { type: "interval", reps: 5, rep_m: 600, band_s_per_km: [265, 275], recovery: "400 m easy jog" },
+};
+
+const easy: PlannedSession = { ...threshold, id: "w01-easy", slot: "easy", prescription: { type: "easy", minutes: 30, strides: 4 } };
+
+const run = (id: string, date: string, distance_km: number): GarminRun => ({
+  external_id: id,
+  date,
+  start_time: "6:42 pm",
+  distance_km,
+  time_s: Math.round(distance_km * 324),
+  avg_pace_s_per_km: 324,
+  avg_hr: 150,
+  max_hr: 170,
+});
+
+const lap = (distance_m: number, time_s: number): Lap => ({
+  distance_m,
+  time_s,
+  avg_pace_s_per_km: Math.round(time_s / (distance_m / 1000)),
+  avg_hr: null,
+  max_hr: null,
+});
+
+const activity = (over: Partial<Activity>): Activity => ({
+  id: "a1",
+  date: "2026-12-23",
+  distance_km: 7.1,
+  time_s: 2300,
+  avg_pace_s_per_km: 324,
+  avg_hr: null,
+  max_hr: null,
+  laps: null,
+  source: "manual",
+  external_id: null,
+  planned_session_id: threshold.id,
+  ...over,
+});
+
+// Threshold 2×8min, run as a watch workout: warm up, block, jog, block, cool down.
+const thresholdLaps = [lap(2000, 720), lap(1590, 480), lap(330, 120), lap(1580, 480), lap(1600, 600)];
+
+describe("candidates", () => {
+  it("only offers runs on the session's day, closest to the planned distance first", () => {
+    const runs = [run("a", "2026-12-23", 3), run("b", "2026-12-23", 7.5), run("c", "2026-12-22", 7.4)];
+    expect(candidates(threshold, runs, []).map((r) => r.external_id)).toEqual(["b", "a"]);
+  });
+
+  it("leaves out a run already saved against another session", () => {
+    const runs = [run("a", "2026-12-23", 7)];
+    const taken = activity({ source: "garmin", external_id: "a", planned_session_id: "w01-easy" });
+    expect(candidates(threshold, runs, [taken])).toEqual([]);
+  });
+
+  it("still offers a run set aside with Keep mine, if the session is ticked again", () => {
+    const runs = [run("a", "2026-12-23", 7)];
+    const setAside = activity({ source: "garmin", external_id: "a", planned_session_id: null });
+    expect(candidates(threshold, runs, [setAside])).toHaveLength(1);
+  });
+});
+
+describe("laterFinds", () => {
+  it("offers a Garmin run for a day entered by hand", () => {
+    const runs = [run("a", "2026-12-23", 7.1)];
+    expect(laterFinds(threshold, runs, [activity({})])).toHaveLength(1);
+  });
+
+  it("doesn't offer it again once kept or set aside", () => {
+    const runs = [run("a", "2026-12-23", 7.1)];
+    const setAside = activity({ id: "garmin-a", source: "garmin", external_id: "a", planned_session_id: null });
+    expect(laterFinds(threshold, runs, [activity({}), setAside])).toEqual([]);
+  });
+});
+
+describe("fitLaps", () => {
+  it("reads reps from a watch workout's laps", () => {
+    const fit = fitLaps(threshold.prescription, thresholdLaps);
+    expect(fit.roles).toEqual(["wu", "work", "rec", "work", "cd"]);
+    expect(fit.work.map((l) => l.time_s)).toEqual([480, 480]);
+  });
+
+  it("also reads the layout with a jog after the last rep", () => {
+    const laps = [lap(2000, 720), lap(1590, 480), lap(330, 120), lap(1580, 480), lap(330, 120), lap(1600, 600)];
+    expect(fitLaps(threshold.prescription, laps).work).toHaveLength(2);
+  });
+
+  it("spots 600m reps among auto laps by distance and pace", () => {
+    const laps = [lap(1000, 370), lap(1000, 365), lap(600, 162), lap(400, 150), lap(600, 163), lap(400, 152), lap(600, 161), lap(1000, 380)];
+    const fit = fitLaps(intervals.prescription, laps);
+    expect(fit.roles).toBeNull();
+    expect(fit.work.map((l) => l.time_s)).toEqual([162, 163, 161]);
+  });
+
+  it("finds nothing in a run with no laps", () => {
+    expect(fitLaps(threshold.prescription, null).work).toEqual([]);
+    expect(fitLaps(threshold.prescription, [lap(7100, 2300)]).work).toEqual([]);
+  });
+});
+
+describe("what the screens show", () => {
+  it("rep check on Is this your run?", () => {
+    expect(repCheck(threshold, thresholdLaps)).toEqual({ label: "Threshold blocks · aim 4:58–5:05", paces: [302, 304] });
+    expect(repCheck(easy, thresholdLaps)).toBeNull();
+  });
+
+  it("the banner says both blocks are split", () => {
+    expect(splitNote(threshold, thresholdLaps)).toBe(", with both blocks split");
+    expect(splitNote(threshold, null)).toBe("");
+  });
+
+  it("plan against actual, with laps", () => {
+    const rows = actualRows(threshold, activity({ source: "garmin", laps: thresholdLaps }));
+    expect(rows.map((r) => r.label)).toEqual(["Warm up", "Block 1", "Easy jog", "Block 2", "Cool down"]);
+    expect(rows[0].plan).toBe("Plan 12:00 · 6:00–6:30 easy");
+    expect(rows[1]).toMatchObject({ plan: "Plan 8:00 · 4:58–5:05", actual: { main: "8:00", sub: "5:02/km" } });
+  });
+
+  it("plan with dashes when entered by hand, and the splits tip", () => {
+    const manual = activity({});
+    expect(actualRows(threshold, manual).every((r) => r.actual === null)).toBe(true);
+    expect(needsSplitsTip(threshold, manual)).toBe(true);
+    expect(needsSplitsTip(threshold, activity({ source: "garmin", laps: thresholdLaps }))).toBe(false);
+  });
+
+  it("intervals: one row per rep, then the jogs together", () => {
+    const rows = actualRows(intervals, null);
+    expect(rows.map((r) => r.label)).toEqual(["Warm up", "Rep 1", "Rep 2", "Rep 3", "Rep 4", "Rep 5", "Jogs", "Cool down"]);
+    expect(rows[1].plan).toBe("Plan 2:40–2:45");
+    expect(rows[6].plan).toBe("Plan 4 × 400m");
+  });
+
+  it("easy runs use the whole run", () => {
+    const rows = actualRows(easy, activity({ planned_session_id: easy.id, time_s: 1900, avg_pace_s_per_km: 372 }));
+    expect(rows[0].actual).toEqual({ main: "31:40", sub: "6:12/km" });
+  });
+});
+
+describe("typing a run in", () => {
+  it.each([
+    ["7.1", 7.1],
+    ["7,1", 7.1],
+    [" 10 ", 10],
+    ["0.2", null],
+    ["abc", null],
+  ])("distance %s", (input, out) => expect(parseKm(input)).toBe(out));
+
+  it.each([
+    ["5:24", 324],
+    ["5.24", 324],
+    ["524", 324],
+    ["10:05", 605],
+    ["5:75", null],
+    ["2:00", null],
+    ["5", null],
+  ])("pace %s", (input, out) => expect(parsePace(input)).toBe(out));
+});
+
+describe("reading intervals.icu", () => {
+  it("turns an activity into a run", () => {
+    expect(
+      toRun({ id: "i123", type: "Run", start_date_local: "2026-12-23T18:42:11", distance: 7100, moving_time: 2300, average_heartrate: 151.4, max_heartrate: 172 }),
+    ).toEqual({
+      external_id: "i123",
+      date: "2026-12-23",
+      start_time: "6:42 pm",
+      distance_km: 7.1,
+      time_s: 2300,
+      avg_pace_s_per_km: 324,
+      avg_hr: 151,
+      max_hr: 172,
+    });
+  });
+
+  it("skips activities with no distance", () => {
+    expect(toRun({ id: 1, type: "Run", start_date_local: "2026-12-23T07:00:00", distance: 0, moving_time: 600 })).toBeNull();
+  });
+
+  it("turns an interval into a lap", () => {
+    expect(toLap({ distance: 600, moving_time: 161, average_heartrate: 170.6 })).toEqual({
+      distance_m: 600,
+      time_s: 161,
+      avg_pace_s_per_km: 268,
+      avg_hr: 171,
+      max_hr: null,
+    });
+  });
+});

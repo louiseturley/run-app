@@ -97,6 +97,20 @@ button {
   }
 }
 
+/* "Finding your run…" */
+.dot {
+  animation: pulse 1s ease-in-out infinite both;
+}
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 /* While dragging a workout, nothing else should get selected. */
 .dragging,
 .dragging * {
@@ -115,7 +129,8 @@ button {
   .tick,
   .strip,
   .sheet-in,
-  .fade-in {
+  .fade-in,
+  .dot {
     animation: none;
   }
 }
