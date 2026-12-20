@@ -20,8 +20,8 @@ Final screens from Claude Design. Each file is one screen at 390px wide (iPhone)
 ## Design rules
 
 - Font: Inter Tight. Page background white. Ink #0E2A2C, grey text #4F5B57, dividers rgba(14, 42, 44, 0.1).
-- Session colours: intervals #16BDB5, threshold/quality B #5A63D0, easy #A9AEEA, long #9FD94A, gym #0E2A2C (grey #8A938F as a dot).
-- Ticket tints: intervals #CBEEEA, gym #E2E5DF, threshold #D3D7F5, easy #E9EAFC, long #E3F5C8.
+- Session colours: intervals #00C9B7, threshold/quality B #4B57E8, easy #8F98FF, long #A4EC3F, gym #0E2A2C (grey #8A938F as a dot).
+- Ticket tints: intervals #A6F2E7, gym #E4E8DC, threshold #C3C9FF, easy #E0E2FF, long #D6F99E.
 - Shoe cards: Evo SL on #F4F0E6, Superblast on #ECEAF8, with the drawings in `assets/`.
 - Session scale: thin vertical ticks, warm-up and cool-down in lavender, work reps taller in the session colour.
 - Complete: tick circle beside the headline (one per workout on two-workout days). Done tickets are struck through, faded, lighter weight.

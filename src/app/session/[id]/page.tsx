@@ -159,7 +159,7 @@ export default function SessionDetails() {
         <section aria-label="Tips" style={{ marginTop: 28, display: "flex", flexDirection: "column", gap: 10 }}>
           <span style={{ fontSize: 13, fontWeight: 600 }}>From your plan</span>
           {tipList.map((t) => (
-            <p key={t} style={{ margin: 0, paddingLeft: 14, borderLeft: "2px solid #E2E5DF", fontSize: 14, lineHeight: 1.45, color: GREY }}>
+            <p key={t} style={{ margin: 0, paddingLeft: 14, borderLeft: "2px solid #E4E8DC", fontSize: 14, lineHeight: 1.45, color: GREY }}>
               {t}
             </p>
           ))}

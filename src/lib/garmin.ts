@@ -5,7 +5,7 @@ import { band, clock, km, pace, round5 } from "./format";
 import { estimateKm, isQuality, lookOf, recoveryMinutes, repCount, rx } from "./session";
 import type { Activity, GarminRun, Lap, PlannedSession, Prescription } from "./types";
 
-const LAVENDER = "#A9AEEA";
+const LAVENDER = "#8F98FF";
 
 // ---------- Which Garmin run is this session? ----------
 
@@ -216,7 +216,7 @@ export function actualRows(session: PlannedSession, activity: Activity | null): 
       return [{ label: "Long run", plan: `Plan ${clock(p.minutes! * 60)} · ${band(p.band_s_per_km!)}`, color: LAVENDER, actual: wholeRun }];
     default: {
       const rows: ActualRow[] = [{ label: "Easy run", plan: easyPlan(p.minutes ?? 0), color: LAVENDER, actual: wholeRun }];
-      if (p.strides) rows.push({ label: "Strides", plan: `Plan ${p.strides} × 20secs`, color: "#16BDB5", work: true, actual: null });
+      if (p.strides) rows.push({ label: "Strides", plan: `Plan ${p.strides} × 20secs`, color: "#00C9B7", work: true, actual: null });
       return rows;
     }
   }

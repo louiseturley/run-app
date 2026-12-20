@@ -6,7 +6,7 @@ import type { PlannedSession, Prescription, RunKind } from "./types";
 export const INK = "#0E2A2C";
 export const GREY = "#4F5B57";
 export const DIVIDER = "rgba(14, 42, 44, 0.1)";
-const LAVENDER = "#A9AEEA";
+const LAVENDER = "#8F98FF";
 
 export interface Look {
   color: string; // session colour (ticks, pills, dots)
@@ -16,12 +16,12 @@ export interface Look {
 }
 
 export const LOOKS: Record<"interval" | "qualityB" | "easy" | "long" | "race" | "gym", Look> = {
-  interval: { color: "#16BDB5", tint: "#CBEEEA", pillText: INK, dot: "#16BDB5" },
-  qualityB: { color: "#5A63D0", tint: "#D3D7F5", pillText: "#FFFFFF", dot: "#5A63D0" },
-  easy: { color: "#A9AEEA", tint: "#E9EAFC", pillText: INK, dot: "#A9AEEA" },
-  long: { color: "#9FD94A", tint: "#E3F5C8", pillText: INK, dot: "#9FD94A" },
-  race: { color: INK, tint: "#E2E5DF", pillText: "#FFFFFF", dot: INK },
-  gym: { color: INK, tint: "#E2E5DF", pillText: "#FFFFFF", dot: "#8A938F" },
+  interval: { color: "#00C9B7", tint: "#A6F2E7", pillText: INK, dot: "#00C9B7" },
+  qualityB: { color: "#4B57E8", tint: "#C3C9FF", pillText: "#FFFFFF", dot: "#4B57E8" },
+  easy: { color: "#8F98FF", tint: "#E0E2FF", pillText: INK, dot: "#8F98FF" },
+  long: { color: "#A4EC3F", tint: "#D6F99E", pillText: INK, dot: "#A4EC3F" },
+  race: { color: INK, tint: "#E4E8DC", pillText: "#FFFFFF", dot: INK },
+  gym: { color: INK, tint: "#E4E8DC", pillText: "#FFFFFF", dot: "#8A938F" },
 };
 
 export const SHOES = {

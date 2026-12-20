@@ -200,7 +200,7 @@ function CompleteRow({ session }: { session: PlannedSession }) {
       style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 32, paddingBottom: 30, borderBottom: `1px solid ${DIVIDER}` }}
     >
       <span style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: look.color === LOOKS.easy.color ? "#5A63D0" : look.color }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: look.color === LOOKS.easy.color ? "#4B57E8" : look.color }}>
           <span style={{ width: 18, height: 18, borderRadius: 9, background: look.color, color: look.pillText, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M5 12.5l4.5 4.5L19 7.5" />

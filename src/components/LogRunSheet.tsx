@@ -81,7 +81,7 @@ export function LogRunSheet({ session, onClose }: { session: PlannedSession; onC
           <Source color={LOOKS.easy.color}>Checking your Garmin via intervals.icu</Source>
           <div role="status" aria-label="Loading" style={{ display: "flex", justifyContent: "center", gap: 8, padding: "44px 0 40px" }}>
             {[0, 0.18, 0.36].map((d) => (
-              <span key={d} className="dot" style={{ width: 8, height: 8, borderRadius: 4, background: "#5A63D0", animationDelay: `${d}s` }} />
+              <span key={d} className="dot" style={{ width: 8, height: 8, borderRadius: 4, background: "#4B57E8", animationDelay: `${d}s` }} />
             ))}
           </div>
           <button type="button" onClick={typeItIn} style={{ ...quiet, marginTop: 0 }}>

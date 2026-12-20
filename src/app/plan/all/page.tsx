@@ -11,11 +11,11 @@ import { useStore } from "@/lib/store";
 import { byDayOrder } from "@/lib/week";
 
 const PHASE_COLOR: Record<Phase, string> = {
-  foundation: "#A9AEEA",
-  build: "#16BDB5",
-  specific: "#5A63D0",
+  foundation: "#8F98FF",
+  build: "#00C9B7",
+  specific: "#4B57E8",
   down: "#D5D9D3",
-  taper: "#C6F27A",
+  taper: "#C2F95A",
   race: INK,
 };
 

@@ -39,7 +39,7 @@ export default function Settings() {
     check();
   }, [check]);
 
-  const dot = status.state === "connected" ? "#16BDB5" : status.state === "checking" ? "#A9AEEA" : "#B3261E";
+  const dot = status.state === "connected" ? "#00C9B7" : status.state === "checking" ? "#8F98FF" : "#B3261E";
   const heading =
     status.state === "connected" ? "Connected" : status.state === "checking" ? "Checking…" : PROBLEM[status.error].title;
   const text =

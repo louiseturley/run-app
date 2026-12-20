@@ -48,7 +48,7 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
       {find && <FoundLater session={s} run={find} hasOwn={Boolean(activity)} onUse={(laps) => saveGarminRun(s.id, find, laps)} onKeep={() => setAsideGarminRun(find)} />}
 
       <section aria-label="Session" style={{ display: "flex", flexDirection: "column", marginTop: find ? 28 : 30 }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: look.color === LOOKS.easy.color ? "#5A63D0" : look.color, marginBottom: 10 }}>Complete</span>
+        <span style={{ fontSize: 13, fontWeight: 600, color: look.color === LOOKS.easy.color ? "#4B57E8" : look.color, marginBottom: 10 }}>Complete</span>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 500, color: GREY }}>
           <span>
             <span style={{ color: INK, fontWeight: 600 }}>{title(s)}</span> · ran in {shoeOf(s).short}
@@ -152,7 +152,7 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
       {needsSplitsTip(s, activity) && (
         <section aria-label="Next time" style={{ marginTop: 28, display: "flex", flexDirection: "column", gap: 8 }}>
           <span style={{ fontSize: 13, fontWeight: 600 }}>For splits next time</span>
-          <p style={{ margin: 0, paddingLeft: 14, borderLeft: "2px solid #E2E5DF", fontSize: 14, lineHeight: 1.45, color: GREY }}>
+          <p style={{ margin: 0, paddingLeft: 14, borderLeft: "2px solid #E4E8DC", fontSize: 14, lineHeight: 1.45, color: GREY }}>
             Run it as a workout on your watch, or press lap at the start and end of each {what}. The app then fills this in from your Garmin.
           </p>
         </section>
