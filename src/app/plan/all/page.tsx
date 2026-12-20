@@ -2,8 +2,7 @@
 // Plan tab, all 16 weeks. The top (week count and phase strip) stays put; the weeks scroll under it.
 // Opens with this week just below the top; earlier weeks are above, later weeks below.
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { PlanHeader } from "@/components/PlanHeader";
+import { useLayoutEffect, useRef, useState } from "react";
 import { dayName, dayOfMonth, formatRange, todayNZ } from "@/lib/dates";
 import { PHASE_LABEL, RACE_DATE, TOTAL_WEEKS, WEEKS, weekEnd, weekOf, weekStart, type Phase } from "@/lib/plan";
 import { DIVIDER, GREY, INK, LOOKS, PHASE_COLOR, lookOf, minutes, summary, title } from "@/lib/session";
@@ -22,17 +21,21 @@ export default function AllWeeks() {
   // Space under the last week: enough room for this week to reach the top, even late in the plan.
   const [tail, setTail] = useState(130);
 
+  /** Where the pinned top ends: the layout's top bar and switch, then the week count and strip. */
+  const pinnedBottom = () => top.current?.getBoundingClientRect().bottom ?? 0;
+
   /** Where the page has to scroll to put this week's heading just under the fixed top. */
   const weekScrollY = () => {
     const el = anchor.current;
-    const head = top.current?.getBoundingClientRect().height ?? 0;
+    const head = pinnedBottom();
     return el ? el.getBoundingClientRect().top + window.scrollY - head : 0;
   };
 
-  useEffect(() => {
+  // Before the first paint, so the page opens on this week rather than jumping to it.
+  useLayoutEffect(() => {
     const el = anchor.current;
     if (!el) return;
-    const head = top.current?.getBoundingClientRect().height ?? 0;
+    const head = pinnedBottom();
     const below = (end.current?.getBoundingClientRect().top ?? 0) - el.getBoundingClientRect().top;
     const need = Math.max(130, window.innerHeight - head - below);
     if (end.current) end.current.style.height = `${need}px`; // now, so the scroll below has room
@@ -49,23 +52,21 @@ export default function AllWeeks() {
   const weeksLeft = TOTAL_WEEKS - current;
 
   return (
-    <main className="screen" style={{ paddingBottom: 0 }}>
+    <>
+      {/* Pinned just under the Plan layout's top bar and switch. */}
       <div
         ref={top}
         style={{
           position: "sticky",
-          top: 0,
+          top: "var(--plan-head, 0px)",
           zIndex: 20,
           background: "#FFFFFF",
-          // Reach the screen edges and the top of the phone, so rows don't show around it as they scroll.
-          margin: "calc(-1 * var(--top-gap)) -24px 0",
-          padding: "var(--top-gap) 24px 0",
+          margin: "0 -24px",
+          padding: "0 24px",
           borderBottom: `1px solid ${DIVIDER}`,
         }}
       >
-      <PlanHeader view="all" />
-
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 22 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 10 }}>
         <span style={{ fontSize: 30, letterSpacing: "-0.04em" }}>
           {raceWeek ? (
             "Race week"
@@ -195,7 +196,7 @@ export default function AllWeeks() {
           Back to this week
         </button>
       )}
-    </main>
+    </>
   );
 }
 

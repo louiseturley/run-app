@@ -161,8 +161,24 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
   height?: number;
 }) {
+  const index = Math.max(0, options.findIndex((o) => o.value === value));
   return (
-    <div style={{ display: "flex", padding: 3, borderRadius: 999, background: "#F2F3F0" }}>
+    <div style={{ position: "relative", display: "flex", padding: 3, borderRadius: 999, background: "#F2F3F0" }}>
+      {/* The white pill slides to the chosen option. */}
+      <span
+        aria-hidden="true"
+        className="seg-pill"
+        style={{
+          position: "absolute",
+          top: 3,
+          bottom: 3,
+          left: 3,
+          width: `calc((100% - 6px) / ${options.length})`,
+          borderRadius: 999,
+          background: "#FFFFFF",
+          transform: `translateX(${index * 100}%)`,
+        }}
+      />
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -172,11 +188,12 @@ export function Segmented<T extends string>({
             aria-pressed={on}
             onClick={() => onChange(o.value)}
             style={{
+              position: "relative",
               flex: 1,
               height,
               border: 0,
               borderRadius: 999,
-              background: on ? "#FFFFFF" : "transparent",
+              background: "transparent",
               color: on ? INK : GREY,
               fontSize: 13,
               fontWeight: on ? 600 : 500,
@@ -239,7 +256,8 @@ const TABS = [
   },
 ];
 
-export function TabBar() {
+/** onTap runs when a tab for another screen is tapped, so the shell can show that screen's grey boxes at once. */
+export function TabBar({ onTap }: { onTap?: (href: string) => void }) {
   const path = usePathname();
   const current = path === "/" ? "/" : TABS.find((t) => t.href !== "/" && path.startsWith(t.href))?.href;
   // The tapped tab lights up at once, before its screen has arrived.
@@ -273,7 +291,10 @@ export function TabBar() {
           <Link
             key={t.href}
             href={t.href}
-            onClick={() => t.href !== current && setTapped(t.href)}
+            onClick={() => {
+              if (t.href !== current) setTapped(t.href);
+              if (t.href !== path) onTap?.(t.href);
+            }}
             aria-current={on ? "page" : undefined}
             style={{
               display: "flex",

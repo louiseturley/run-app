@@ -1,4 +1,4 @@
-// Shown while All 16 weeks loads.
-import { PlanAllLoading } from "@/components/Skeletons";
+// Shown below the Plan switch while the 16 week overview loads.
+import { PlanAllBody } from "@/components/Skeletons";
 
-export default PlanAllLoading;
+export default PlanAllBody;

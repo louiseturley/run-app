@@ -4,7 +4,6 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AddSheet } from "@/components/AddSheet";
-import { PlanHeader } from "@/components/PlanHeader";
 import { ChevronLeft, ChevronRight, GripIcon, Pill, PlusIcon } from "@/components/ui";
 import { dayName, dayOfMonth, formatRange, todayNZ } from "@/lib/dates";
 import { PHASE_LABEL, TOTAL_WEEKS, WEEKS, phaseOf, weekEnd, weekOf, weekStart } from "@/lib/plan";
@@ -364,11 +363,11 @@ export default function PlanWeek() {
   const chevron = { position: "absolute", top: 0, zIndex: 1, width: 44, height: 44, border: 0, background: "transparent", color: INK, display: "flex", alignItems: "center", justifyContent: "center" } as const;
 
   return (
-    <main className="screen" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd} style={{ touchAction: "pan-y" }}>
-      <PlanHeader view="week" />
+    // The top bar and switch come from the Plan layout. This wrapper adds no box; it only listens for swipes.
+    <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd} style={{ display: "contents" }}>
 
       {/* The strip reaches the screen edges so a week can slide all the way off. */}
-      <div style={{ position: "relative", margin: "22px -24px 0", padding: "0 24px", overflow: "clip" }}>
+      <div style={{ position: "relative", margin: "10px -24px 0", padding: "0 24px", overflow: "clip" }}>
         <button type="button" aria-label="Previous week" disabled={week === 1} onClick={() => goToWeek(week - 1)} style={{ ...chevron, left: 12, opacity: week === 1 ? 0.25 : 1 }}>
           <ChevronLeft />
         </button>
@@ -419,7 +418,7 @@ export default function PlanWeek() {
       )}
 
       {adding && <AddSheet days={days.map((d) => d.date)} today={today} initialDate={adding} onClose={() => setAdding(null)} />}
-    </main>
+    </div>
   );
 }
 

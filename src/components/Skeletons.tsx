@@ -11,11 +11,11 @@ export function Box({ w, h, r = 6, style }: { w: number | string; h: number; r?:
   return <span className="skeleton" style={{ display: "block", width: w, height: h, borderRadius: r, flexShrink: 0, ...style }} />;
 }
 
-export function PlanWeekLoading() {
+/** The week view's content, below the Plan switch. */
+export function PlanWeekBody() {
   return (
-    <main className="screen" aria-busy="true" aria-label="Loading">
-      <PlanHeader view="week" />
-      <div style={{ height: 44, marginTop: 22, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }}>
+    <div aria-busy="true" aria-label="Loading" style={{ display: "contents" }}>
+      <div style={{ height: 44, marginTop: 10, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }}>
         <Box w={130} h={24} r={8} />
         <Box w={120} h={11} />
       </div>
@@ -35,27 +35,38 @@ export function PlanWeekLoading() {
         ))}
         <div style={{ borderTop: `1px solid ${DIVIDER}` }} />
       </div>
-    </main>
+    </div>
   );
 }
 
-export function PlanAllLoading() {
+/** The 16 week overview's content, below the Plan switch. */
+export function PlanAllBody() {
   return (
-    <main className="screen" aria-busy="true" aria-label="Loading">
-      <PlanHeader view="all" />
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 22 }}>
+    <div aria-busy="true" aria-label="Loading" style={{ display: "contents" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 10 }}>
         <Box w={150} h={28} r={8} />
         <Box w={70} h={13} />
       </div>
-      <Box w="100%" h={10} r={5} style={{ marginTop: 18 }} />
-      <div style={{ display: "flex", flexDirection: "column", marginTop: 20 }}>
-        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-          <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 52, borderTop: `1px solid ${DIVIDER}` }}>
+      <Box w={140} h={13} style={{ marginTop: 8 }} />
+      <Box w="100%" h={34} r={5} style={{ marginTop: 22 }} />
+      <div style={{ display: "flex", flexDirection: "column", marginTop: 36 }}>
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 64, borderTop: `1px solid ${DIVIDER}` }}>
             <Box w={i % 2 ? 110 : 140} h={15} />
-            <Box w={44} h={13} style={{ marginLeft: "auto" }} />
+            <Box w={44} h={15} style={{ marginLeft: "auto" }} />
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** The whole Plan tab, for the moment after its tab is tapped. */
+export function PlanWeekLoading() {
+  return (
+    <main className="screen" aria-busy="true" aria-label="Loading">
+      <PlanHeader view="week" />
+      <PlanWeekBody />
     </main>
   );
 }

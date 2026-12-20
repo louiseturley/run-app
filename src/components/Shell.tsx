@@ -1,11 +1,12 @@
 "use client";
 // Wraps every screen: loads data, asks for sign-in when needed, shows the tab bar and save errors.
-import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { StoreProvider, useStore } from "@/lib/store";
 import { ALLOWED_EMAIL, supabase } from "@/lib/supabase";
 import { GREY, INK } from "@/lib/session";
 import { AppLoading } from "./AppLoading";
+import { ActivitiesLoading, PlanWeekLoading, ProgressLoading } from "./Skeletons";
 import { TabBar } from "./ui";
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -25,9 +26,38 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Each tab's grey boxes, shown the moment its tab is tapped. */
+const TAB_LOADING: Record<string, ComponentType> = {
+  "/": AppLoading,
+  "/plan": PlanWeekLoading,
+  "/activities": ActivitiesLoading,
+  "/progress": ProgressLoading,
+};
+
+/** Wait this long before showing grey boxes, so a screen that's already there doesn't flash them. */
+const SKELETON_DELAY_MS = 80;
+
 function Gate({ children }: { children: ReactNode }) {
   const { auth, ready, error, clearError, sessions } = useStore();
   const router = useRouter();
+  const path = usePathname();
+
+  // A tapped tab whose screen hasn't arrived yet. After a moment its grey boxes stand in for it.
+  const [pending, setPending] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    setPending(null);
+    setWaiting(false);
+  }, [path]);
+  useEffect(() => {
+    if (!pending) return;
+    const t = setTimeout(() => {
+      setWaiting(true);
+      window.scrollTo(0, 0);
+    }, SKELETON_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [pending]);
+  const Waiting = waiting && pending && pending !== path ? TAB_LOADING[pending] : null;
 
   // Once signed in, quietly fetch every screen in the background, so the first tap on a tab or
   // a workout doesn't wait for that screen to download. One workout is enough: they share a screen.
@@ -54,8 +84,10 @@ function Gate({ children }: { children: ReactNode }) {
   if (auth === "signed-out") return <SignIn />;
   return (
     <>
-      {children}
-      <TabBar />
+      {Waiting && <Waiting />}
+      {/* Kept, but hidden, while the grey boxes show, so the screen on its way isn't interrupted. */}
+      <div style={{ display: Waiting ? "none" : "contents" }}>{children}</div>
+      <TabBar onTap={setPending} />
       {error && (
         <div
           role="status"

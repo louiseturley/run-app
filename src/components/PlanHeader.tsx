@@ -1,17 +1,28 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+// The top of the Plan tab: the top bar and the Week / 16 week overview switch.
+// It lives in the Plan layout, so switching views only changes what's below it.
+// It stays pinned to the top while the page scrolls.
+import type { Ref } from "react";
 import { Segmented, TopBar } from "./ui";
 import { formatDay, todayNZ } from "@/lib/dates";
 import { TOTAL_WEEKS } from "@/lib/plan";
 
-/** The top bar and the Week / overview switch. Both views show the same top bar: Plan and today's date. */
-export function PlanHeader({ view }: { view: "week" | "all" }) {
-  const router = useRouter();
-  // The switch moves at once, before the other view has arrived.
-  const [shown, setShown] = useState(view);
+export type PlanView = "week" | "all";
+
+export function PlanHeader({ view, onChange, headRef }: { view: PlanView; onChange?: (v: PlanView) => void; headRef?: Ref<HTMLDivElement> }) {
   return (
-    <>
+    <div
+      ref={headRef}
+      style={{
+        position: "sticky",
+        top: 0,
+        zIndex: 21,
+        background: "#FFFFFF",
+        // Reach the screen edges and the top of the phone, so nothing shows around it as the page scrolls.
+        margin: "calc(-1 * var(--top-gap)) -24px 0",
+        padding: "var(--top-gap) 24px 12px",
+      }}
+    >
       <TopBar left="Plan" right={formatDay(todayNZ())} />
       <div style={{ marginTop: 18 }}>
         <Segmented
@@ -19,13 +30,10 @@ export function PlanHeader({ view }: { view: "week" | "all" }) {
             { value: "week", label: "Week" },
             { value: "all", label: `${TOTAL_WEEKS} week overview` },
           ]}
-          value={shown}
-          onChange={(v) => {
-            setShown(v as typeof view);
-            router.replace(v === "week" ? "/plan" : "/plan/all");
-          }}
+          value={view}
+          onChange={(v) => onChange?.(v as PlanView)}
         />
       </div>
-    </>
+    </div>
   );
 }

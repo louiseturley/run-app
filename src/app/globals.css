@@ -181,3 +181,11 @@ button:not(:disabled):active,
     animation: none;
   }
 }
+
+/* Week / overview and All / Runs / Gym switches: the white pill slides between options. */
+.seg-pill {
+  transition: transform 0.28s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .seg-pill { transition: none; }
+}

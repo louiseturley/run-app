@@ -1,4 +1,4 @@
-// Shown while the week view loads.
-import { PlanWeekLoading } from "@/components/Skeletons";
+// Shown below the Plan switch while the week view loads.
+import { PlanWeekBody } from "@/components/Skeletons";
 
-export default PlanWeekLoading;
+export default PlanWeekBody;
