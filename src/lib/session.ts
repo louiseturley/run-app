@@ -427,7 +427,7 @@ export function steps(s: PlannedSession): StepItem[] {
         {
           repeat: p.blocks!,
           steps: [
-            { label: `${p.block_km}km`, sub: `${pace(p.goal_s_per_km!)}/km, goal pace`, right: clock(round5(p.block_km! * p.goal_s_per_km!)), color, work: true },
+            { label: "Goal pace", sub: `${pace(p.goal_s_per_km!)}/km`, right: `${p.block_km}km`, color, work: true },
             { label: "Easy jog", sub: "Slow right down", right: clock(recoveryMinutes(p) * 60), color: LAVENDER },
           ],
         },
@@ -493,7 +493,10 @@ export function tips(s: PlannedSession): string[] {
         "Hills, heat and wind move pace. Run by effort, then check pace afterwards.",
       ];
     case "goal_pace":
-      return [`Lock into ${pace(p.goal_s_per_km!)}/km. This is the pace that gets you to ${clock(RACE_GOAL_S)}.`, hr];
+      return [
+        `Lock into ${pace(p.goal_s_per_km!)}/km, so each ${p.block_km}km takes about ${clock(round5(p.block_km! * p.goal_s_per_km!))}. This is the pace that gets you to ${clock(RACE_GOAL_S)}.`,
+        hr,
+      ];
     case "time_trial":
       return ["Go out controlled. The second half should be as fast as the first.", "Pick a flat route and a cool time of day."];
     case "long":
