@@ -63,6 +63,8 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 
 ## Build order (each stage should work on its own before moving on)
 
+**Progress:** stage 1 is done and live at https://running-plan-app-v1.vercel.app (checked on Louise's iPhone, 20 Dec 2026). Next is stage 2. Louise deploys by clicking Push origin in GitHub Desktop.
+
 1. App shell: three tabs, Home, Plan (week view with drag, add gym or run, next week, 16-week list anchored to this week), workout details, Activities. Use real data from `plan.json`. Ticks save to Supabase.
 2. intervals.icu sync: athlete ID and API key as Vercel environment variables, Settings shows the connection status with a Check connection button, matching runs to planned sessions, the log-a-run sheet states, the manual fallback, found-later banner.
 3. Judging (section 2): verdicts on completed details, Activities cards, the Home "Complete" row.
