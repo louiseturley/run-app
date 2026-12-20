@@ -8,7 +8,7 @@ import { addDays, todayNZ } from "./dates";
 import { fetchRuns, GarminFetchError, type GarminError } from "./intervals";
 import { seedGym, seedSessions, weekOf } from "./plan";
 import { supabase, supabaseConfigured } from "./supabase";
-import type { Activity, GarminRun, GymSession, Lap, PlannedSession } from "./types";
+import { GYM_RENAMED, type Activity, type GarminRun, type GymSession, type Lap, type PlannedSession } from "./types";
 
 const CACHE_KEY = "run-app:v1";
 
@@ -97,6 +97,9 @@ interface GymRow {
 
 const gymToRow = (g: GymSession): GymRow => ({ id: g.id, name: g.name, session_date: g.date, done: g.done, legs_heavy: g.legs_heavy });
 const gymFromRow = (r: GymRow): GymSession => ({ id: r.id, name: r.name, date: r.session_date, done: r.done, legs_heavy: r.legs_heavy });
+
+/** Gives a gym session its new name if it was saved under an old one ("Back & biceps" is now "Pull"). */
+const renameGym = (g: GymSession): GymSession => (GYM_RENAMED[g.name] ? { ...g, name: GYM_RENAMED[g.name] } : g);
 
 interface ActivityRow {
   id: string;
@@ -201,6 +204,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     let rows = (s.data as SessionRow[]).map(fromRow);
     let gymRows = (g.data as GymRow[]).map(gymFromRow);
+    // Save the new names for gym sessions stored under the old ones.
+    const renamed = gymRows.filter((x) => GYM_RENAMED[x.name]);
+    if (renamed.length) {
+      gymRows = gymRows.map(renameGym);
+      await Promise.all(renamed.map((x) => db.from("gym_sessions").update({ name: GYM_RENAMED[x.name] }).eq("id", x.id)));
+    }
     if (rows.length === 0) {
       // First sign-in: copy the 16 weeks from plan.json into the database.
       rows = seedSessions();
@@ -218,7 +227,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const cached = readCache();
     if (cached) {
       setSessions(cached.sessions);
-      setGyms(cached.gyms);
+      setGyms(cached.gyms.map(renameGym));
       setActivities(cached.activities ?? []);
     }
 

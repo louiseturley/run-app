@@ -98,7 +98,7 @@ export function seedSessions(): PlannedSession[] {
 /** Week 1 starts with the two gym sessions from the designs. Louise adds the rest herself. */
 export function seedGym(): GymSession[] {
   return [
-    { id: "gym-w01-tue", name: "Back & biceps", date: addDays(PLAN_START, 1), done: false, legs_heavy: false },
-    { id: "gym-w01-thu", name: "Shoulders, chest, triceps", date: addDays(PLAN_START, 3), done: false, legs_heavy: false },
+    { id: "gym-w01-tue", name: "Pull", date: addDays(PLAN_START, 1), done: false, legs_heavy: false },
+    { id: "gym-w01-thu", name: "Push", date: addDays(PLAN_START, 3), done: false, legs_heavy: false },
   ];
 }

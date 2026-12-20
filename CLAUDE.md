@@ -34,7 +34,7 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 - `planned_sessions`: one row per session from `plan.json`, plus its current date (after drags), adjusted reps/band (after rules), source (`plan` or `manual`), status (`planned`, `done`, `skipped`).
 - `activities`: runs from intervals.icu or typed in by hand: date, distance, time, avg pace, avg/max HR, laps (JSON), source (`garmin`, `manual`), linked `planned_session_id`.
 - `session_results`: verdict (`on_target`, `slightly_off`, `miss`), per-rep verdicts, fade, flags, rpe.
-- `gym_sessions`: name (Back & biceps, Shoulders chest triceps, Legs, BodyPump, Pilates, or custom), date, done, `legs_heavy`.
+- `gym_sessions`: name (Pull, Push, Legs, BodyPump, Pilates, or custom), date, done, `legs_heavy`.
 - `daily_checkins`: fatigue, sleep, niggle, illness, football (fields in `docs/rules.md`). Optional; every rule must still work when a day has no check-in.
 - `adjustments`: log of every rule that fired: rule ID, what changed, when. Shown to Louise and included in the export.
 
@@ -59,9 +59,10 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 - "How you're going" text comes from the improvement metrics in section 3 of the rules. Early on it says week 1 is about settling in.
 - Manual sessions are tagged "Manual". There's no "Added" or "On target" pill in Activities.
 - Settings (decided 20 Dec 2026) holds: the Garmin connection status, the Export for Claude button (stage 6), and sign out. Race day is not chosen in Settings yet; the app shows Sat 10 Apr.
-- Gym: week 1 starts with Tue Back & biceps and Thu Shoulders, chest, triceps. Later weeks start empty; Louise adds gym sessions herself.
+- Gym: week 1 starts with Tue Pull and Thu Push. Later weeks start empty; Louise adds gym sessions herself. (Renamed 21 Dec 2026 from "Back & biceps" and "Shoulders, chest, triceps"; sessions saved under the old names are renamed when the app loads.)
 - All 16 weeks uses the design with the phase strip (40–44), not the one without (45–49).
 - Changes after stage 2 (20 Dec 2026, asked for by Louise): dragging in the week view fixed for iPhone (the held workout stays on the page as a dashed gap, and the page can't scroll mid-drag). All 16 weeks keeps its top (header, week count, phase strip, key) pinned while the weeks scroll, and opens with this week just under it. The "How you're going" box scrolls with the weeks, above week 1, rather than staying pinned (her call if she wants it pinned). Workout details show a grey-box loading screen (`src/app/session/[id]/loading.tsx`) when they take a moment to load.
+- Changes on 21 Dec 2026, asked for by Louise: swipe left or right in the week view to change week (the new week slides in; a workout being dragged never changes the week). Weeks headed "Week 5" show only the dates under the heading. The "Tap a workout to open it…" line is gone. A grey-box loading screen shaped like Today (`src/components/AppLoading.tsx`) shows while the app first opens.
 - To open without Safari's address bar, the app must be added from Safari (Share, Add to Home Screen) and opened from that icon. The Home Screen app keeps its own sign-in, separate from Safari's.
 
 ## Build order (each stage should work on its own before moving on)

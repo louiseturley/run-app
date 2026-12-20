@@ -97,6 +97,34 @@ button {
   }
 }
 
+/* Week view: the new week slides in from the side it was swiped from. */
+.week-from-right {
+  animation: week-right 0.24s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.week-from-left {
+  animation: week-left 0.24s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes week-right {
+  from {
+    transform: translateX(32px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+@keyframes week-left {
+  from {
+    transform: translateX(-32px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
 /* "Finding your run…" */
 .dot {
   animation: pulse 1s ease-in-out infinite both;
@@ -151,7 +179,9 @@ button {
   .sheet-in,
   .fade-in,
   .dot,
-  .skeleton {
+  .skeleton,
+  .week-from-right,
+  .week-from-left {
     animation: none;
   }
 }

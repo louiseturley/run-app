@@ -47,6 +47,16 @@ export default function PlanWeek() {
   const press = useRef<{ timer: number; x: number; y: number; tile: Tile; el: HTMLElement } | null>(null);
   const justDragged = useRef(false);
   const dragging = useRef(false);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  // Which way the last week change went, so the new week slides in from that side.
+  const [slide, setSlide] = useState<"from-right" | "from-left" | null>(null);
+
+  const goToWeek = (next: number) => {
+    const w = Math.min(TOTAL_WEEKS, Math.max(1, next));
+    if (w === week) return;
+    setSlide(w > week ? "from-right" : "from-left");
+    setWeek(w);
+  };
 
   // Remember which week was open while moving between tabs.
   useEffect(() => {
@@ -182,11 +192,28 @@ export default function PlanWeek() {
   };
 
   const weekTitle = week === current ? "This week" : week === current + 1 ? "Next week" : week === current - 1 ? "Last week" : `Week ${week}`;
+  // When the heading already says "Week 5", the line under it gives only the dates.
+  const weekLine = weekTitle === `Week ${week}` ? formatRange(weekStart(week), weekEnd(week)) : `Week ${week} · ${formatRange(weekStart(week), weekEnd(week))}`;
+  const slideClass = slide ? `week-${slide}` : undefined;
+
+  // Swipe left or right anywhere on the page to change week. A held workout being dragged doesn't count.
+  const onTouchStart = (e: React.TouchEvent) => {
+    swipe.current = e.touches.length === 1 && !adding ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = swipe.current;
+    swipe.current = null;
+    const t = e.changedTouches[0];
+    if (!start || !t || dragging.current || drag) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.5) goToWeek(week + (dx < 0 ? 1 : -1));
+  };
   const isFuture = week > current;
   const firstOpenDay = days.find((d) => d.date >= today)?.date ?? days[0].date;
 
   return (
-    <main className="screen">
+    <main className="screen" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={{ touchAction: "pan-y" }}>
       <PlanHeader view="week" />
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 22 }}>
@@ -194,22 +221,20 @@ export default function PlanWeek() {
           type="button"
           aria-label="Previous week"
           disabled={week === 1}
-          onClick={() => setWeek((w) => Math.max(1, w - 1))}
+          onClick={() => goToWeek(week - 1)}
           style={{ width: 44, height: 44, marginLeft: -12, border: 0, background: "transparent", color: INK, display: "flex", alignItems: "center", justifyContent: "center", opacity: week === 1 ? 0.25 : 1 }}
         >
           <ChevronLeft />
         </button>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+        <div key={week} className={slideClass} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
           <span style={{ fontSize: 26, letterSpacing: "-0.04em" }}>{weekTitle}</span>
-          <span style={{ fontSize: 13, color: GREY }}>
-            Week {week} · {formatRange(weekStart(week), weekEnd(week))}
-          </span>
+          <span style={{ fontSize: 13, color: GREY }}>{weekLine}</span>
         </div>
         <button
           type="button"
           aria-label="Next week"
           disabled={week === TOTAL_WEEKS}
-          onClick={() => setWeek((w) => Math.min(TOTAL_WEEKS, w + 1))}
+          onClick={() => goToWeek(week + 1)}
           style={{ width: 44, height: 44, marginRight: -12, border: 0, background: "transparent", color: INK, display: "flex", alignItems: "center", justifyContent: "center", opacity: week === TOTAL_WEEKS ? 0.25 : 1 }}
         >
           <ChevronRight />
@@ -223,7 +248,7 @@ export default function PlanWeek() {
         </span>
       </div>
 
-      <div style={{ position: "relative", display: "flex", flexDirection: "column", marginTop: 14 }}>
+      <div key={week} className={slideClass} style={{ position: "relative", display: "flex", flexDirection: "column", marginTop: 14 }}>
         {days.map((d) => {
           const tiles = tilesFor(d);
           const isToday = d.date === today;
@@ -287,16 +312,13 @@ export default function PlanWeek() {
       </div>
 
       {editable ? (
-        <>
-          <button
-            type="button"
-            onClick={() => setAdding(firstOpenDay)}
-            style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 48, marginTop: 14, borderRadius: 16, border: "1.5px dashed rgba(14, 42, 44, 0.2)", background: "transparent", color: INK, fontSize: 14, fontWeight: 500 }}
-          >
-            <PlusIcon /> Add a workout
-          </button>
-          <p style={{ margin: "12px 0 0", fontSize: 13, color: GREY }}>Tap a workout to open it. Hold and drag to move it.</p>
-        </>
+        <button
+          type="button"
+          onClick={() => setAdding(firstOpenDay)}
+          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 48, marginTop: 14, borderRadius: 16, border: "1.5px dashed rgba(14, 42, 44, 0.2)", background: "transparent", color: INK, fontSize: 14, fontWeight: 500 }}
+        >
+          <PlusIcon /> Add a workout
+        </button>
       ) : (
         <p style={{ margin: "14px 0 0", fontSize: 13, color: GREY }}>
           {week < current ? "Past weeks can’t be changed." : "This week may still change as the plan adapts, so it can’t be edited yet."}

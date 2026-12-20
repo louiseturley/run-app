@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { StoreProvider, useStore } from "@/lib/store";
 import { ALLOWED_EMAIL, supabase } from "@/lib/supabase";
 import { GREY, INK } from "@/lib/session";
+import { AppLoading } from "./AppLoading";
 import { TabBar } from "./ui";
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -20,7 +21,7 @@ export function Shell({ children }: { children: ReactNode }) {
 }
 
 function Gate({ children }: { children: ReactNode }) {
-  const { auth, ready, error, clearError } = useStore();
+  const { auth, ready, error, clearError, sessions } = useStore();
 
   useEffect(() => {
     if (!error) return;
@@ -28,7 +29,9 @@ function Gate({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [error, clearError]);
 
-  if (!ready || auth === "loading") return <div className="screen" />;
+  // The very first time on a phone there's no saved copy yet, so wait for the plan to arrive too.
+  const waitingForPlan = auth === "signed-in" && sessions.length === 0 && !error;
+  if (!ready || auth === "loading" || waitingForPlan) return <AppLoading />;
   if (auth === "signed-out") return <SignIn />;
   return (
     <>

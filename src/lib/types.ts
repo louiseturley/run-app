@@ -97,9 +97,15 @@ export interface Activity {
 }
 
 export const GYM_PRESETS = [
-  "Back & biceps",
-  "Shoulders, chest, triceps",
+  "Pull",
+  "Push",
   "Legs",
   "BodyPump",
   "Pilates",
 ] as const;
+
+/** Gym names that were renamed on 21 Dec 2026. Sessions saved under the old names are renamed when the app loads. */
+export const GYM_RENAMED: Record<string, string> = {
+  "Back & biceps": "Pull",
+  "Shoulders, chest, triceps": "Push",
+};
