@@ -42,7 +42,7 @@ export function PlanWeekLoading() {
 export function PlanAllLoading() {
   return (
     <main className="screen" aria-busy="true" aria-label="Loading">
-      <PlanHeader view="all" right={formatDay(todayNZ())} />
+      <PlanHeader view="all" />
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 22 }}>
         <Box w={150} h={28} r={8} />
         <Box w={70} h={13} />

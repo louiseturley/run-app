@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { PlanHeader } from "@/components/PlanHeader";
-import { dayName, dayOfMonth, formatDay, formatRange, todayNZ } from "@/lib/dates";
+import { dayName, dayOfMonth, formatRange, todayNZ } from "@/lib/dates";
 import { PHASE_LABEL, RACE_DATE, TOTAL_WEEKS, WEEKS, weekEnd, weekOf, weekStart, type Phase } from "@/lib/plan";
 import { DIVIDER, GREY, INK, LOOKS, PHASE_COLOR, lookOf, minutes, summary, title } from "@/lib/session";
 import { useStore } from "@/lib/store";
@@ -63,7 +63,7 @@ export default function AllWeeks() {
           borderBottom: `1px solid ${DIVIDER}`,
         }}
       >
-      <PlanHeader view="all" right={formatDay(today)} />
+      <PlanHeader view="all" />
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 22 }}>
         <span style={{ fontSize: 30, letterSpacing: "-0.04em" }}>

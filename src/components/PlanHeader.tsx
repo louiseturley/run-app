@@ -2,16 +2,17 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Segmented, TopBar } from "./ui";
-import { formatDay } from "@/lib/dates";
-import { RACE_DATE, TOTAL_WEEKS } from "@/lib/plan";
+import { formatDay, todayNZ } from "@/lib/dates";
+import { TOTAL_WEEKS } from "@/lib/plan";
 
-export function PlanHeader({ view, right }: { view: "week" | "all"; right?: string }) {
+/** The top bar and the Week / overview switch. Both views show the same top bar: Plan and today's date. */
+export function PlanHeader({ view }: { view: "week" | "all" }) {
   const router = useRouter();
   // The switch moves at once, before the other view has arrived.
   const [shown, setShown] = useState(view);
   return (
     <>
-      <TopBar left="Plan" right={right ?? `${TOTAL_WEEKS} weeks · race ${formatDay(RACE_DATE)}`} />
+      <TopBar left="Plan" right={formatDay(todayNZ())} />
       <div style={{ marginTop: 18 }}>
         <Segmented
           options={[
