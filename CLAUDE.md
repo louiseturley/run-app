@@ -51,7 +51,7 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 
 ## Decisions already made
 
-- Tabs: In focus, Plan, Activities, Progress (the first was called Today until 21 Dec 2026; the screen is still Home in code). Progress was added as a fourth tab on 21 Dec 2026 (Louise's call; it reverses the earlier "no Progress tab"). Settings is the cog on Home. In Plan, the switch reads "Week" and "16 week overview" (was "All 16 weeks"); the brief still calls that screen All 16 weeks.
+- Tabs: Home, Plan, Activities, Progress (the first was called Today, then briefly In focus, until 21 Dec 2026). Progress was added as a fourth tab on 21 Dec 2026 (Louise's call; it reverses the earlier "no Progress tab"). Settings is the cog on Home. In Plan, the switch reads "Week" and "16 week overview" (was "All 16 weeks"); the brief still calls that screen All 16 weeks.
 - Louise can drag any session to any day this week or next. Dragging is never blocked. Rules in `docs/rules.md` marked "Block" apply to what the app itself schedules or adapts, not to her manual moves.
 - No hard limits on weekly km increases, and no rule against hard sessions on consecutive days (removed on purpose).
 - Easy runs are judged more leniently than the running chat's draft (already updated in `docs/rules.md`).

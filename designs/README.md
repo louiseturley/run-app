@@ -26,5 +26,5 @@ Final screens from Claude Design. Each file is one screen at 390px wide (iPhone)
 - Shoe cards: Evo SL on #F4F0E6, Superblast on #ECEAF8, with the drawings in `assets/`.
 - Session scale: thin vertical ticks, warm-up and cool-down in lavender, work reps taller in the session colour.
 - Complete: tick circle beside the headline (one per workout on two-workout days). Done tickets are struck through, faded, lighter weight.
-- Bottom nav: four items (In focus, Plan, Activities, Progress) with icons, a floating frosted bar 22px from the bottom.
+- Bottom nav: four items (Home, Plan, Activities, Progress) with icons, a floating frosted bar 22px from the bottom.
 - Units have no space (600m, 42min, 5:24/km). Seconds are "secs".

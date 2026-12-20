@@ -202,7 +202,7 @@ export function TopBar({ left, right }: { left: ReactNode; right?: ReactNode }) 
 const TABS = [
   {
     href: "/",
-    label: "In focus",
+    label: "Home",
     icon: (on: boolean) => (
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={on ? 2 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z" />
