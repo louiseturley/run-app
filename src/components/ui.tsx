@@ -2,7 +2,7 @@
 // Small shared pieces, styled to match designs/screens.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { DIVIDER, GREY, INK, ticks as buildTicks } from "@/lib/session";
 import type { PlannedSession } from "@/lib/types";
 
@@ -232,7 +232,11 @@ const TABS = [
 
 export function TabBar() {
   const path = usePathname();
-  const active = path === "/" ? "/" : TABS.find((t) => t.href !== "/" && path.startsWith(t.href))?.href;
+  const current = path === "/" ? "/" : TABS.find((t) => t.href !== "/" && path.startsWith(t.href))?.href;
+  // The tapped tab lights up at once, before its screen has arrived.
+  const [tapped, setTapped] = useState<string | null>(null);
+  useEffect(() => setTapped(null), [path]);
+  const active = tapped ?? current;
   return (
     <nav
       aria-label="Main"
@@ -260,6 +264,7 @@ export function TabBar() {
           <Link
             key={t.href}
             href={t.href}
+            onClick={() => t.href !== current && setTapped(t.href)}
             aria-current={on ? "page" : undefined}
             style={{
               display: "flex",

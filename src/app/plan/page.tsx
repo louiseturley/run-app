@@ -450,7 +450,7 @@ function TileView({
       tabIndex={0}
       aria-roledescription={movable ? "draggable" : undefined}
       aria-label={movable ? `${tile.title}, hold to move` : tile.title}
-      className={ghost ? "no-callout ghost" : "no-callout"}
+      className={ghost ? "no-callout ghost" : lifted ? "no-callout" : "no-callout press"}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

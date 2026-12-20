@@ -112,7 +112,7 @@ function RunCard({ run, activity }: { run: PlannedSession; activity: Activity | 
     : null;
   return (
     <li>
-      <Link href={`/session/${run.id}`} style={card}>
+      <Link href={`/session/${run.id}`} className="press" style={card}>
         <CardTop dot={lookOf(run).dot} label={`${kindLabel(run)} · ${shoeOf(run).short}`} date={run.date} />
         <span style={{ fontSize: 26, lineHeight: 1.05, letterSpacing: "-0.04em", marginTop: 10 }}>{isQuality(run) ? `${h.big}${h.unit}` : title(run)}</span>
         {stats && (

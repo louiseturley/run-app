@@ -196,6 +196,7 @@ function CompleteRow({ session }: { session: PlannedSession }) {
     <Link
       href={`/session/${session.id}`}
       aria-label={`${title(session)}, complete`}
+      className="press"
       style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 32, paddingBottom: 30, borderBottom: `1px solid ${DIVIDER}` }}
     >
       <span style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -322,7 +323,7 @@ function WeekStack({ week, today, nextId }: { week: number; today: string; nextI
           animationDelay: `${(0.15 + i * 0.06).toFixed(2)}s`,
         };
         return t.href ? (
-          <Link key={t.key} href={t.href} className="strip" style={style}>
+          <Link key={t.key} href={t.href} className="strip press" style={style}>
             {body}
           </Link>
         ) : (

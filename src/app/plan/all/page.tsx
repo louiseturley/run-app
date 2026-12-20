@@ -269,7 +269,7 @@ function Row({
   return (
     <li>
       {href ? (
-        <Link href={href} style={style}>
+        <Link href={href} className="press" style={style}>
           {body}
         </Link>
       ) : (

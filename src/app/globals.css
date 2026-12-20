@@ -40,6 +40,25 @@ button {
   --top-gap: calc(env(safe-area-inset-top) + 34px);
 }
 
+/* Pressing anything shows straight away, so a screen that takes a moment to load never looks
+   like the tap was missed. Everything tappable dims; cards and workouts also shrink a touch. */
+a,
+button,
+[role="button"] {
+  transition:
+    filter 0.15s ease-out,
+    transform 0.15s ease-out;
+}
+a:active,
+button:not(:disabled):active,
+[role="button"]:active {
+  filter: opacity(0.55);
+  transition-duration: 0s;
+}
+.press:active {
+  transform: scale(0.98);
+}
+
 /* One phone-width column, centred on bigger screens. */
 .screen {
   position: relative;
@@ -52,7 +71,8 @@ button {
 }
 
 .strip {
-  animation: slide 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  /* "backwards" lets go of the strip once it has slid in, so pressing it can still dim it. */
+  animation: slide 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
 }
 @keyframes slide {
   from {

@@ -1,5 +1,6 @@
 "use client";
 // Wraps every screen: loads data, asks for sign-in when needed, shows the tab bar and save errors.
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { StoreProvider, useStore } from "@/lib/store";
 import { ALLOWED_EMAIL, supabase } from "@/lib/supabase";
@@ -12,6 +13,10 @@ export function Shell({ children }: { children: ReactNode }) {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
+    // iPhone only shows the pressed look (:active) on pages that listen for touches.
+    const noop = () => {};
+    document.addEventListener("touchstart", noop, { passive: true });
+    return () => document.removeEventListener("touchstart", noop);
   }, []);
   return (
     <StoreProvider>
@@ -22,6 +27,20 @@ export function Shell({ children }: { children: ReactNode }) {
 
 function Gate({ children }: { children: ReactNode }) {
   const { auth, ready, error, clearError, sessions } = useStore();
+  const router = useRouter();
+
+  // Once signed in, quietly fetch every screen in the background, so the first tap on a tab or
+  // a workout doesn't wait for that screen to download. One workout is enough: they share a screen.
+  const signedIn = auth === "signed-in";
+  const anySession = sessions[0]?.id;
+  useEffect(() => {
+    if (!signedIn) return;
+    const t = setTimeout(() => {
+      for (const href of ["/", "/plan", "/plan/all", "/activities", "/settings"]) router.prefetch(href);
+      if (anySession) router.prefetch(`/session/${anySession}`);
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [signedIn, anySession, router]);
 
   useEffect(() => {
     if (!error) return;
