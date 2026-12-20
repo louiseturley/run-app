@@ -61,6 +61,8 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 - Settings (decided 20 Dec 2026) holds: the Garmin connection status, the Export for Claude button (stage 6), and sign out. Race day is not chosen in Settings yet; the app shows Sat 10 Apr.
 - Gym: week 1 starts with Tue Back & biceps and Thu Shoulders, chest, triceps. Later weeks start empty; Louise adds gym sessions herself.
 - All 16 weeks uses the design with the phase strip (40–44), not the one without (45–49).
+- Changes after stage 2 (20 Dec 2026, asked for by Louise): dragging in the week view fixed for iPhone (the held workout stays on the page as a dashed gap, and the page can't scroll mid-drag). All 16 weeks keeps its top (header, week count, phase strip, key) pinned while the weeks scroll, and opens with this week just under it. The "How you're going" box scrolls with the weeks, above week 1, rather than staying pinned (her call if she wants it pinned). Workout details show a grey-box loading screen (`src/app/session/[id]/loading.tsx`) when they take a moment to load.
+- To open without Safari's address bar, the app must be added from Safari (Share, Add to Home Screen) and opened from that icon. The Home Screen app keeps its own sign-in, separate from Safari's.
 
 ## Build order (each stage should work on its own before moving on)
 
