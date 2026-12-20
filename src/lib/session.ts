@@ -394,21 +394,19 @@ export function steps(s: PlannedSession): StepItem[] {
   });
 
   switch (p.type) {
-    case "interval": {
-      const [lo, hi] = p.band_s_per_km!;
-      const t = (sp: number) => clock(round5((p.rep_m! / 1000) * sp));
+    case "interval":
+      // The distance is the target, so it goes on the right, like the 400m jog. The time per rep is in the tips.
       return [
         wu,
         {
           repeat: p.reps!,
           steps: [
-            { label: `${p.rep_m}m`, sub: `${band(p.band_s_per_km!)}/km`, right: `${t(lo)}–${t(hi)}`, color, work: true },
+            { label: "Fast run", sub: `${band(p.band_s_per_km!)}/km`, right: `${p.rep_m}m`, color, work: true },
             { label: "Easy jog", sub: "About 2:30, keep moving", right: "400m", color: LAVENDER },
           ],
         },
         cd,
       ];
-    }
     case "threshold":
       return [
         wu,
