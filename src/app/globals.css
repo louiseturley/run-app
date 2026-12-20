@@ -34,13 +34,19 @@ button {
   user-select: none;
 }
 
+/* Space above the top bar. iOS fades the top of Home Screen apps to white under the
+   clock and battery, so the top bar sits below that fade. */
+:root {
+  --top-gap: calc(env(safe-area-inset-top) + 34px);
+}
+
 /* One phone-width column, centred on bigger screens. */
 .screen {
   position: relative;
   max-width: 430px;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 14px) 24px 130px;
+  padding: var(--top-gap) 24px 130px;
   display: flex;
   flex-direction: column;
 }

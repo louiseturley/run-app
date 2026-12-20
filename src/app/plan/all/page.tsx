@@ -66,8 +66,8 @@ export default function AllWeeks() {
           zIndex: 20,
           background: "#FFFFFF",
           // Reach the screen edges and the top of the phone, so rows don't show around it as they scroll.
-          margin: "calc(-1 * (env(safe-area-inset-top) + 14px)) -24px 0",
-          padding: "calc(env(safe-area-inset-top) + 14px) 24px 0",
+          margin: "calc(-1 * var(--top-gap)) -24px 0",
+          padding: "var(--top-gap) 24px 0",
           borderBottom: `1px solid ${DIVIDER}`,
         }}
       >
