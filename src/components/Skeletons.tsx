@@ -48,7 +48,6 @@ export function PlanAllLoading() {
         <Box w={70} h={13} />
       </div>
       <Box w="100%" h={10} r={5} style={{ marginTop: 18 }} />
-      <Box w="100%" h={96} r={18} style={{ marginTop: 20 }} />
       <div style={{ display: "flex", flexDirection: "column", marginTop: 20 }}>
         {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
           <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 52, borderTop: `1px solid ${DIVIDER}` }}>

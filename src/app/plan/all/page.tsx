@@ -112,12 +112,6 @@ export default function AllWeeks() {
       <div style={{ height: 16 }} />
       </div>
 
-      <div style={{ marginTop: 20, padding: "14px 16px 20px", borderRadius: 18, background: "#F2F3F0", display: "flex", flexDirection: "column", gap: 6 }}>
-        <span style={{ fontSize: 12, fontWeight: 600, color: GREY }}>How you’re going</span>
-        <span style={{ fontSize: 15, lineHeight: 1.4 }}>
-          Week 1 is about settling in. Finish this week’s runs and you’ll start to see how you’re improving here.
-        </span>
-      </div>
       <div style={{ marginTop: 6 }} />
 
       <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
@@ -134,7 +128,7 @@ export default function AllWeeks() {
             <li
               key={`h${w.week}`}
               ref={w.week === current ? anchor : undefined}
-              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "22px 0 8px", scrollMarginTop: 12 }}
+              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "32px 0 12px", scrollMarginTop: 12 }}
             >
               <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span style={{ fontSize: 13, fontWeight: 600 }}>Week {w.week}</span>
@@ -239,29 +233,29 @@ function Row({
   const body = (
     <>
       <span style={{ width: 44, flexShrink: 0, fontSize: 12, color: GREY }}>{date}</span>
-      <span aria-hidden="true" style={{ width: 4, alignSelf: "stretch", margin: "10px 0", borderRadius: 2, background: bar }} />
-      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+      <span aria-hidden="true" style={{ width: 3, alignSelf: "stretch", margin: "12px 0", borderRadius: 2, background: bar }} />
+      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
         <span
           style={{
-            fontSize: race ? 20 : 17,
-            letterSpacing: "-0.02em",
+            fontSize: race ? 20 : 16,
+            letterSpacing: "-0.01em",
             textDecorationLine: done ? "line-through" : "none",
             textDecorationThickness: "1.5px",
-            fontWeight: done ? 300 : 400,
+            fontWeight: done ? 500 : 600,
           }}
         >
           {name}
         </span>
-        <span style={{ fontSize: 12, color: GREY, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sub}</span>
+        <span style={{ fontSize: 13, color: GREY, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sub}</span>
       </span>
-      {right && <span style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0, fontSize: 15 }}>{right}</span>}
+      {right && <span style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0, fontSize: 16, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{right}</span>}
     </>
   );
   const style: React.CSSProperties = {
     display: "flex",
     alignItems: "center",
-    gap: 12,
-    minHeight: race ? 60 : 52,
+    gap: 14,
+    minHeight: race ? 68 : 64,
     borderTop: `1px solid ${DIVIDER}`,
     opacity: done ? 0.5 : 1,
     color: INK,
