@@ -119,6 +119,11 @@ button {
   -webkit-touch-callout: none;
 }
 
+/* The gap a workout leaves while it's being moved. */
+.ghost > * {
+  visibility: hidden;
+}
+
 .no-callout {
   -webkit-touch-callout: none;
   -webkit-user-select: none;

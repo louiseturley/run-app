@@ -46,6 +46,7 @@ export default function PlanWeek() {
   const dayRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const press = useRef<{ timer: number; x: number; y: number; tile: Tile; el: HTMLElement } | null>(null);
   const justDragged = useRef(false);
+  const dragging = useRef(false);
 
   // Remember which week was open while moving between tabs.
   useEffect(() => {
@@ -109,6 +110,7 @@ export default function PlanWeek() {
       timer: window.setTimeout(() => {
         const r = el.getBoundingClientRect();
         navigator.vibrate?.(10);
+        dragging.current = true;
         setDrag({ tile, x, y, offsetY: y - r.top, left: r.left, width: r.width, target: tile.date });
         press.current = null;
       }, 320),
@@ -120,34 +122,59 @@ export default function PlanWeek() {
     if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) cancelPress();
   };
 
+  // Listeners for the whole time the page is open. On iPhone they have to be in place before the
+  // finger goes down: Safari won't let a listener added mid-gesture stop the page scrolling.
+  const moves = useRef({ moveSession, moveGym });
+  moves.current = { moveSession, moveGym };
+  const latest = useRef<Drag | null>(null);
+  latest.current = drag;
   useEffect(() => {
-    if (!drag) return;
-    document.body.classList.add("dragging");
-    const move = (e: PointerEvent) => setDrag((d) => (d ? { ...d, x: e.clientX, y: e.clientY, target: dayAt(e.clientY) } : d));
-    const stopScroll = (e: TouchEvent) => e.preventDefault();
+    dragging.current = drag !== null;
+    document.body.classList.toggle("dragging", drag !== null);
+  }, [drag]);
+  useEffect(() => {
+    const follow = (x: number, y: number) => setDrag((d) => (d ? { ...d, x, y, target: dayAt(y) } : d));
     const end = () => {
-      setDrag((d) => {
-        if (d?.target && d.target !== d.tile.date) {
-          if (d.tile.kind === "run") moveSession(d.tile.id, d.target);
-          else moveGym(d.tile.id, d.target);
-        }
-        return null;
-      });
+      if (!dragging.current) return;
+      dragging.current = false;
+      const d = latest.current;
+      setDrag(null);
+      if (d?.target && d.target !== d.tile.date) {
+        if (d.tile.kind === "run") moves.current.moveSession(d.tile.id, d.target);
+        else moves.current.moveGym(d.tile.id, d.target);
+      }
       justDragged.current = true;
       setTimeout(() => (justDragged.current = false), 50);
     };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
-    document.addEventListener("touchmove", stopScroll, { passive: false });
+    const onTouchMove = (e: TouchEvent) => {
+      if (!dragging.current) return;
+      e.preventDefault(); // hold the page still while a workout is being moved
+      const t = e.touches[0];
+      if (t) follow(t.clientX, t.clientY);
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      if (dragging.current && e.pointerType !== "touch") follow(e.clientX, e.clientY);
+    };
+    // Touch drags end on touchend; Safari can send pointercancel mid-drag, which must not drop the workout.
+    const onPointerEnd = (e: PointerEvent) => {
+      if (e.pointerType !== "touch") end();
+    };
+    document.addEventListener("touchmove", onTouchMove, { passive: false });
+    document.addEventListener("touchend", end);
+    document.addEventListener("touchcancel", end);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerEnd);
+    window.addEventListener("pointercancel", onPointerEnd);
     return () => {
       document.body.classList.remove("dragging");
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
-      document.removeEventListener("touchmove", stopScroll);
+      document.removeEventListener("touchmove", onTouchMove);
+      document.removeEventListener("touchend", end);
+      document.removeEventListener("touchcancel", end);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerEnd);
+      window.removeEventListener("pointercancel", onPointerEnd);
     };
-  }, [drag !== null, dayAt, moveSession, moveGym]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dayAt]);
 
   const open = (tile: Tile) => {
     if (justDragged.current || drag) return;
@@ -208,22 +235,21 @@ export default function PlanWeek() {
                 <span style={{ fontSize: 12, color: GREY }}>{dayOfMonth(d.date)}</span>
               </div>
               <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-                {tiles.map((t) =>
-                  drag?.tile.id === t.id ? (
-                    <div key={t.id} aria-hidden="true" style={{ height: 52, borderRadius: 16, border: "1.5px dashed rgba(14, 42, 44, 0.25)" }} />
-                  ) : (
-                    <TileView
-                      key={t.id}
-                      tile={t}
-                      isToday={isToday}
-                      movable={editable && !t.done}
-                      onPointerDown={(e) => onPointerDown(e, t)}
-                      onPointerMove={onPointerMove}
-                      onPointerUp={cancelPress}
-                      onClick={() => open(t)}
-                    />
-                  ),
-                )}
+                {tiles.map((t) => (
+                  // The tile being moved stays on the page as a dashed gap: on iPhone, removing the
+                  // element under the finger would cut off the rest of the drag.
+                  <TileView
+                    key={t.id}
+                    tile={t}
+                    isToday={isToday}
+                    movable={editable && !t.done}
+                    ghost={drag?.tile.id === t.id}
+                    onPointerDown={(e) => onPointerDown(e, t)}
+                    onPointerMove={onPointerMove}
+                    onPointerUp={cancelPress}
+                    onClick={() => open(t)}
+                  />
+                ))}
                 {isTarget && drag && (
                   <div
                     style={{
@@ -293,6 +319,7 @@ function TileView({
   isToday,
   movable,
   lifted,
+  ghost,
   onPointerDown,
   onPointerMove,
   onPointerUp,
@@ -302,6 +329,7 @@ function TileView({
   isToday: boolean;
   movable: boolean;
   lifted?: boolean;
+  ghost?: boolean;
   onPointerDown?: (e: React.PointerEvent<HTMLElement>) => void;
   onPointerMove?: (e: React.PointerEvent) => void;
   onPointerUp?: () => void;
@@ -313,11 +341,12 @@ function TileView({
       tabIndex={0}
       aria-roledescription={movable ? "draggable" : undefined}
       aria-label={movable ? `${tile.title}, hold to move` : tile.title}
-      className="no-callout"
+      className={ghost ? "no-callout ghost" : "no-callout"}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
-      onPointerLeave={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onPointerLeave={ghost ? undefined : onPointerUp}
       onClick={onClick}
       onKeyDown={(e) => e.key === "Enter" && onClick?.()}
       onContextMenu={(e) => e.preventDefault()}
@@ -328,7 +357,8 @@ function TileView({
         height: 52,
         padding: "0 10px 0 16px",
         borderRadius: 16,
-        background: tile.look.tint,
+        background: ghost ? "transparent" : tile.look.tint,
+        border: ghost ? "1.5px dashed rgba(14, 42, 44, 0.25)" : undefined,
         color: INK,
         opacity: tile.done ? 0.5 : 1,
         cursor: tile.kind === "run" ? "pointer" : "default",
@@ -346,7 +376,7 @@ function TileView({
             whiteSpace: "nowrap",
             overflow: "hidden",
             textOverflow: "ellipsis",
-            textDecoration: tile.done ? "line-through" : undefined,
+            textDecorationLine: tile.done ? "line-through" : "none",
             textDecorationThickness: "1.5px",
           }}
         >

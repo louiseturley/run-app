@@ -1,5 +1,6 @@
 "use client";
-// Plan tab, all 16 weeks. Opens on this week; earlier weeks are above, later weeks below.
+// Plan tab, all 16 weeks. The top (week count and phase strip) stays put; the weeks scroll under it.
+// Opens with this week just below the top; earlier weeks are above, later weeks below.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { PlanHeader } from "@/components/PlanHeader";
@@ -23,27 +24,53 @@ export default function AllWeeks() {
   const today = todayNZ();
   const current = weekOf(today);
   const anchor = useRef<HTMLLIElement>(null);
+  const top = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLDivElement>(null);
   const [away, setAway] = useState(false);
+  // Space under the last week: enough room for this week to reach the top, even late in the plan.
+  const [tail, setTail] = useState(130);
+
+  /** Where the page has to scroll to put this week's heading just under the fixed top. */
+  const weekScrollY = () => {
+    const el = anchor.current;
+    const head = top.current?.getBoundingClientRect().height ?? 0;
+    return el ? el.getBoundingClientRect().top + window.scrollY - head : 0;
+  };
 
   useEffect(() => {
     const el = anchor.current;
     if (!el) return;
-    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 12 });
-    const io = new IntersectionObserver(([e]) => setAway(!e.isIntersecting), { rootMargin: "0px 0px -40% 0px" });
+    const head = top.current?.getBoundingClientRect().height ?? 0;
+    const below = (end.current?.getBoundingClientRect().top ?? 0) - el.getBoundingClientRect().top;
+    const need = Math.max(130, window.innerHeight - head - below);
+    if (end.current) end.current.style.height = `${need}px`; // now, so the scroll below has room
+    setTail(need);
+    window.scrollTo({ top: weekScrollY() });
+    const io = new IntersectionObserver(([e]) => setAway(!e.isIntersecting), { rootMargin: `-${Math.round(head)}px 0px -40% 0px` });
     io.observe(el);
     return () => io.disconnect();
   }, []);
 
-  const backToWeek = () => {
-    const el = anchor.current;
-    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 12, behavior: "smooth" });
-  };
+  const backToWeek = () => window.scrollTo({ top: weekScrollY(), behavior: "smooth" });
 
   const raceWeek = current === TOTAL_WEEKS;
   const weeksLeft = TOTAL_WEEKS - current;
 
   return (
-    <main className="screen">
+    <main className="screen" style={{ paddingBottom: 0 }}>
+      <div
+        ref={top}
+        style={{
+          position: "sticky",
+          top: 0,
+          zIndex: 20,
+          background: "#FFFFFF",
+          // Reach the screen edges and the top of the phone, so rows don't show around it as they scroll.
+          margin: "calc(-1 * (env(safe-area-inset-top) + 14px)) -24px 0",
+          padding: "calc(env(safe-area-inset-top) + 14px) 24px 0",
+          borderBottom: `1px solid ${DIVIDER}`,
+        }}
+      >
       <PlanHeader view="all" right={formatDay(today)} />
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 22 }}>
@@ -82,6 +109,8 @@ export default function AllWeeks() {
           </span>
         ))}
       </div>
+      <div style={{ height: 16 }} />
+      </div>
 
       <div style={{ marginTop: 20, padding: "14px 16px 20px", borderRadius: 18, background: "#F2F3F0", display: "flex", flexDirection: "column", gap: 6 }}>
         <span style={{ fontSize: 12, fontWeight: 600, color: GREY }}>How you’re going</span>
@@ -89,7 +118,7 @@ export default function AllWeeks() {
           Week 1 is about settling in. Finish this week’s runs and you’ll start to see how you’re improving here.
         </span>
       </div>
-      <div style={{ marginTop: 22, borderBottom: `1px solid ${DIVIDER}` }} />
+      <div style={{ marginTop: 6 }} />
 
       <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
         {WEEKS.map((w) => {
@@ -150,6 +179,7 @@ export default function AllWeeks() {
           ];
         })}
       </ol>
+      <div ref={end} style={{ height: tail, flexShrink: 0 }} />
 
       {away && (
         <button
@@ -215,7 +245,7 @@ function Row({
           style={{
             fontSize: race ? 20 : 17,
             letterSpacing: "-0.02em",
-            textDecoration: done ? "line-through" : undefined,
+            textDecorationLine: done ? "line-through" : "none",
             textDecorationThickness: "1.5px",
             fontWeight: done ? 300 : 400,
           }}
