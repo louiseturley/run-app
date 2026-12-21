@@ -2,7 +2,7 @@
 // Settings isn't designed yet (see CLAUDE.md). For now: the Garmin connection, Export for Claude, and sign out.
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, TopBar } from "@/components/ui";
+import { AppHeader, PageTitle } from "@/components/ui";
 import { todayNZ } from "@/lib/dates";
 import { buildExport, type AdjustmentRow } from "@/lib/export";
 import { fetchStatus, GarminFetchError, type GarminError } from "@/lib/intervals";
@@ -54,25 +54,12 @@ export default function Settings() {
 
   return (
     <main className="screen">
-      <TopBar
-        left={
-          <>
-            <button
-              type="button"
-              aria-label="Back"
-              onClick={() => router.push("/")}
-              style={{ width: 32, height: 32, marginLeft: -8, border: 0, background: "transparent", color: INK, display: "flex", alignItems: "center", justifyContent: "center" }}
-            >
-              <ChevronLeft />
-            </button>
-            Settings
-          </>
-        }
-      />
+      <AppHeader onBack={() => router.push("/")} cog={false} />
+      <PageTitle>Settings</PageTitle>
 
       <section aria-label="Garmin" style={{ marginTop: 24, padding: 18, borderRadius: 22, background: "#F4F5F2", display: "flex", flexDirection: "column", gap: 6 }}>
         <span style={{ fontSize: 13, color: GREY }}>Garmin</span>
-        <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 24, lineHeight: 1.15, letterSpacing: "-0.03em" }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 24, lineHeight: 1.15, fontWeight: "var(--display-weight)", letterSpacing: "-0.03em" }}>
           <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 5, background: dot, flexShrink: 0 }} />
           {heading}
         </span>
@@ -190,7 +177,7 @@ function ExportCard({ sessions, gyms, activities, signedIn }: ExportProps) {
   return (
     <section aria-label="Export for Claude" style={{ marginTop: 12, padding: 18, borderRadius: 22, background: "#F4F5F2", display: "flex", flexDirection: "column", gap: 6 }}>
       <span style={{ fontSize: 13, color: GREY }}>Export for Claude</span>
-      <span style={{ fontSize: 24, lineHeight: 1.15, letterSpacing: "-0.03em" }}>Your plan and results</span>
+      <span style={{ fontSize: 24, lineHeight: 1.15, fontWeight: "var(--display-weight)", letterSpacing: "-0.03em" }}>Your plan and results</span>
       <span style={{ fontSize: 14, lineHeight: 1.4, color: GREY }}>The plan as it stands now, every run so far and any changes the plan has made, to paste into your running chat.</span>
       <div style={{ marginTop: 12, display: "flex", gap: 8 }}>
         <button type="button" className="press" disabled={!ready} onClick={copy} style={button(true)}>

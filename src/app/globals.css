@@ -48,6 +48,8 @@ button {
   --long-tint: #d6f99e;
   /* Workout names on tickets, Plan tiles and Activities cards. Heavier on phones, below. */
   --name-weight: 400;
+  /* Display type: anything 22px and up (headlines, big numbers, card titles, stat values). Screen headings are 600. */
+  --display-weight: 500;
   --top-gap: calc(env(safe-area-inset-top) + 34px);
 }
 

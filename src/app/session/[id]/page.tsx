@@ -4,9 +4,8 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { CompleteDetails } from "@/components/CompleteDetails";
 import { useRunTick } from "@/components/LogRunSheet";
-import { ChevronLeft, HeadPill, SessionScale, TickButton, TopBar } from "@/components/ui";
+import { AppHeader, PageTitle, SessionScale, TickButton } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
-import { TOTAL_WEEKS, weekOf } from "@/lib/plan";
 import {
   DIVIDER,
   GREY,
@@ -39,7 +38,7 @@ export default function SessionDetails() {
   if (!s) {
     return (
       <main className="screen">
-        <TopBar left={<BackButton onClick={back} />} />
+        <AppHeader onBack={back} />
         <p style={{ marginTop: 30, fontSize: 17 }}>This workout isn’t in your plan any more.</p>
         <Link href="/" style={{ fontSize: 15, fontWeight: 600 }}>
           Back to today
@@ -48,22 +47,9 @@ export default function SessionDetails() {
     );
   }
 
-  const week = weekOf(s.date);
-  const current = weekOf(today);
   const done = s.status === "done";
-  const pill = done
-    ? "Complete"
-    : s.date === today
-      ? "Today"
-      : week === current
-        ? s.date < today
-          ? "Earlier this week"
-          : "This week"
-        : week === current + 1
-          ? "Next week"
-          : week === current - 1
-            ? "Last week"
-            : `Week ${week}`;
+  // The heading says the day (design of 22 Dec 2026): "Today", or the date.
+  const dayTitle = s.date === today ? "Today" : formatDay(s.date);
   const h = headline(s);
   const look = lookOf(s);
   const shoe = shoeOf(s);
@@ -72,15 +58,8 @@ export default function SessionDetails() {
   if (done) {
     return (
       <main className="screen" style={{ paddingBottom: 140 }}>
-        <TopBar
-          left={
-            <>
-              <BackButton onClick={back} />
-              {formatDay(s.date)}
-            </>
-          }
-          right={`Week ${week} / ${TOTAL_WEEKS}`}
-        />
+        <AppHeader onBack={back} />
+        <PageTitle>{dayTitle}</PageTitle>
         <CompleteDetails session={s} onTick={() => tick(s)} />
         {s.source === "manual" && <DeleteRun onDelete={() => { deleteSession(s.id); back(); }} />}
         {sheet}
@@ -90,29 +69,22 @@ export default function SessionDetails() {
 
   return (
     <main className="screen" style={{ paddingBottom: 140 }}>
-      <TopBar
-        left={
-          <>
-            <BackButton onClick={back} />
-            {formatDay(s.date)}
-          </>
-        }
-        right={`Week ${week} / ${TOTAL_WEEKS}`}
-      />
+      <AppHeader onBack={back} />
+      <PageTitle>{dayTitle}</PageTitle>
 
-      <section aria-label="Session" style={{ display: "flex", flexDirection: "column", marginTop: 30 }}>
-        <HeadPill>{pill}</HeadPill>
+      <section aria-label="Session" style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 500, color: GREY }}>
           <span>
-            <span style={{ color: INK, fontWeight: 600 }}>{title(s)}</span> · {slotLabel(s)}
+            <span style={{ color: INK, fontWeight: 600 }}>{title(s)}</span>
+            {slotLabel(s).toLowerCase() !== title(s).toLowerCase() && ` · ${slotLabel(s)}`}
           </span>
           {s.slot !== "race" && <span>{minutes(s)}min</span>}
         </div>
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginTop: 8 }}>
-          <h1 style={{ margin: 0, fontSize: h.big.length >= 6 ? 70 : 84, lineHeight: 0.95, fontWeight: 400, letterSpacing: "-0.065em" }}>
+          <h2 style={{ margin: 0, fontSize: h.big.length >= 6 ? 70 : 84, lineHeight: 0.95, fontWeight: "var(--display-weight)", letterSpacing: "-0.065em" }}>
             {h.big}
             <span style={{ fontSize: 24, letterSpacing: "-0.02em", marginLeft: 4 }}>{h.unit}</span>
-          </h1>
+          </h2>
           <TickButton done={done} color={look.color} onClick={() => tick(s)} label={title(s).toLowerCase()} style={{ marginBottom: 6 }} />
         </div>
         <SessionScale session={s} marginTop={28} />
@@ -124,7 +96,7 @@ export default function SessionDetails() {
         <img src={shoe.img} alt={shoe.full} style={{ width: 104, height: "auto", flexShrink: 0, margin: "0 12px 0 4px", display: "block" }} />
         <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
           <span style={{ fontSize: 13, color: GREY }}>Wear</span>
-          <span style={{ fontSize: 22, letterSpacing: "-0.03em" }}>{shoe.short}</span>
+          <span style={{ fontSize: 22, fontWeight: "var(--display-weight)", letterSpacing: "-0.03em" }}>{shoe.short}</span>
           <span style={{ fontSize: 13, color: GREY }}>{shoe.line}</span>
         </div>
       </section>
@@ -186,19 +158,6 @@ function DeleteRun({ onDelete }: { onDelete: () => void }) {
         Delete this run
       </button>
     </section>
-  );
-}
-
-function BackButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label="Back"
-      style={{ width: 32, height: 32, marginLeft: -8, border: 0, background: "transparent", color: INK, display: "flex", alignItems: "center", justifyContent: "center" }}
-    >
-      <ChevronLeft />
-    </button>
   );
 }
 

@@ -49,7 +49,7 @@ export function AddSheet({ days, today, initialDate, onClose }: { days: string[]
 
   return (
     <Sheet label="Add a workout" onClose={onClose}>
-      <h2 style={{ margin: "20px 0 14px", fontSize: 30, lineHeight: 1.05, fontWeight: 400, letterSpacing: "-0.04em" }}>Add a workout</h2>
+      <h2 style={{ margin: "20px 0 14px", fontSize: 30, lineHeight: 1.05, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em" }}>Add a workout</h2>
       <div style={{ display: "flex", gap: 5 }}>
         {days.map((d) => {
           const past = d < today;
@@ -190,7 +190,7 @@ export function AddSheet({ days, today, initialDate, onClose }: { days: string[]
                 inputMode="numeric"
                 value={mins}
                 onChange={(e) => setMins(e.target.value.replace(/[^\d]/g, "").slice(0, 3))}
-                style={{ width: "100%", minWidth: 0, border: 0, padding: 0, background: "transparent", fontSize: 40, lineHeight: 1, fontWeight: 400, letterSpacing: "-0.05em", color: INK, outline: "none" }}
+                style={{ width: "100%", minWidth: 0, border: 0, padding: 0, background: "transparent", fontSize: 40, lineHeight: 1, fontWeight: "var(--display-weight)", letterSpacing: "-0.05em", color: INK, outline: "none" }}
               />
               <span style={{ fontSize: 14, color: GREY, flexShrink: 0 }}>min</span>
             </span>

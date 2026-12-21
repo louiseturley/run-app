@@ -22,6 +22,8 @@ Final screens from Claude Design. Each file is one screen at 390px wide (iPhone)
 ## Design rules
 
 - Font: Inter Tight. Page background white. Ink #0E2A2C, grey text #4F5B57, dividers rgba(14, 42, 44, 0.1).
+- Type weights (22 Dec 2026): screen headings ("Today", "Settings", a workout's day) 28px at 600. Anything 22px and up (headlines, big numbers, card titles, stat values, sheet titles) at 500, set once as `--display-weight` in `globals.css`. List rows (Home tickets, Plan tiles) use `--name-weight` (400, 460 on phones). Smaller text and sentences at 400, labels at 500 or 600 as now.
+- Header: every screen starts with the same row: LT in a 34px grey (#EEF0EC) circle, or a round back button of the same size and grey, on the left, and the cog on the right (not on Settings).
 - Session colours: intervals #00C9B7, threshold/quality B #4B57E8, easy #8F98FF, long #A4EC3F, gym #0E2A2C (grey #8A938F as a dot).
 - Ticket tints: intervals #A6F2E7, gym #E4E8DC, threshold #C3C9FF, easy #E0E2FF, long #D6F99E.
 - Shoe cards: Evo SL on #F4F0E6, Superblast on #ECEAF8, with the drawings in `assets/`.

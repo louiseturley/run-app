@@ -2,10 +2,10 @@
 // Activities tab: everything ticked off, newest first, with distance, pace and time for logged runs.
 import Link from "next/link";
 import { useState } from "react";
-import { Segmented, SessionScale, TopBar } from "@/components/ui";
+import { AppHeader, Segmented, SessionScale } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
 import { clock, km, pace } from "@/lib/format";
-import { GREY, INK, LOOKS, headline, isQuality, lookOf, shoeOf, title } from "@/lib/session";
+import { GREY, INK, headline, isQuality, shoeOf, title } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { Activity, GymSession, PlannedSession } from "@/lib/types";
 import { byDayOrder } from "@/lib/week";
@@ -30,9 +30,9 @@ export default function Activities() {
   if (nothingYet) {
     return (
       <main className="screen">
-        <TopBar left="Activities" right={formatDay(today)} />
+        <AppHeader />
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 10, paddingBottom: 80 }}>
-          <span style={{ fontSize: 30, lineHeight: 1.1, letterSpacing: "-0.04em" }}>Nothing here yet</span>
+          <span style={{ fontSize: 30, lineHeight: 1.1, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em" }}>Nothing here yet</span>
           <span style={{ fontSize: 15, lineHeight: 1.45, color: GREY }}>
             Tick off your first workout and it’ll show up here, with your distance, pace and how it went.
           </span>
@@ -51,7 +51,7 @@ export default function Activities() {
 
   return (
     <main className="screen">
-      <TopBar left="Activities" right={formatDay(today)} />
+      <AppHeader />
       <div style={{ marginTop: 18 }}>
         <Segmented
           height={32}
@@ -83,13 +83,10 @@ const card: React.CSSProperties = {
   color: INK,
 };
 
-function CardTop({ dot, label, date }: { dot: string; label: string; date: string }) {
+function CardTop({ label, date }: { label: string; date: string }) {
   return (
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13, color: GREY }}>
-      <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
-        <span style={{ width: 8, height: 8, borderRadius: 4, background: dot }} />
-        {label}
-      </span>
+      <span>{label}</span>
       <span>{formatDay(date)}</span>
     </div>
   );
@@ -113,13 +110,13 @@ function RunCard({ run, activity }: { run: PlannedSession; activity: Activity | 
   return (
     <li>
       <Link href={`/session/${run.id}`} className="press" style={card}>
-        <CardTop dot={lookOf(run).dot} label={`${kindLabel(run)} · ${shoeOf(run).short}`} date={run.date} />
-        <span style={{ fontSize: 26, lineHeight: 1.05, fontWeight: "var(--name-weight)", letterSpacing: "-0.04em", marginTop: 10 }}>{isQuality(run) ? `${h.big}${h.unit}` : title(run)}</span>
+        <CardTop label={`${kindLabel(run)} · ${shoeOf(run).short}`} date={run.date} />
+        <span style={{ fontSize: 26, lineHeight: 1.05, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em", marginTop: 10 }}>{isQuality(run) ? `${h.big}${h.unit}` : title(run)}</span>
         {stats && (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginTop: 16 }}>
             {stats.map((c) => (
               <div key={c.label} style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-                <span style={{ fontSize: 22, lineHeight: 1, fontWeight: "var(--name-weight)", letterSpacing: "-0.04em", whiteSpace: "nowrap" }}>
+                <span style={{ fontSize: 22, lineHeight: 1, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em", whiteSpace: "nowrap" }}>
                   {c.value}
                   {c.unit && <span style={{ fontSize: 12, letterSpacing: 0, marginLeft: 1 }}>{c.unit}</span>}
                 </span>
@@ -138,8 +135,8 @@ function GymCard({ gym }: { gym: GymSession }) {
   return (
     <li>
       <div style={card}>
-        <CardTop dot={LOOKS.gym.dot} label="Gym" date={gym.date} />
-        <span style={{ fontSize: 22, lineHeight: 1.05, fontWeight: "var(--name-weight)", letterSpacing: "-0.04em", marginTop: 10 }}>{gym.name}</span>
+        <CardTop label="Gym" date={gym.date} />
+        <span style={{ fontSize: 22, lineHeight: 1.05, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em", marginTop: 10 }}>{gym.name}</span>
       </div>
     </li>
   );

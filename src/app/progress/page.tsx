@@ -2,8 +2,8 @@
 // Progress tab. At a glance on top: how you're going (one word and why) and km per week.
 // The details below are the improvement metrics from section 3 of docs/rules.md (src/lib/progress.ts).
 // A row shows a dash until there's something to compare.
-import { TopBar } from "@/components/ui";
-import { formatDay, todayNZ } from "@/lib/dates";
+import { AppHeader } from "@/components/ui";
+import { todayNZ } from "@/lib/dates";
 import { TOTAL_WEEKS, WEEKS, weekEnd, weekOf, weekStart } from "@/lib/plan";
 import { progressSummary, type DetailRow } from "@/lib/progress";
 import { DIVIDER, GREY, INK, PHASE_COLOR } from "@/lib/session";
@@ -32,10 +32,10 @@ export default function Progress() {
 
   return (
     <main className="screen">
-      <TopBar left="Progress" right={formatDay(today)} />
+      <AppHeader />
 
-      <Label left="How you’re going" right={early ? "So far" : "Last 4 weeks"} style={{ marginTop: 30, paddingBottom: 0, borderBottom: "none" }} />
-      <div style={{ fontSize: 44, lineHeight: 1, letterSpacing: "-0.05em", marginTop: 10 }}>{word}</div>
+      <Label left="How you’re going" right={early ? "So far" : "Last 4 weeks"} style={{ marginTop: 24, paddingBottom: 0, borderBottom: "none" }} />
+      <div style={{ fontSize: 44, lineHeight: 1, fontWeight: "var(--display-weight)", letterSpacing: "-0.05em", marginTop: 10 }}>{word}</div>
       <p style={{ margin: "12px 0 0", fontSize: 16, lineHeight: 1.4 }}>{why}</p>
 
       <Label left="Distance" right="km per week" style={{ marginTop: 28, paddingBottom: 0, borderBottom: "none" }} />

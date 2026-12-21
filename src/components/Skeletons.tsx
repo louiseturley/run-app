@@ -3,9 +3,8 @@
 // Shown the moment a screen is tapped, while it loads, so a slow tap never looks like a missed one.
 import { useRouter } from "next/navigation";
 import { PlanHeader } from "./PlanHeader";
-import { ChevronLeft, TopBar } from "./ui";
-import { formatDay, todayNZ } from "@/lib/dates";
-import { DIVIDER, INK } from "@/lib/session";
+import { AppHeader, PageTitle } from "./ui";
+import { DIVIDER } from "@/lib/session";
 
 export function Box({ w, h, r = 6, style }: { w: number | string; h: number; r?: number; style?: React.CSSProperties }) {
   return <span className="skeleton" style={{ display: "block", width: w, height: h, borderRadius: r, flexShrink: 0, ...style }} />;
@@ -74,7 +73,7 @@ export function PlanWeekLoading() {
 export function ActivitiesLoading() {
   return (
     <main className="screen" aria-busy="true" aria-label="Loading">
-      <TopBar left="Activities" right={formatDay(todayNZ())} />
+      <AppHeader />
       <Box w="100%" h={32} r={999} style={{ marginTop: 18 }} />
       <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 14 }}>
         {[0, 1, 2].map((i) => (
@@ -103,21 +102,8 @@ export function SettingsLoading() {
   const router = useRouter();
   return (
     <main className="screen" aria-busy="true" aria-label="Loading">
-      <TopBar
-        left={
-          <>
-            <button
-              type="button"
-              aria-label="Back"
-              onClick={() => router.push("/")}
-              style={{ width: 32, height: 32, marginLeft: -8, border: 0, background: "transparent", color: INK, display: "flex", alignItems: "center", justifyContent: "center" }}
-            >
-              <ChevronLeft />
-            </button>
-            Settings
-          </>
-        }
-      />
+      <AppHeader onBack={() => router.push("/")} cog={false} />
+      <PageTitle>Settings</PageTitle>
       <div style={{ marginTop: 24, padding: 18, borderRadius: 22, background: "#F4F5F2", display: "flex", flexDirection: "column", gap: 10 }}>
         <Box w={56} h={12} />
         <Box w={180} h={24} r={8} />
@@ -134,8 +120,8 @@ export function SettingsLoading() {
 export function ProgressLoading() {
   return (
     <main className="screen" aria-busy="true" aria-label="Loading">
-      <TopBar left="Progress" right={formatDay(todayNZ())} />
-      <Box w={120} h={12} style={{ marginTop: 32 }} />
+      <AppHeader />
+      <Box w={120} h={12} style={{ marginTop: 26 }} />
       <Box w={220} h={40} r={8} style={{ marginTop: 14 }} />
       <Box w="100%" h={14} style={{ marginTop: 16 }} />
       <Box w="70%" h={14} style={{ marginTop: 8 }} />

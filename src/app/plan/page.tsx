@@ -278,7 +278,7 @@ export default function PlanWeek() {
     return (
       <>
         <div style={{ height: 44, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4 }}>
-          <span style={{ fontSize: 26, letterSpacing: "-0.04em" }}>{titleOf(w)}</span>
+          <span style={{ fontSize: 26, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em" }}>{titleOf(w)}</span>
           <span style={{ fontSize: 13, color: GREY }}>{lineOf(w)}</span>
         </div>
 

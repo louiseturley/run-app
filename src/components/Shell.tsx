@@ -172,7 +172,7 @@ function SignIn() {
 
   return (
     <div className="screen" style={{ justifyContent: "center", gap: 14, paddingBottom: 80 }}>
-      <span style={{ fontSize: 30, lineHeight: 1.1, letterSpacing: "-0.04em" }}>{mode === "create" ? "Create your account" : "Sign in"}</span>
+      <span style={{ fontSize: 30, lineHeight: 1.1, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em" }}>{mode === "create" ? "Create your account" : "Sign in"}</span>
       {mode === "create" && <span style={{ fontSize: 15, lineHeight: 1.45, color: GREY }}>Choose a password of 8 characters or more.</span>}
       <input type="email" autoComplete="email" inputMode="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} style={field} />
       <input

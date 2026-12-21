@@ -4,10 +4,9 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { ChoiceSheet, ClassTimeField, DropField, MuscleSheet, SmallPlus, XIcon, gymKindLabel } from "@/components/GymParts";
-import { ChevronLeft, TickButton, TopBar } from "@/components/ui";
-import { formatDay } from "@/lib/dates";
+import { AppHeader, PageTitle, TickButton } from "@/components/ui";
+import { formatDay, todayNZ } from "@/lib/dates";
 import { DEFAULT_CLASS_TIME, DEFAULT_GYM, GYMS, MUSCLE_OPTIONS, ROOMS, defaultRoom, musclesOf, withUsed } from "@/lib/gym";
-import { TOTAL_WEEKS, weekOf } from "@/lib/plan";
 import { DIVIDER, GREY, INK, LOOKS } from "@/lib/session";
 import { useStore } from "@/lib/store";
 
@@ -23,7 +22,7 @@ export default function GymDetails() {
   if (!g) {
     return (
       <main className="screen">
-        <TopBar left={<BackButton onClick={back} />} />
+        <AppHeader onBack={back} />
         <p style={{ marginTop: 30, fontSize: 17 }}>This gym session isn’t in your plan any more.</p>
         <Link href="/" style={{ fontSize: 15, fontWeight: 600 }}>
           Back to today
@@ -42,22 +41,15 @@ export default function GymDetails() {
 
   return (
     <main className="screen" style={{ paddingBottom: 140 }}>
-      <TopBar
-        left={
-          <>
-            <BackButton onClick={back} />
-            {formatDay(g.date)}
-          </>
-        }
-        right={`Week ${weekOf(g.date)} / ${TOTAL_WEEKS}`}
-      />
+      <AppHeader onBack={back} />
+      <PageTitle>{g.date === todayNZ() ? "Today" : formatDay(g.date)}</PageTitle>
 
-      <section aria-label="Gym session" style={{ display: "flex", flexDirection: "column", marginTop: 30 }}>
+      <section aria-label="Gym session" style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>
         <div style={{ fontSize: 13, fontWeight: 500, color: GREY }}>
           <span style={{ color: INK, fontWeight: 600 }}>Gym</span> · {gymKindLabel(g)}
         </div>
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginTop: 8 }}>
-          <h1 style={{ margin: 0, minWidth: 0, fontSize: nameSize, lineHeight: 0.95, fontWeight: 400, letterSpacing: "-0.06em", overflowWrap: "break-word" }}>{g.name}</h1>
+          <h2 style={{ margin: 0, minWidth: 0, fontSize: nameSize, lineHeight: 0.95, fontWeight: "var(--display-weight)", letterSpacing: "-0.06em", overflowWrap: "break-word" }}>{g.name}</h2>
           <TickButton done={g.done} color={LOOKS.gym.color} onClick={() => toggleGym(g.id)} label="gym" style={{ marginBottom: 6 }} />
         </div>
       </section>
@@ -164,15 +156,3 @@ function Label({ left, right }: { left: string; right?: ReactNode }) {
   );
 }
 
-function BackButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label="Back"
-      style={{ width: 32, height: 32, marginLeft: -8, border: 0, background: "transparent", color: INK, display: "flex", alignItems: "center", justifyContent: "center" }}
-    >
-      <ChevronLeft />
-    </button>
-  );
-}

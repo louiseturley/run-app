@@ -3,8 +3,7 @@
 // It lives in the Plan layout, so switching views only changes what's below it.
 // It stays pinned to the top while the page scrolls.
 import type { Ref } from "react";
-import { Segmented, TopBar } from "./ui";
-import { formatDay, todayNZ } from "@/lib/dates";
+import { AppHeader, Segmented } from "./ui";
 import { TOTAL_WEEKS } from "@/lib/plan";
 
 export type PlanView = "week" | "all";
@@ -23,7 +22,7 @@ export function PlanHeader({ view, onChange, headRef }: { view: PlanView; onChan
         padding: "var(--top-gap) 24px 12px",
       }}
     >
-      <TopBar left="Plan" right={formatDay(todayNZ())} />
+      <AppHeader />
       <div style={{ marginTop: 18 }}>
         <Segmented
           options={[

@@ -67,7 +67,7 @@ export default function AllWeeks() {
         }}
       >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 10 }}>
-        <span style={{ fontSize: 30, letterSpacing: "-0.04em" }}>
+        <span style={{ fontSize: 30, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em" }}>
           {raceWeek ? (
             "Race week"
           ) : (

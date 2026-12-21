@@ -4,12 +4,12 @@ import Link from "next/link";
 import { GymSummary, gymKindLabel } from "@/components/GymParts";
 import { musclesOf } from "@/lib/gym";
 import { useRunTick } from "@/components/LogRunSheet";
-import { CogIcon, HeadPill, Num, Pill, SessionScale, TickButton, TopBar } from "@/components/ui";
+import { AppHeader, HeadPill, PageTitle, Num, Pill, SessionScale, TickButton } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
-import { TOTAL_WEEKS, weekOf } from "@/lib/plan";
+import { weekOf } from "@/lib/plan";
 import { clock, km as formatKm, pace } from "@/lib/format";
 import { howItWent } from "@/lib/howItWent";
-import { DIVIDER, GREY, INK, LOOKS, cells, headline, lookOf, minutes, shoeOf, ticketTitle, title } from "@/lib/session";
+import { DIVIDER, GREY, INK, LOOKS, cells, headline, lookOf, minutes, ticketTitle, title } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { GymSession, PlannedSession } from "@/lib/types";
 import { byDayOrder, daysOfWeek, weekCounts } from "@/lib/week";
@@ -39,17 +39,8 @@ export default function Home() {
 
   return (
     <main className="screen">
-      <TopBar
-        left={formatDay(today)}
-        right={
-          <>
-            Week {week} / {TOTAL_WEEKS}
-            <Link href="/settings" aria-label="Settings" style={{ width: 32, height: 32, display: "flex", alignItems: "center", justifyContent: "center", color: INK }}>
-              <CogIcon />
-            </Link>
-          </>
-        }
-      />
+      <AppHeader />
+      <PageTitle>Today</PageTitle>
 
       {doneRuns.map((s) => (
         <CompleteRow key={s.id} session={s} />
@@ -79,7 +70,7 @@ export default function Home() {
             nextRun && <RunHero session={nextRun} pill={`Next up · ${formatDay(nextRun.date)}`} />
           )}
           {!nextRun && !nextIsGym && !doneRuns.length && (
-            <p style={{ marginTop: 30, fontSize: 22, letterSpacing: "-0.03em" }}>That’s the plan done.</p>
+            <p style={{ marginTop: 30, fontSize: 22, fontWeight: "var(--display-weight)", letterSpacing: "-0.03em" }}>That’s the plan done.</p>
           )}
         </>
       )}
@@ -113,12 +104,12 @@ function RunHero({
   const isLong = session.prescription.type === "long" || (session.prescription.type === "easy" && !session.prescription.strides);
   const big = h.big.length >= 6 ? 70 : 84;
   return (
-    <section aria-label={onTick ? "Today’s session" : "Next session"} style={{ display: "flex", flexDirection: "column", marginTop: 30 }}>
-      <HeadPill>{pill}</HeadPill>
+    <section aria-label={onTick ? "Today’s session" : "Next session"} style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>
+      {pill !== "Today" && <HeadPill>{pill}</HeadPill>}
       <Link href={`/session/${session.id}`} style={{ display: "contents" }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 500, color: GREY }}>
           <span>
-            <span style={{ color: INK, fontWeight: 600 }}>{title(session)}</span> · {shoeOf(session).short}
+            {title(session)}
             {session.source === "manual" && " · Manual"}
           </span>
           <span>{minutes(session)}min</span>
@@ -126,10 +117,10 @@ function RunHero({
       </Link>
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginTop: 8 }}>
         <Link href={`/session/${session.id}`}>
-          <h1 style={{ margin: 0, fontSize: big, lineHeight: 0.95, fontWeight: 400, letterSpacing: "-0.065em" }}>
+          <h2 style={{ margin: 0, fontSize: big, lineHeight: 0.95, fontWeight: "var(--display-weight)", letterSpacing: "-0.065em" }}>
             {h.big}
             <span style={{ fontSize: 24, letterSpacing: "-0.02em", marginLeft: 4 }}>{h.unit}</span>
-          </h1>
+          </h2>
         </Link>
         {onTick && <TickButton done={session.status === "done"} color={look.color} onClick={onTick} label={title(session).toLowerCase()} style={{ marginBottom: 6 }} />}
       </div>
@@ -137,7 +128,7 @@ function RunHero({
       <div style={{ display: "grid", gridTemplateColumns: c.columns, columnGap: 8, marginTop: 18, paddingBottom: 26, borderBottom: `1px solid ${DIVIDER}` }}>
         {c.cells.map((cell, i) => (
           <div key={i} style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
-            <span style={{ fontSize: 28, lineHeight: 1, fontWeight: 400, letterSpacing: "-0.045em", whiteSpace: "nowrap" }}>
+            <span style={{ fontSize: 28, lineHeight: 1, fontWeight: "var(--display-weight)", letterSpacing: "-0.045em", whiteSpace: "nowrap" }}>
               {cell.value}
               {cell.unit && <span style={{ fontSize: 13, letterSpacing: 0, marginLeft: 2 }}>{cell.unit}</span>}
             </span>
@@ -157,7 +148,7 @@ function AlsoGym({ gym, onTick }: { gym: GymSession; onTick: () => void }) {
         <span style={{ fontSize: 13, color: GREY }}>
           <span style={{ color: INK, fontWeight: 600 }}>Gym</span> · also today
         </span>
-        <span style={{ fontSize: 26, lineHeight: 1.05, fontWeight: 400, letterSpacing: "-0.035em", textDecoration: gym.done ? "line-through" : undefined }}>
+        <span style={{ fontSize: 26, lineHeight: 1.05, fontWeight: "var(--display-weight)", letterSpacing: "-0.035em", textDecoration: gym.done ? "line-through" : undefined }}>
           {gym.name}
         </span>
       </div>
@@ -184,33 +175,37 @@ function GymHero({
   // "Today" sits in a line above the name, and "Gym · strength" goes under it. Classes and the rest keep the pill.
   const plain = !gym.is_class && musclesOf(gym).length > 0;
   const [word, ...rest] = pill.split(" · ");
+  // The page heading already says "Today", so today's session has no pill or "Today" line.
+  const isToday = pill === "Today";
   const kindLine = (
     <span>
       <span style={{ color: INK, fontWeight: 600 }}>Gym</span> · {gymKindLabel(gym)}
     </span>
   );
   const name = (
-    <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginTop: plain ? 10 : 8 }}>
+    <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginTop: plain ? (isToday ? 0 : 10) : 8 }}>
       <Link href={`/gym/${gym.id}`} className="press" style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
-        <h1 style={{ margin: 0, minWidth: 0, fontSize: 54, lineHeight: 0.95, fontWeight: 400, letterSpacing: "-0.055em" }}>{gym.name}</h1>
+        <h2 style={{ margin: 0, minWidth: 0, fontSize: 54, lineHeight: 0.95, fontWeight: "var(--display-weight)", letterSpacing: "-0.055em" }}>{gym.name}</h2>
       </Link>
       {onTick && <TickButton done={gym.done} color={LOOKS.gym.color} onClick={onTick} label="gym" style={{ marginBottom: 4 }} />}
     </div>
   );
   return (
-    <section aria-label={onTick ? "Today’s session" : "Next session"} style={{ display: "flex", flexDirection: "column", marginTop: 30 }}>
+    <section aria-label={onTick ? "Today’s session" : "Next session"} style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>
       {plain ? (
         <>
-          <div style={{ fontSize: 13, fontWeight: 500, color: GREY }}>
-            <span style={{ color: INK, fontWeight: 600 }}>{word}</span>
-            {rest.length > 0 && ` · ${rest.join(" · ")}`}
-          </div>
+          {!isToday && (
+            <div style={{ fontSize: 13, fontWeight: 500, color: GREY, marginBottom: -2 }}>
+              <span style={{ color: INK, fontWeight: 600 }}>{word}</span>
+              {rest.length > 0 && ` · ${rest.join(" · ")}`}
+            </div>
+          )}
           {name}
           <div style={{ fontSize: 13, fontWeight: 500, color: GREY, marginTop: 10 }}>{kindLine}</div>
         </>
       ) : (
         <>
-          <HeadPill>{pill}</HeadPill>
+          {!isToday && <HeadPill>{pill}</HeadPill>}
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 500, color: GREY }}>
             {kindLine}
             {onTick && <span>No run today</span>}
@@ -254,7 +249,7 @@ function CompleteRow({ session }: { session: PlannedSession }) {
           </span>
           Complete
         </span>
-        <span style={{ fontSize: 28, lineHeight: 1.05, fontWeight: 400, letterSpacing: "-0.04em" }}>
+        <span style={{ fontSize: 28, lineHeight: 1.05, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em" }}>
           {title(session)}{" "}
           <span style={{ color: GREY }}>
             {h.big}
@@ -346,6 +341,7 @@ function WeekStack({ week, today, showNext }: { week: number; today: string; sho
                     overflow: "hidden",
                     textOverflow: "ellipsis",
                     minWidth: 0,
+                    fontWeight: 500,
                     textDecoration: t.extraDone ? "line-through" : undefined,
                   }}
                 >

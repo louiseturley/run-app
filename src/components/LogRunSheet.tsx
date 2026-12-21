@@ -19,7 +19,7 @@ type View =
 
 const primary = { marginTop: 24, height: 54, border: 0, borderRadius: 999, background: INK, color: "#FFFFFF", fontSize: 16, fontWeight: 600 } as const;
 const quiet = { marginTop: 6, height: 44, border: 0, background: "transparent", color: GREY, fontSize: 15, fontWeight: 500 } as const;
-const h2 = { margin: "6px 0 0", fontSize: 30, lineHeight: 1.05, fontWeight: 400, letterSpacing: "-0.04em" } as const;
+const h2 = { margin: "6px 0 0", fontSize: 30, lineHeight: 1.05, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em" } as const;
 const box = { borderRadius: 18, background: "#F2F3F0" } as const;
 
 export function LogRunSheet({ session, onClose }: { session: PlannedSession; onClose: () => void }) {
@@ -145,7 +145,7 @@ function Source({ color, children }: { color: string; children: ReactNode }) {
 function Stat({ value, unit, label }: { value: string; unit: string; label: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
-      <span style={{ fontSize: 30, lineHeight: 1, fontWeight: 400, letterSpacing: "-0.05em", whiteSpace: "nowrap" }}>
+      <span style={{ fontSize: 30, lineHeight: 1, fontWeight: "var(--display-weight)", letterSpacing: "-0.05em", whiteSpace: "nowrap" }}>
         {value}
         {unit && <span style={{ fontSize: 13, letterSpacing: 0, marginLeft: 2 }}>{unit}</span>}
       </span>
@@ -256,7 +256,7 @@ function Manual({ onSave, onBack }: { onSave: (distanceKm: number, paceS: number
             background: "transparent",
             fontSize: 40,
             lineHeight: 1,
-            fontWeight: 400,
+            fontWeight: "var(--display-weight)",
             letterSpacing: "-0.05em",
             color: INK,
             outline: "none",

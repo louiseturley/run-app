@@ -98,7 +98,7 @@ export function ClassTimeField({ label, value, onChange, size = 40, marginTop = 
     <label style={{ position: "relative", display: "flex", flexDirection: "column", gap: 8, marginTop, padding: size >= 40 ? "14px 16px 12px" : "12px 16px 10px", borderRadius: 18, background: FIELD_BG, cursor: "pointer" }}>
       <span style={{ fontSize: 13, color: GREY }}>{label}</span>
       <span style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-        <span style={{ fontSize: size, lineHeight: 1, letterSpacing: "-0.05em" }}>{t.time}</span>
+        <span style={{ fontSize: size, lineHeight: 1, fontWeight: "var(--display-weight)", letterSpacing: "-0.05em" }}>{t.time}</span>
         <span style={{ fontSize: 14, color: GREY }}>{t.ampm}</span>
       </span>
       <input
@@ -152,7 +152,7 @@ function SheetHead({ eyebrow, right, title }: { eyebrow: ReactNode; right?: stri
         <span>{eyebrow}</span>
         {right && <span>{right}</span>}
       </div>
-      <h2 style={{ margin: "6px 0 8px", fontSize: 30, lineHeight: 1.05, fontWeight: 400, letterSpacing: "-0.04em" }}>{title}</h2>
+      <h2 style={{ margin: "6px 0 8px", fontSize: 30, lineHeight: 1.05, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em" }}>{title}</h2>
     </>
   );
 }

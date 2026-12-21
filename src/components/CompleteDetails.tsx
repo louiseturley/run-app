@@ -67,7 +67,7 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
     <>
       {find && <FoundLater session={s} run={find} hasOwn={Boolean(activity)} onUse={(laps) => saveGarminRun(s.id, find, laps)} onKeep={() => setAsideGarminRun(find)} />}
 
-      <section aria-label="Session" style={{ display: "flex", flexDirection: "column", marginTop: find ? 28 : 30 }}>
+      <section aria-label="Session" style={{ display: "flex", flexDirection: "column", marginTop: find ? 28 : 24 }}>
         <span style={{ fontSize: 13, fontWeight: 600, color: look.color === LOOKS.easy.color ? "#4B57E8" : look.color, marginBottom: 10 }}>Complete</span>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 500, color: GREY }}>
           <span>
@@ -75,10 +75,10 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
           </span>
         </div>
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginTop: 8 }}>
-          <h1 style={{ margin: 0, fontSize: h.big.length >= 6 ? 70 : 84, lineHeight: 0.95, fontWeight: 400, letterSpacing: "-0.065em" }}>
+          <h2 style={{ margin: 0, fontSize: h.big.length >= 6 ? 70 : 84, lineHeight: 0.95, fontWeight: "var(--display-weight)", letterSpacing: "-0.065em" }}>
             {h.big}
             <span style={{ fontSize: 24, letterSpacing: "-0.02em", marginLeft: 4 }}>{h.unit}</span>
-          </h1>
+          </h2>
           <TickButton done color={look.color} onClick={onTick} label={title(s).toLowerCase()} style={{ marginBottom: 6 }} />
         </div>
         {stats.length > 0 && (
@@ -94,7 +94,7 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
           >
             {stats.map((c) => (
               <div key={c.label} style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
-                <span style={{ fontSize: 26, lineHeight: 1, fontWeight: 400, letterSpacing: "-0.05em", whiteSpace: "nowrap" }}>
+                <span style={{ fontSize: 26, lineHeight: 1, fontWeight: "var(--display-weight)", letterSpacing: "-0.05em", whiteSpace: "nowrap" }}>
                   {c.value}
                   {c.unit && <span style={{ fontSize: 12, letterSpacing: 0, marginLeft: 2 }}>{c.unit}</span>}
                 </span>
@@ -108,7 +108,7 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
       {went && (
         <section aria-label="How it went" style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 6 }}>
           <span style={{ fontSize: 13, color: GREY }}>How it went</span>
-          <span style={{ fontSize: 24, lineHeight: 1.15, letterSpacing: "-0.03em" }}>{went.headline}</span>
+          <span style={{ fontSize: 24, lineHeight: 1.15, fontWeight: "var(--display-weight)", letterSpacing: "-0.03em" }}>{went.headline}</span>
           {went.detail && <span style={{ fontSize: 14, lineHeight: 1.4, color: GREY }}>{went.detail}</span>}
         </section>
       )}
@@ -116,7 +116,7 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
       {activity?.source !== "garmin" && (
         <section aria-label="How it went" style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 6 }}>
           <span style={{ fontSize: 13, color: GREY }}>How it went</span>
-          <span style={{ fontSize: 24, lineHeight: 1.15, letterSpacing: "-0.03em" }}>{activity ? "Entered by you." : "Ticked off."}</span>
+          <span style={{ fontSize: 24, lineHeight: 1.15, fontWeight: "var(--display-weight)", letterSpacing: "-0.03em" }}>{activity ? "Entered by you." : "Ticked off."}</span>
           <span style={{ fontSize: 14, lineHeight: 1.4, color: GREY }}>
             {!activity
               ? "No run is saved for this one."

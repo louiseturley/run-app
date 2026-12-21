@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { DIVIDER, GREY, INK, ticks as buildTicks } from "@/lib/session";
+import { GREY, INK, ticks as buildTicks } from "@/lib/session";
 import type { PlannedSession } from "@/lib/types";
 
 export function CheckIcon({ size = 22 }: { size?: number }) {
@@ -206,11 +206,51 @@ export function Segmented<T extends string>({
   );
 }
 
-export function TopBar({ left, right }: { left: ReactNode; right?: ReactNode }) {
+/**
+ * The top of every screen (Home design of 22 Dec 2026): her initials in a grey circle, or a round back button
+ * in the same grey, on the left, and the settings cog on the right (left off on Settings itself).
+ */
+export function AppHeader({ onBack, cog = true }: { onBack?: () => void; cog?: boolean }) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13, fontWeight: 600, padding: "0 0 12px", borderBottom: `1px solid ${DIVIDER}`, minHeight: 45 }}>
-      <span style={{ display: "flex", alignItems: "center", gap: 4 }}>{left}</span>
-      {right && <span style={{ display: "flex", alignItems: "center", gap: 12, color: GREY, fontWeight: 500 }}>{right}</span>}
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 34 }}>
+      {onBack ? (
+        <button type="button" onClick={onBack} aria-label="Back" className="press" style={{ ...CIRCLE, color: INK }}>
+          <ChevronLeft />
+        </button>
+      ) : (
+        <span aria-hidden="true" style={{ ...CIRCLE, fontSize: 12, fontWeight: 600 }}>
+          LT
+        </span>
+      )}
+      {cog && (
+        <Link href="/settings" aria-label="Settings" className="press" style={{ width: 32, height: 32, marginRight: -6, display: "flex", alignItems: "center", justifyContent: "center", color: INK }}>
+          <CogIcon />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+const CIRCLE: CSSProperties = {
+  width: 34,
+  height: 34,
+  borderRadius: 17,
+  border: 0,
+  padding: 0,
+  background: "#EEF0EC",
+  color: GREY,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  flexShrink: 0,
+};
+
+/** A screen's big heading ("Today", "Plan", "Wed 30 Dec"), under the header, with an optional grey note on the right. */
+export function PageTitle({ children, right, style }: { children: ReactNode; right?: ReactNode; style?: CSSProperties }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginTop: 16, ...style }}>
+      <h1 style={{ margin: 0, fontSize: 28, lineHeight: 1.1, fontWeight: 600, letterSpacing: "-0.035em" }}>{children}</h1>
+      {right && <span style={{ fontSize: 13, fontWeight: 500, color: GREY, whiteSpace: "nowrap" }}>{right}</span>}
     </div>
   );
 }
