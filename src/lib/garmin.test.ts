@@ -112,6 +112,31 @@ describe("fitLaps", () => {
     expect(fit.work.map((l) => l.time_s)).toEqual([162, 163, 161]);
   });
 
+  // Louise's real week 1 intervals (21 Dec 2026): a watch workout whose warm up and cool down auto-lapped
+  // every km, with a stray lap button press in each, and a jog after the last rep.
+  const realLaps: Lap[] = [
+    [1002, 388, 387, 135], [2, 1, 431, 147], [843, 333, 395, 145],
+    [599, 160, 267, 172], [397, 186, 468, 155], [603, 162, 269, 172], [397, 191, 481, 157], [601, 159, 264, 177],
+    [400, 188, 470, 161], [601, 161, 268, 177], [402, 179, 445, 165], [599, 159, 265, 179], [396, 177, 447, 166],
+    [1002, 403, 402, 166], [468, 197, 421, 167], [2, 3, 1588, 170],
+  ].map(([distance_m, time_s, avg_pace_s_per_km, avg_hr]) => ({ distance_m, time_s, avg_pace_s_per_km, avg_hr, max_hr: null }));
+
+  it("joins a warm up and cool down split by auto laps, and ignores stray laps", () => {
+    const fit = fitLaps(intervals.prescription, realLaps);
+    expect(fit.work.map((l) => l.time_s)).toEqual([160, 162, 159, 161, 159]);
+    expect(fit.wu).toMatchObject({ distance_m: 1847, time_s: 722 });
+    expect(fit.rec.map((l) => l.distance_m)).toEqual([397, 397, 400, 402]);
+    expect(fit.cd).toMatchObject({ distance_m: 1472, time_s: 603 });
+  });
+
+  it("shows the real run's warm up, jogs and cool down", () => {
+    const rows = actualRows(intervals, activity({ source: "garmin", laps: realLaps, planned_session_id: intervals.id }));
+    expect(rows[0]).toMatchObject({ label: "Warm up", actual: { main: "12:02", sub: "6:31/km" } });
+    expect(rows[1]).toMatchObject({ label: "Rep 1", actual: { main: "2:40", sub: "4:27/km" } });
+    expect(rows[6]).toMatchObject({ label: "Jogs", actual: { main: "3:06 avg" } });
+    expect(rows[7]).toMatchObject({ label: "Cool down", actual: { main: "10:03", sub: "6:50/km" } });
+  });
+
   it("finds nothing in a run with no laps", () => {
     expect(fitLaps(threshold.prescription, null).work).toEqual([]);
     expect(fitLaps(threshold.prescription, [lap(7100, 2300)]).work).toEqual([]);

@@ -77,29 +77,101 @@ function repTarget(p: Prescription): { by: "distance" | "time"; value: number; s
 }
 
 export interface LapFit {
-  /** Every lap's role, when the laps follow the planned layout exactly. */
+  /** Every lap's role, when the laps follow the planned layout exactly (after blips are folded in). */
   roles: Role[] | null;
   /** The work reps, in order. */
   work: Lap[];
+  /** The warm up and cool down, each as one lap even when the watch split them (auto laps every km). */
+  wu: Lap | null;
+  cd: Lap | null;
+  /** The jogs between reps, each as one lap, in order. */
+  rec: Lap[];
 }
 
-/** Finds the work reps among the laps. Empty when the run wasn't split in a way that shows them. */
-export function fitLaps(p: Prescription, laps: Lap[] | null | undefined): LapFit {
-  if (!laps || laps.length < 2) return { roles: null, work: [] };
-  for (const layout of layouts(p)) {
-    if (layout.length === laps.length) {
-      return { roles: layout, work: laps.filter((_, i) => layout[i] === "work") };
+/** A stray lap of a few metres or seconds, from a double press of the lap button. */
+const isBlip = (l: Lap) => l.distance_m < 30 || l.time_s < 10;
+
+/** Several laps as one: total distance and time, average heart rate weighted by time. */
+export function joinLaps(laps: Lap[]): Lap | null {
+  if (!laps.length) return null;
+  if (laps.length === 1) return laps[0];
+  const time_s = laps.reduce((t, l) => t + l.time_s, 0);
+  const distance_m = laps.reduce((d, l) => d + l.distance_m, 0);
+  const withHr = laps.filter((l) => l.avg_hr !== null);
+  const hrTime = withHr.reduce((t, l) => t + l.time_s, 0);
+  const maxes = laps.map((l) => l.max_hr).filter((x): x is number => x !== null);
+  return {
+    distance_m,
+    time_s,
+    avg_pace_s_per_km: distance_m > 0 ? Math.round(time_s / (distance_m / 1000)) : null,
+    avg_hr: hrTime ? Math.round(withHr.reduce((t, l) => t + l.avg_hr! * l.time_s, 0) / hrTime) : null,
+    max_hr: maxes.length ? Math.max(...maxes) : null,
+  };
+}
+
+/** Folds each blip into the lap before it (or after it, at the start), so it doesn't count as a lap. */
+function foldBlips(laps: Lap[]): Lap[] {
+  const out: Lap[] = [];
+  let carry: Lap[] = [];
+  for (const l of laps) {
+    if (isBlip(l)) {
+      if (out.length) out[out.length - 1] = joinLaps([out[out.length - 1], l])!;
+      else carry.push(l);
+    } else {
+      out.push(carry.length ? joinLaps([...carry, l])! : l);
+      carry = [];
     }
   }
+  return out;
+}
+
+const none = (work: Lap[] = []): LapFit => ({ roles: null, work, wu: null, cd: null, rec: [] });
+
+/** Finds the work reps among the laps, and the warm up, jogs and cool down around them. */
+export function fitLaps(p: Prescription, raw: Lap[] | null | undefined): LapFit {
+  if (!raw || raw.length < 2) return none();
+  const laps = foldBlips(raw);
+  if (laps.length < 2) return none();
+
+  // A watch workout: one lap per step, exactly as planned.
+  for (const layout of layouts(p)) {
+    if (layout.length === laps.length) {
+      const of = (role: Role) => laps.filter((_, i) => layout[i] === role);
+      const n = repCount(p);
+      return { roles: layout, work: of("work"), wu: joinLaps(of("wu")), cd: joinLaps(of("cd")), rec: of("rec").slice(0, Math.max(n - 1, 0)) };
+    }
+  }
+
+  // Otherwise spot the reps by distance (or time) and pace.
   const t = repTarget(p);
-  if (!t) return { roles: null, work: [] };
-  const work = laps
-    .filter((l) => {
+  if (!t) return none();
+  const at = laps
+    .map((l, i) => ({ l, i }))
+    .filter(({ l }) => {
       const v = t.by === "distance" ? l.distance_m : l.time_s;
       return Math.abs(v - t.value) / t.value <= 0.15 && l.avg_pace_s_per_km !== null && l.avg_pace_s_per_km <= t.slowest;
     })
     .slice(0, repCount(p));
-  return { roles: null, work };
+  const work = at.map(({ l }) => l);
+  // Only name the laps around the reps when every rep was found; a missing rep would be taken for a jog.
+  if (!at.length || at.length < repCount(p)) return none(work);
+
+  const first = at[0].i;
+  const last = at[at.length - 1].i;
+  const rec: Lap[] = [];
+  for (let k = 0; k < at.length - 1; k++) {
+    const between = joinLaps(laps.slice(at[k].i + 1, at[k + 1].i));
+    if (between) rec.push(between);
+  }
+  // A jog straight after the last rep, the same length as the others, isn't part of the cool down.
+  let after = laps.slice(last + 1);
+  if (after.length > 1 && rec.length) {
+    const jog = after[0];
+    const avgDist = rec.reduce((d, l) => d + l.distance_m, 0) / rec.length;
+    const avgTime = rec.reduce((d, l) => d + l.time_s, 0) / rec.length;
+    if (Math.abs(jog.distance_m - avgDist) / avgDist <= 0.25 || Math.abs(jog.time_s - avgTime) / avgTime <= 0.25) after = after.slice(1);
+  }
+  return { roles: null, work, wu: joinLaps(laps.slice(0, first)), cd: joinLaps(after), rec };
 }
 
 // ---------- What the screens show ----------
@@ -156,14 +228,13 @@ export function actualRows(session: PlannedSession, activity: Activity | null): 
   const color = lookOf(session).color;
   const laps = activity?.source === "garmin" ? activity.laps : null;
   const fit = fitLaps(p, laps);
-  const byRole = (role: Role) => (fit.roles && laps ? laps.filter((_, i) => fit.roles![i] === role) : []);
   const wholeRun: ActualRow["actual"] =
     activity?.time_s && activity.avg_pace_s_per_km ? { main: clock(activity.time_s), sub: `${pace(activity.avg_pace_s_per_km)}/km` } : null;
 
   const easyPlan = (min: number) => `Plan ${clock(min * 60)} · ${band(EASY_BAND)} easy`;
-  const wu: ActualRow = { label: "Warm up", plan: easyPlan(WARMUP_MIN), color: LAVENDER, actual: lapActual(byRole("wu")[0]) };
-  const cd: ActualRow = { label: "Cool down", plan: easyPlan(COOLDOWN_MIN), color: LAVENDER, actual: lapActual(byRole("cd")[0]) };
-  const rec = byRole("rec");
+  const wu: ActualRow = { label: "Warm up", plan: easyPlan(WARMUP_MIN), color: LAVENDER, actual: lapActual(fit.wu ?? undefined) };
+  const cd: ActualRow = { label: "Cool down", plan: easyPlan(COOLDOWN_MIN), color: LAVENDER, actual: lapActual(fit.cd ?? undefined) };
+  const rec = fit.rec;
 
   if (session.source === "manual") {
     return [{ label: "Easy run", plan: easyPlan(p.minutes ?? 0), color: LAVENDER, actual: wholeRun }];

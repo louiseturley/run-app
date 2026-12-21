@@ -71,7 +71,7 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 
 ## Build order (each stage should work on its own before moving on)
 
-**Progress:** stage 1 is done and live at https://running-plan-app-v1.vercel.app (checked on Louise's iPhone, 20 Dec 2026). Stage 2 is live and Settings shows Garmin as connected to her real intervals.icu account (20 Dec 2026). Still to check: lap matching on her first real run (week 1 intervals, Mon 21 Dec). Next is stage 3. Louise deploys by clicking Push origin in GitHub Desktop. Tests: `npm test` (Vitest).
+**Progress:** stage 1 is done and live at https://running-plan-app-v1.vercel.app (checked on Louise's iPhone, 20 Dec 2026). Stage 2 is live and Settings shows Garmin as connected to her real intervals.icu account (20 Dec 2026). Lap matching checked on her first real run (week 1 intervals, 21 Dec 2026): a watch workout whose warm up and cool down auto-lapped every km, with stray lap-button laps; the matching now folds in laps under 30m or 10secs and joins the laps around the reps (a test uses her real laps). Next is stage 3. Louise deploys by clicking Push origin in GitHub Desktop. Tests: `npm test` (Vitest).
 
 1. App shell: three tabs, Home, Plan (week view with drag, add gym or run, next week, 16-week list anchored to this week), workout details, Activities. Use real data from `plan.json`. Ticks save to Supabase.
 2. intervals.icu sync: athlete ID and API key as Vercel environment variables, Settings shows the connection status with a Check connection button, matching runs to planned sessions, the log-a-run sheet states, the manual fallback, found-later banner.
