@@ -12,6 +12,8 @@ export interface HowItWent {
   verdict: Verdict | null;
   headline: string;
   detail: string;
+  /** A few words for the Home "Complete" row, e.g. "blocks on target" or "4 of 5 reps on target". Empty when not scored. */
+  short: string;
   /** One per work rep found, in order, for the pills on the step rows. */
   reps: RepResult[];
 }
@@ -44,7 +46,16 @@ function easyNotes(reasons: EasyReason[], hr: number | null, p: number, mins: nu
   return notes;
 }
 
+const SHORT: Record<Verdict, string> = { on_target: "on target", slightly_off: "slightly off", miss: "off target" };
+
 export function howItWent(s: PlannedSession, a: Activity, hrTrace: number[] | null = null): HowItWent | null {
+  const r = judged(s, a, hrTrace);
+  if (!r) return null;
+  if (r.short !== undefined) return r as HowItWent;
+  return { ...r, short: r.verdict ? SHORT[r.verdict] : "" };
+}
+
+function judged(s: PlannedSession, a: Activity, hrTrace: number[] | null): (Omit<HowItWent, "short"> & { short?: string }) | null {
   if (a.source !== "garmin") return null;
   const p = rx(s);
   const fit = fitLaps(p, a.laps);
@@ -88,7 +99,9 @@ export function howItWent(s: PlannedSession, a: Activity, hrTrace: number[] | nu
       if (r.hrCapped && work?.avg_hr) notes.push(`Heart rate averaged ${work.avg_hr}, above ${JUDGING.thresholdHrCap}, so it counts as slightly off.`);
       const fade = fadeNote(r.fade, what, r.completed);
       if (fade) notes.push(fade);
-      return { verdict: r.verdict, headline, detail: notes.slice(0, 2).join(" "), reps: r.reps };
+      const short =
+        r.completed < n ? `${r.completed} of ${n} ${whats}, ${r.onTarget} on target` : r.onTarget === n ? `${whats} on target` : `${r.onTarget} of ${n} ${whats} on target`;
+      return { verdict: r.verdict, headline, detail: notes.slice(0, 2).join(" "), short, reps: r.reps };
     }
     case "tempo": {
       const block = fit.work[0];

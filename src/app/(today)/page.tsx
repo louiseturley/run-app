@@ -5,7 +5,8 @@ import { useRunTick } from "@/components/LogRunSheet";
 import { CogIcon, HeadPill, Num, Pill, SessionScale, TickButton, TopBar } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
 import { TOTAL_WEEKS, weekOf } from "@/lib/plan";
-import { km as formatKm } from "@/lib/format";
+import { clock, km as formatKm, pace } from "@/lib/format";
+import { howItWent } from "@/lib/howItWent";
 import { DIVIDER, GREY, INK, LOOKS, cells, headline, lookOf, minutes, shoeOf, ticketTitle, title } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { GymSession, PlannedSession } from "@/lib/types";
@@ -189,8 +190,13 @@ function GymHero({
 }
 
 function CompleteRow({ session }: { session: PlannedSession }) {
+  const { activities } = useStore();
   const look = lookOf(session);
   const h = headline(session);
+  // Design 08: "5:24/km avg · 38:20 · blocks on target", with the distance on the right.
+  const a = activities.find((x) => x.planned_session_id === session.id) ?? null;
+  const went = a ? howItWent(session, a) : null;
+  const line = [a?.avg_pace_s_per_km ? `${pace(a.avg_pace_s_per_km)}/km avg` : "", a?.time_s ? clock(a.time_s) : "", went?.short ?? ""].filter(Boolean).join(" · ");
   return (
     <Link
       href={`/session/${session.id}`}
@@ -198,7 +204,8 @@ function CompleteRow({ session }: { session: PlannedSession }) {
       className="press"
       style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 32, paddingBottom: 30, borderBottom: `1px solid ${DIVIDER}` }}
     >
-      <span style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      <span style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
+        <span style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
         <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: look.color === LOOKS.easy.color ? "#4B57E8" : look.color }}>
           <span style={{ width: 18, height: 18, borderRadius: 9, background: look.color, color: look.pillText, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -214,6 +221,9 @@ function CompleteRow({ session }: { session: PlannedSession }) {
             {h.unit}
           </span>
         </span>
+        {line && <span style={{ fontSize: 13, color: GREY }}>{line}</span>}
+        </span>
+        {a?.distance_km ? <span style={{ fontSize: 16, fontWeight: 500, paddingBottom: 3, flexShrink: 0 }}>{formatKm(a.distance_km)}km</span> : null}
       </span>
     </Link>
   );

@@ -41,6 +41,7 @@ describe("How it went", () => {
     expect(howItWent(intervals, garmin({}))).toMatchObject({
       verdict: "on_target",
       headline: "All 5 reps on target.",
+      short: "reps on target",
       detail: "4:24 to 4:29/km, against 4:25–4:35. No fade: you finished as strong as you started.",
     });
   });
@@ -50,6 +51,7 @@ describe("How it went", () => {
     expect(howItWent(intervals, garmin({ laps }))).toMatchObject({
       verdict: "miss",
       headline: "4 of 5 reps on target.",
+      short: "4 of 5 reps on target",
       detail: "Rep 5 slipped to 4:40/km, just outside 4:25–4:35. The last rep faded by 12secs/km, a sign it was too hard.",
     });
   });
@@ -59,6 +61,7 @@ describe("How it went", () => {
     expect(howItWent(easy, garmin({ laps: null, time_s: 1830, avg_pace_s_per_km: 362, avg_hr: 148 }))).toMatchObject({
       verdict: "on_target",
       headline: "On target.",
+      short: "on target",
       detail: "6:02/km at an average 148bpm, easy as planned.",
     });
   });
