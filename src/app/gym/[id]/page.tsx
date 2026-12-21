@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { ChoiceSheet, ClassTimeField, DropField, MuscleSheet, SmallPlus, XIcon, gymKindLabel } from "@/components/GymParts";
-import { AppHeader, PageTitle, TickButton } from "@/components/ui";
+import { HeaderSpace, PageTitle, TickButton } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
 import { DEFAULT_CLASS_TIME, DEFAULT_GYM, GYMS, MUSCLE_OPTIONS, ROOMS, defaultRoom, musclesOf, withUsed } from "@/lib/gym";
 import { DIVIDER, GREY, INK, LOOKS } from "@/lib/session";
@@ -22,7 +22,7 @@ export default function GymDetails() {
   if (!g) {
     return (
       <main className="screen">
-        <AppHeader onBack={back} />
+        <HeaderSpace />
         <p style={{ marginTop: 30, fontSize: 17 }}>This gym session isn’t in your plan any more.</p>
         <Link href="/" style={{ fontSize: 15, fontWeight: 600 }}>
           Back to today
@@ -41,7 +41,7 @@ export default function GymDetails() {
 
   return (
     <main className="screen" style={{ paddingBottom: 140 }}>
-      <AppHeader onBack={back} />
+      <HeaderSpace />
       <PageTitle>{g.date === todayNZ() ? "Today" : formatDay(g.date)}</PageTitle>
 
       <section aria-label="Gym session" style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>

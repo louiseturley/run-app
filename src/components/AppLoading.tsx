@@ -1,5 +1,6 @@
 // Shown when the app first opens, while it checks the sign-in and loads the plan:
-// the Today layout with grey boxes for words, like the workout details loading screen.
+// the Today layout with grey boxes for words. The header itself is real (drawn by the Shell).
+import { HeaderSpace } from "./ui";
 
 function Box({ w, h, r = 6, style }: { w: number | string; h: number; r?: number; style?: React.CSSProperties }) {
   return <span className="skeleton" style={{ display: "block", width: w, height: h, borderRadius: r, flexShrink: 0, ...style }} />;
@@ -8,10 +9,7 @@ function Box({ w, h, r = 6, style }: { w: number | string; h: number; r?: number
 export function AppLoading() {
   return (
     <main className="screen" aria-busy="true" aria-label="Loading">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <Box w={40} h={40} r={20} />
-        <Box w={24} h={24} r={12} />
-      </div>
+      <HeaderSpace />
       <Box w={92} h={28} r={8} style={{ marginTop: 16 }} />
 
       <section style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>

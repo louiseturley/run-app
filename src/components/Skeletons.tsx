@@ -1,9 +1,8 @@
 "use client";
 // Loading screens for each tab: the screen's real heading, with grey boxes standing in for the rest.
-// Shown the moment a screen is tapped, while it loads, so a slow tap never looks like a missed one.
-import { useRouter } from "next/navigation";
+// Shown only when a tapped screen is slow to arrive (useGreyBoxes), so a slow tap never looks like a missed one.
 import { PlanHeader } from "./PlanHeader";
-import { AppHeader, PageTitle } from "./ui";
+import { HeaderSpace } from "./ui";
 import { DIVIDER } from "@/lib/session";
 
 export function Box({ w, h, r = 6, style }: { w: number | string; h: number; r?: number; style?: React.CSSProperties }) {
@@ -73,8 +72,8 @@ export function PlanWeekLoading() {
 export function ActivitiesLoading() {
   return (
     <main className="screen" aria-busy="true" aria-label="Loading">
-      <AppHeader />
-      <Box w="100%" h={32} r={999} style={{ marginTop: 18 }} />
+      <HeaderSpace />
+      <Box w="100%" h={36} r={999} style={{ marginTop: 18 }} />
       <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 14 }}>
         {[0, 1, 2].map((i) => (
           <div key={i} style={{ display: "flex", flexDirection: "column", padding: 18, borderRadius: 22, background: "#F4F5F2" }}>
@@ -98,29 +97,10 @@ export function ActivitiesLoading() {
   );
 }
 
-export function SettingsLoading() {
-  const router = useRouter();
-  return (
-    <main className="screen" aria-busy="true" aria-label="Loading">
-      <AppHeader onBack={() => router.push("/")} cog={false} />
-      <PageTitle>Settings</PageTitle>
-      <div style={{ marginTop: 24, padding: 18, borderRadius: 22, background: "#F4F5F2", display: "flex", flexDirection: "column", gap: 10 }}>
-        <Box w={56} h={12} />
-        <Box w={180} h={24} r={8} />
-        <Box w="85%" h={13} />
-        <Box w={150} h={44} r={999} style={{ marginTop: 8 }} />
-      </div>
-      <div style={{ marginTop: 28, paddingTop: 20, borderTop: `1px solid ${DIVIDER}` }}>
-        <Box w="100%" h={48} r={999} />
-      </div>
-    </main>
-  );
-}
-
 export function ProgressLoading() {
   return (
     <main className="screen" aria-busy="true" aria-label="Loading">
-      <AppHeader />
+      <HeaderSpace />
       <Box w={120} h={12} style={{ marginTop: 26 }} />
       <Box w={220} h={40} r={8} style={{ marginTop: 14 }} />
       <Box w="100%" h={14} style={{ marginTop: 16 }} />

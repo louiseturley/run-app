@@ -2,7 +2,7 @@
 // Settings isn't designed yet (see CLAUDE.md). For now: the Garmin connection, Export for Claude, and sign out.
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { AppHeader, PageTitle } from "@/components/ui";
+import { HeaderSpace, PageTitle } from "@/components/ui";
 import { todayNZ } from "@/lib/dates";
 import { buildExport, type AdjustmentRow } from "@/lib/export";
 import { fetchStatus, GarminFetchError, type GarminError } from "@/lib/intervals";
@@ -54,7 +54,7 @@ export default function Settings() {
 
   return (
     <main className="screen">
-      <AppHeader onBack={() => router.push("/")} cog={false} />
+      <HeaderSpace />
       <PageTitle>Settings</PageTitle>
 
       <section aria-label="Garmin" style={{ marginTop: 24, padding: 18, borderRadius: 22, background: "#F4F5F2", display: "flex", flexDirection: "column", gap: 6 }}>

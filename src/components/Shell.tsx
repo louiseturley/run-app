@@ -1,13 +1,14 @@
 "use client";
 // Wraps every screen: loads data, asks for sign-in when needed, shows the tab bar and save errors.
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { StoreProvider, useStore } from "@/lib/store";
 import { ALLOWED_EMAIL, supabase } from "@/lib/supabase";
 import { GREY, INK } from "@/lib/session";
 import { AppLoading } from "./AppLoading";
 import { ActivitiesLoading, PlanWeekLoading, ProgressLoading } from "./Skeletons";
-import { TabBar } from "./ui";
+import { AppHeader, TabBar } from "./ui";
+import { useGreyBoxes } from "./useGreyBoxes";
 
 export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
@@ -34,43 +35,54 @@ const TAB_LOADING: Record<string, ComponentType> = {
   "/progress": ProgressLoading,
 };
 
-/** Wait this long before showing grey boxes. Most screens arrive sooner, and then the boxes never show. */
-const SKELETON_DELAY_MS = 250;
+/**
+ * The header, drawn once for the whole app so it never blinks between screens: LT and the cog on the tabs,
+ * a round back button on workout details, gym details and Settings (which has no cog). It scrolls with the
+ * page, except on Plan, where it stays pinned with the Week / 16 week overview switch.
+ */
+function SharedHeader() {
+  const path = usePathname();
+  const router = useRouter();
+  const settings = path.startsWith("/settings");
+  const inner = settings || path.startsWith("/session/") || path.startsWith("/gym/");
+  const back = () => (settings || window.history.length <= 1 ? router.push("/") : router.back());
+  return (
+    <div style={{ position: path.startsWith("/plan") ? "fixed" : "absolute", top: 0, left: 0, right: 0, zIndex: 22, pointerEvents: "none" }}>
+      <div style={{ maxWidth: 430, margin: "0 auto", padding: "var(--top-gap) 24px 0" }}>
+        <AppHeader onBack={inner ? back : undefined} cog={!settings} />
+      </div>
+    </div>
+  );
+}
 
 function Gate({ children }: { children: ReactNode }) {
-  const { auth, ready, error, clearError, sessions } = useStore();
+  const { auth, ready, error, clearError, sessions, gyms } = useStore();
   const router = useRouter();
   const path = usePathname();
 
-  // A tapped tab whose screen hasn't arrived yet. After a moment its grey boxes stand in for it.
+  // A tapped tab whose screen hasn't arrived yet. Only if it's slow do its grey boxes stand in for it.
   const [pending, setPending] = useState<string | null>(null);
-  const [waiting, setWaiting] = useState(false);
-  useEffect(() => {
-    setPending(null);
-    setWaiting(false);
-  }, [path]);
-  useEffect(() => {
-    if (!pending) return;
-    const t = setTimeout(() => {
-      setWaiting(true);
-      window.scrollTo(0, 0);
-    }, SKELETON_DELAY_MS);
-    return () => clearTimeout(t);
-  }, [pending]);
-  const Waiting = waiting && pending && pending !== path ? TAB_LOADING[pending] : null;
+  useEffect(() => setPending(null), [path]);
+  const boxes = useGreyBoxes(pending ?? path, path);
+  // Which tab's boxes: still the tapped one for the moment they stay on after its screen arrives.
+  const boxesFor = useRef<string | null>(null);
+  if (pending) boxesFor.current = pending;
+  const Waiting = boxes && boxesFor.current ? TAB_LOADING[boxesFor.current] : null;
 
   // Once signed in, quietly fetch every screen in the background, so the first tap on a tab or
   // a workout doesn't wait for that screen to download. One workout is enough: they share a screen.
   const signedIn = auth === "signed-in";
   const anySession = sessions[0]?.id;
+  const anyGym = gyms[0]?.id;
   useEffect(() => {
     if (!signedIn) return;
     const t = setTimeout(() => {
       for (const href of ["/", "/plan", "/plan/all", "/activities", "/progress", "/settings"]) router.prefetch(href);
       if (anySession) router.prefetch(`/session/${anySession}`);
+      if (anyGym) router.prefetch(`/gym/${anyGym}`);
     }, 1000);
     return () => clearTimeout(t);
-  }, [signedIn, anySession, router]);
+  }, [signedIn, anySession, anyGym, router]);
 
   useEffect(() => {
     if (!error) return;
@@ -80,10 +92,17 @@ function Gate({ children }: { children: ReactNode }) {
 
   // The very first time on a phone there's no saved copy yet, so wait for the plan to arrive too.
   const waitingForPlan = auth === "signed-in" && sessions.length === 0 && !error;
-  if (!ready || auth === "loading" || waitingForPlan) return <AppLoading />;
   if (auth === "signed-out") return <SignIn />;
+  if (!ready || auth === "loading" || waitingForPlan)
+    return (
+      <>
+        <SharedHeader />
+        <AppLoading />
+      </>
+    );
   return (
     <>
+      <SharedHeader />
       {Waiting && (
         <div className="boxes-in">
           <Waiting />

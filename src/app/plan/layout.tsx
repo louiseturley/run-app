@@ -5,9 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { PlanHeader, type PlanView } from "@/components/PlanHeader";
 import { PlanAllBody, PlanWeekBody } from "@/components/Skeletons";
+import { useGreyBoxes } from "@/components/useGreyBoxes";
 
-/** Wait this long before showing grey boxes. Most screens arrive sooner, and then the boxes never show. */
-const SKELETON_DELAY_MS = 250;
 
 export default function PlanLayout({ children }: { children: ReactNode }) {
   const path = usePathname();
@@ -15,19 +14,11 @@ export default function PlanLayout({ children }: { children: ReactNode }) {
   const view: PlanView = path.startsWith("/plan/all") ? "all" : "week";
   // The switch moves at once, before the other view has arrived.
   const [want, setWant] = useState<PlanView>(view);
-  const [waiting, setWaiting] = useState(false);
-  useEffect(() => {
-    setWant(view);
-    setWaiting(false);
-  }, [view]);
-  useEffect(() => {
-    if (want === view) return;
-    const t = setTimeout(() => {
-      setWaiting(true);
-      window.scrollTo(0, 0);
-    }, SKELETON_DELAY_MS);
-    return () => clearTimeout(t);
-  }, [want, view]);
+  useEffect(() => setWant(view), [view]);
+  // Grey boxes only if the other view is slow (useGreyBoxes), for the view they were shown for.
+  const boxes = useGreyBoxes(want, view);
+  const boxesFor = useRef<PlanView>(want);
+  if (want !== view) boxesFor.current = want;
 
   // The week view opens at the top (the overview places itself on this week). Before paint, so it doesn't jump.
   useLayoutEffect(() => {
@@ -47,7 +38,7 @@ export default function PlanLayout({ children }: { children: ReactNode }) {
     return () => ro.disconnect();
   }, []);
 
-  const showBoxes = waiting && want !== view;
+  const showBoxes = boxes;
   return (
     <main ref={main} className="screen" style={view === "all" ? { paddingBottom: 0 } : { touchAction: "pan-y" }}>
       <PlanHeader
@@ -59,7 +50,7 @@ export default function PlanLayout({ children }: { children: ReactNode }) {
           router.replace(v === "week" ? "/plan" : "/plan/all", { scroll: false });
         }}
       />
-      {showBoxes && <div className="boxes-in">{want === "all" ? <PlanAllBody /> : <PlanWeekBody />}</div>}
+      {showBoxes && <div className="boxes-in">{boxesFor.current === "all" ? <PlanAllBody /> : <PlanWeekBody />}</div>}
       <div style={{ display: showBoxes ? "none" : "contents" }}>{children}</div>
     </main>
   );

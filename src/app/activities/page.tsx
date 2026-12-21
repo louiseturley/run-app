@@ -2,7 +2,7 @@
 // Activities tab: everything ticked off, newest first, with distance, pace and time for logged runs.
 import Link from "next/link";
 import { useState } from "react";
-import { AppHeader, Segmented, SessionScale } from "@/components/ui";
+import { HeaderSpace, Segmented, SessionScale } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
 import { clock, km, pace } from "@/lib/format";
 import { GREY, INK, headline, isQuality, shoeOf, title } from "@/lib/session";
@@ -30,7 +30,7 @@ export default function Activities() {
   if (nothingYet) {
     return (
       <main className="screen">
-        <AppHeader />
+        <HeaderSpace />
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 10, paddingBottom: 80 }}>
           <span style={{ fontSize: 30, lineHeight: 1.1, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em" }}>Nothing here yet</span>
           <span style={{ fontSize: 15, lineHeight: 1.45, color: GREY }}>
@@ -51,10 +51,9 @@ export default function Activities() {
 
   return (
     <main className="screen">
-      <AppHeader />
+      <HeaderSpace />
       <div style={{ marginTop: 18 }}>
         <Segmented
-          height={32}
           options={[
             { value: "all", label: "All" },
             { value: "runs", label: "Runs" },

@@ -221,9 +221,9 @@ export function Segmented<T extends string>({
  */
 export function AppHeader({ onBack, cog = true }: { onBack?: () => void; cog?: boolean }) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 40 }}>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 40, pointerEvents: "none" }}>
       {onBack ? (
-        <button type="button" onClick={onBack} aria-label="Back" className="press" style={{ ...CIRCLE, color: INK }}>
+        <button type="button" onClick={onBack} aria-label="Back" className="press" style={{ ...CIRCLE, color: INK, pointerEvents: "auto" }}>
           <ChevronLeft size={22} />
         </button>
       ) : (
@@ -232,7 +232,7 @@ export function AppHeader({ onBack, cog = true }: { onBack?: () => void; cog?: b
         </span>
       )}
       {cog && (
-        <Link href="/settings" aria-label="Settings" className="press" style={{ width: 40, height: 40, marginRight: -8, display: "flex", alignItems: "center", justifyContent: "center", color: INK }}>
+        <Link href="/settings" aria-label="Settings" className="press" style={{ width: 40, height: 40, marginRight: -8, display: "flex", alignItems: "center", justifyContent: "center", color: INK, pointerEvents: "auto" }}>
           <CogIcon size={24} />
         </Link>
       )}
@@ -253,6 +253,11 @@ const CIRCLE: CSSProperties = {
   justifyContent: "center",
   flexShrink: 0,
 };
+
+/** Holds the header's room at the top of a screen. The header itself is drawn once, by the Shell, so it never redraws between screens. */
+export function HeaderSpace() {
+  return <div aria-hidden="true" style={{ height: 40, flexShrink: 0 }} />;
+}
 
 /** A screen's big heading ("Today", "Plan", "Wed 30 Dec"), under the header, with an optional grey note on the right. */
 export function PageTitle({ children, right, style }: { children: ReactNode; right?: ReactNode; style?: CSSProperties }) {
@@ -318,7 +323,9 @@ export function TabBar({ onTap }: { onTap?: (href: string) => void }) {
       style={{
         position: "fixed",
         left: "50%",
-        transform: "translateX(-50%)",
+        // translate3d and willChange give the bar its own layer, so Safari doesn't redraw (and flicker) its blur when the page behind changes.
+        transform: "translate3d(-50%, 0, 0)",
+        willChange: "transform",
         width: "calc(min(100vw, 430px) - 40px)",
         bottom: "max(22px, env(safe-area-inset-bottom))",
         zIndex: 20,

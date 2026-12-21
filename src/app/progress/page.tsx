@@ -2,7 +2,7 @@
 // Progress tab. At a glance on top: how you're going (one word and why) and km per week.
 // The details below are the improvement metrics from section 3 of docs/rules.md (src/lib/progress.ts).
 // A row shows a dash until there's something to compare.
-import { AppHeader } from "@/components/ui";
+import { HeaderSpace } from "@/components/ui";
 import { todayNZ } from "@/lib/dates";
 import { TOTAL_WEEKS, WEEKS, weekEnd, weekOf, weekStart } from "@/lib/plan";
 import { progressSummary, type DetailRow } from "@/lib/progress";
@@ -32,7 +32,7 @@ export default function Progress() {
 
   return (
     <main className="screen">
-      <AppHeader />
+      <HeaderSpace />
 
       <Label left="How you’re going" right={early ? "So far" : "Last 4 weeks"} style={{ marginTop: 24, paddingBottom: 0, borderBottom: "none" }} />
       <div style={{ fontSize: 44, lineHeight: 1, fontWeight: "var(--display-weight)", letterSpacing: "-0.05em", marginTop: 10 }}>{word}</div>

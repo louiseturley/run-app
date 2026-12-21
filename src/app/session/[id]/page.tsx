@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { CompleteDetails } from "@/components/CompleteDetails";
 import { useRunTick } from "@/components/LogRunSheet";
-import { AppHeader, PageTitle, SessionScale, TickButton } from "@/components/ui";
+import { HeaderSpace, PageTitle, SessionScale, TickButton } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
 import {
   DIVIDER,
@@ -38,7 +38,7 @@ export default function SessionDetails() {
   if (!s) {
     return (
       <main className="screen">
-        <AppHeader onBack={back} />
+        <HeaderSpace />
         <p style={{ marginTop: 30, fontSize: 17 }}>This workout isn’t in your plan any more.</p>
         <Link href="/" style={{ fontSize: 15, fontWeight: 600 }}>
           Back to today
@@ -58,7 +58,7 @@ export default function SessionDetails() {
   if (done) {
     return (
       <main className="screen" style={{ paddingBottom: 140 }}>
-        <AppHeader onBack={back} />
+        <HeaderSpace />
         <PageTitle>{dayTitle}</PageTitle>
         <CompleteDetails session={s} onTick={() => tick(s)} />
         {s.source === "manual" && <DeleteRun onDelete={() => { deleteSession(s.id); back(); }} />}
@@ -69,7 +69,7 @@ export default function SessionDetails() {
 
   return (
     <main className="screen" style={{ paddingBottom: 140 }}>
-      <AppHeader onBack={back} />
+      <HeaderSpace />
       <PageTitle>{dayTitle}</PageTitle>
 
       <section aria-label="Session" style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>

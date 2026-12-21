@@ -4,7 +4,7 @@ import Link from "next/link";
 import { GymSummary, gymKindLabel } from "@/components/GymParts";
 import { musclesOf } from "@/lib/gym";
 import { useRunTick } from "@/components/LogRunSheet";
-import { AppHeader, HeadPill, PageTitle, Num, Pill, SessionScale, TickButton } from "@/components/ui";
+import { HeaderSpace, HeadPill, PageTitle, Num, Pill, SessionScale, TickButton } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
 import { weekOf } from "@/lib/plan";
 import { clock, km as formatKm, pace } from "@/lib/format";
@@ -39,7 +39,7 @@ export default function Home() {
 
   return (
     <main className="screen">
-      <AppHeader />
+      <HeaderSpace />
       <PageTitle>Today</PageTitle>
 
       {doneRuns.map((s) => (
