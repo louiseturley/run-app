@@ -35,7 +35,7 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 - `activities`: runs from intervals.icu or typed in by hand: date, distance, time, avg pace, avg/max HR, laps (JSON), source (`garmin`, `manual`), linked `planned_session_id`.
 - `session_results`: verdict (`on_target`, `slightly_off`, `miss`), per-rep verdicts, fade, flags, rpe.
 - `gym_sessions`: name (Pull, Push, Legs, BodyPump, Pilates, or custom), date, done, `legs_heavy`, `muscles` (empty means the defaults for its name), `is_class`, `class_time`, `gym`, `room`.
-- `daily_checkins`: fatigue, sleep, niggle, illness, football (fields in `docs/rules.md`). Optional; every rule must still work when a day has no check-in.
+- `daily_checkins`: in the schema but unused. There is no daily check-in (decided 21 Dec 2026, Louise's call), and the rules that needed fatigue, sleep, niggle, illness or football were removed from `docs/rules.md` the same day.
 - `adjustments`: log of every rule that fired: rule ID, what changed, when. Shown to Louise and included in the export.
 
 ## How syncing works
@@ -85,7 +85,6 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 
 ## Not designed yet (ask Louise before building these)
 
-- Daily check-in (the rules use fatigue, sleep, niggle, illness, football). Keep it 20 seconds and optional.
 - RPE: the rules use it, but the log-a-run sheet doesn't ask for it yet.
 - A ticked-off gym day; missed and skipped sessions; how an adapted session is shown.
 - App icon and name (a placeholder icon and the name "Run" are in place).

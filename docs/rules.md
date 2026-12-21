@@ -6,6 +6,8 @@ Exact rules for running the 16-week 5K plan (23:48 to 23:00) in code. All paces 
 
 **Changes from the running chat's version (20 Dec 2026):** no hard limit on weekly km increases (old 4.5 removed) and no rule against hard sessions on consecutive days (old 4.1 removed; the rescheduling rules 1.2, 1.3 and 1.25 now only suggest a day). Easy runs are judged more leniently: on target up to 5:45/km and HR 155, miss only faster than 5:35/km or HR 161+ (fatigue trigger T3 moved to 161 to match). Removed: no quality run the day after the long run (from 4.3), and the long run's 10-minute cap over the longest run in the past 21 days (from 4.8). Long-run band corrected to 6:05 to 6:35 to match the plan. IDs are kept as they were, so 4.1 and 4.5 are simply absent.
 
+**Removed 21 Dec 2026 (no daily check-in):** the app doesn't ask for fatigue, sleep, niggles, illness or football, so every rule that needed them is gone: the illness rules (1.15 to 1.17), fatigue triggers T1 (fatigue scores) and T2 (sleep), the niggle rules (1.21, 1.22), football points and matches (1.27 to 1.30), and limits 4.15 and 4.16. Illness, sleep and football are also out of the cause check, the hard-session list and limits 4.4, 4.17, 4.18 and 4.19. IDs are kept, so the removed ones are simply absent.
+
 ## Inputs and definitions
 
 Every rule below reads these fields. Paces are seconds per km (s/km): 4:36 = 276, 4:46 = 286, 5:00 = 300, 6:00 = 360.
@@ -20,17 +22,12 @@ Per session (logged after each run)
 | avg_pace, avg_hr, max_hr | numbers | whole run, warm-up and cool-down excluded for quality sessions |
 | rpe | 1 to 10 | my own rating of the work portion |
 | temp_c | number | for the heat filter |
-| notes | text | wind, hills, pain, illness |
+| notes | text | wind, hills |
 
-Per day (a 20-second check-in)
+Per gym session
 
 | Field | Type | Notes |
 |---|---|---|
-| fatigue | 1 to 5 | 1 fresh, 5 wrecked |
-| sleep_hours | number | self-reported, since the watch isn’t worn to sleep |
-| niggle | none, mild, stop | mild = 3/10 or less and no change in stride |
-| illness | none, above_neck, below_neck, fever |  |
-| football_min, football_type | number, match or training |  |
 | gym_legs_heavy | yes or no | squat, deadlift or lunge at effort 8/10 or more |
 
 Status labels (used in every section)
@@ -39,7 +36,7 @@ Status labels (used in every section)
 
 - skipped: not done at all.
 
-- hard session: a quality run (Quality A or Quality B), a long run, a football match of 45 min or more, or a heavy leg gym session.
+- hard session: a quality run (Quality A or Quality B), a long run, or a heavy leg gym session.
 
 - down week: weeks 4, 8, 12 (and 15 to 16 as taper).
 
@@ -74,37 +71,24 @@ A session is good if it is on_target and rpe is 7 or lower (quality) or 4 or low
 | 1.8 | Two same-type sessions in a row are good, every rep in the faster half of the band, and last-rep fade is 3 s/km or less | Next session of that type: pace band minus 2 s/km (interval) or minus 3 s/km (threshold), both ends. Cumulative limit: minus 6 s/km (interval) and minus 9 s/km (threshold) from the plan’s original band. Never past the caps in section 4. |
 | 1.9 | Two same-type sessions in a row are slightly_off or miss | Hold: next of that type repeats the same reps, minutes and band, no progression. |
 | 1.10 | Three same-type sessions in a row slightly_off or miss, or two misses in a row | Reduce: next of that type has reps or minutes x0.8 (round down, minimum 3 reps or 8 minutes), and band plus 3 s/km (interval) or plus 5 s/km (threshold, goal pace). Resume the plan after one on_target. |
-| 1.11 | Any bad quality session | Next quality session volume x0.75 (round down). Also ask for the daily check-in and apply 1.18 to 1.20 if fatigue is 4 or more. |
+| 1.11 | Any bad quality session | Next quality session volume x0.75 (round down). |
 | 1.12 | Last-rep fade 6 to 10 s/km (fade defined in section 2) | Next occurrence of that session holds (1.9). |
 | 1.13 | Last-rep fade more than 10 s/km | Next occurrence: reps minus 1, band plus 3 s/km. |
 | 1.14 | 50% or more of reps more than 5 s/km faster than the fast end of the band | Verdict capped at slightly_off (overcooked). No progression credit. Show a “hold back” note. |
 
-Illness
+Fatigue
 
-| ID | Trigger | Action |
-|---|---|---|
-| 1.15 | above_neck symptoms only (no fever, no chest) | Easy runs only, at most 60% of planned minutes, rpe 3 or lower, no strides. Quality sessions are skipped, not rescheduled. Resume the plan after 24 hours symptom-free. |
-| 1.16 | below_neck symptoms or any fever | No running until 24 hours with no fever and symptoms clearly easing. Then apply the table below by days since the last run. |
-| 1.16 | 1 to 3 days off | First run easy, 30 minutes at most. Then follow the plan, skipping what was missed. |
-| 1.16 | 4 to 7 days off | First 2 runs easy, 40 minutes at most, no strides. Then apply 1.17 and repeat the last completed week. |
-| 1.16 | 8 days or more | Apply 1.6 by days since last run, plus 1.17. |
-| 1.17 | First quality session after any illness | Reps x0.8 (round down), bands plus 5 s/km (interval, threshold, goal pace). Progression rule 1.8 is off for 14 days. |
-
-Fatigue and niggles
-
-Fatigue triggers, counted over the last 7 days: T1 fatigue 4 or more on 2 days in a row; T2 sleep under 6 hours on 3 of the last 5 nights; T3 easy run with avg_hr 161 or more at pace 6:00 to 6:40 and temp under 25 C; T4 a bad quality session (1.11); T5 last-rep fade over 10 s/km; T6 two skipped sessions for tiredness.
+Fatigue triggers, counted over the last 7 days (T1 and T2 removed with the check-in): T3 easy run with avg_hr 161 or more at pace 6:00 to 6:40 and temp under 25 C; T4 a bad quality session (1.11); T5 last-rep fade over 10 s/km; T6 two skipped sessions for tiredness.
 
 | ID | Trigger | Action |
 |---|---|---|
 | 1.18 | 1 trigger | Next quality session: reps or minutes x0.75 (round down). Bands unchanged. |
 | 1.19 | 2 or more triggers | Fatigue hold: next quality session becomes an easy run of 30 to 40 minutes plus 4 strides. The day after is a rest day. |
 | 1.20 | Two fatigue holds in 14 days, or triggers present 2 weeks in a row | Insert an unplanned down week: km x0.7 of the last week, one quality session only (Quality A at x0.7), long run x0.8. Later weeks move back 7 days (1.5). |
-| 1.21 | niggle = mild | Easy runs only for 3 days, no strides, no quality. If gone, resume. If still mild on day 4, easy only for 4 more days. |
-| 1.22 | niggle = stop, or pain over 3/10, or a changed stride | No running for 2 days. If pain returns on an easy run, or lasts 5 days, pause the plan and see a physio, then apply 1.6 from the last run. For a fever that lasts more than 3 days, or chest symptoms, see a doctor. |
 
 Time trial results
 
-Bands are defined in section 2. Cause check = any of: temp 25 C or more, strong wind, illness in the last 7 days, sleep under 6 hours the night before, or a split difference (second half minus first half) over 8 s/km.
+Bands are defined in section 2. Cause check = any of: temp 25 C or more, strong wind, or a split difference (second half minus first half) over 8 s/km.
 
 | ID | Trigger | Action |
 |---|---|---|
@@ -119,16 +103,10 @@ Bands are defined in section 2. Cause check = any of: temp 25 C or more, strong 
 | 1.25 | A time trial can’t be done in its week | Do it any day in the next 7 days, preferably with no hard session the day before or after (a suggestion, never enforced). If not done by then, drop it. If the week 13 trial is dropped, set the race goal from the week 6 trial using 1.26. |
 | 1.26 | Any time trial or race of 3 km or more | Predicted 5K seconds = time x (5 / km)^1.06. Show it. It changes the race goal only through 1.24 and 1.5. Example: 14:45 over 3.22 km predicts 23:31. |
 
-Football and gym load
-
-Football points per week: a match of 45 minutes or more counts 2, a training of 60 minutes or more counts 1.
+Gym load
 
 | ID | Trigger | Action |
 |---|---|---|
-| 1.27 | 0 to 1 football points in the week | No change. |
-| 1.28 | 2 points | Keep Quality A. Quality B reps or minutes x0.7 (round down). Long run minus 10 minutes. |
-| 1.29 | 3 or more points | Quality B becomes an easy run of 40 minutes plus 4 strides. Long run x0.8 (minimum 40 minutes). Quality A kept at x0.8 if there are 48 hours or more since the last match. |
-| 1.30 | A match of 45 minutes or more in the 24 hours before a quality run | Move that run to at least 48 hours after the match. If it can’t move, convert it to an easy run. |
 | 1.31 | gym_legs_heavy in the 24 hours before a quality run | That session reps minus 1 (minimum 3) or x0.8, whichever is smaller. Bands unchanged. |
 | 1.32 | gym_legs_heavy in the 24 hours before the long run | Pace cap 6:35 per km (395 s/km), duration unchanged. |
 | 1.33 | Hard sessions in any 7 days would reach 4 or more | Downgrade Quality B to an easy run first. If still 4, downgrade the long run by x0.8. |
@@ -212,7 +190,7 @@ Bands from the tables above. Quality A is the interval session, Quality B the th
 
 ## 3. Measuring improvement
 
-The main signal is time-trial results. Efficiency numbers from easy and threshold runs fill the gaps between trials. Compare only like with like: same session type and same rep distance. (Temperature and illness filters removed on 21 Dec 2026: the app has no temperature, and illness only comes from the optional check-in.)
+The main signal is time-trial results. Efficiency numbers from easy and threshold runs fill the gaps between trials. Compare only like with like: same session type and same rep distance. (Temperature and illness filters removed on 21 Dec 2026: the app has no temperature or illness data.)
 
 Benchmarks so far
 
@@ -273,7 +251,7 @@ Spacing and load
 |---|---|---|
 | 4.2 | At most 3 hard sessions in any rolling 7 days. | Block |
 | 4.3 | At most 2 quality runs per week. | Block |
-| 4.4 | At least 1 full day with no running and no football in every Mon to Sun week. | Block |
+| 4.4 | At least 1 full day with no running in every Mon to Sun week. | Block |
 | 4.6 | Down weeks: a down week is at most 82% of the previous week’s km. There must be a down week at least every 5th week. If compression (rule 1.5) removes down weeks, keep at least one in any 5 weeks. | Block |
 | 4.7 | Weeks 14 to 16: weekly km never above the previous week. | Block |
 
@@ -287,25 +265,17 @@ Single sessions
 | 4.11 | Pace caps, regardless of progression: interval no faster than 260 s/km (4:20), threshold and tempo no faster than 290 s/km (4:50), goal-pace blocks no faster than 276 s/km (4:36), easy and long runs no faster than 345 s/km (5:45). | Block |
 | 4.12 | Progression limits: interval band at most 6 s/km below its original, threshold at most 9 s/km below, and no band moves faster by more than 3 s/km in one week. | Block |
 
-Heart rate, heat and body
+Heart rate and heat
 
 | ID | Limit | Enforcement |
 |---|---|---|
 | 4.13 | Any session with avg_hr above 188, or HR at 192 or more for 60 seconds in a non-trial session: flag as too hard. Any max_hr above 196: treat as a sensor error unless confirmed, in which case update max HR. | Warn |
 | 4.14 | Heat: at 25 to 29 C, bands plus 4 s/km and HR limits plus 5 bpm. At 30 C or more, move the quality session to a cooler time or convert it to an easy run. | Block at 30 C |
-| 4.15 | Pain over 3/10 or any change in stride: stop the session. Never prescribe running through it (rule 1.22). | Block |
-| 4.16 | No quality run, long run or time trial within 24 hours of a fever ending (rule 1.16). | Block |
 
 Time trials, taper and race
 
 | ID | Limit | Enforcement |
 |---|---|---|
-| 4.17 | A time trial needs at least 48 hours with no hard session before it, no football match or heavy leg gym in the 48 hours before, and no illness in the 7 days before. | Block |
-| 4.18 | Race week: the last quality run is at least 4 days before the race. No football match in the 72 hours before, no heavy leg gym in the 48 hours before, no run over 45 minutes except the race, and no new session types. | Block |
-| 4.19 | The race date is fixed (Sat 10 or Sun 11 Apr 2027). The plan is never extended past it. Total shifts from missed weeks or illness are at most 4 weeks, then rule 1.5 applies. | Block |
-
-Open points for you to decide
-
-- Football: points (1.27 to 1.29) assume you may return to football. If the season stays off, ignore them.
-
-- Illness and injury rules are conservative defaults, not medical advice. For anything that doesn’t settle in a few days, see a doctor or physio.
+| 4.17 | A time trial needs at least 48 hours with no hard session before it, and no heavy leg gym in the 48 hours before. | Block |
+| 4.18 | Race week: the last quality run is at least 4 days before the race. No heavy leg gym in the 48 hours before, no run over 45 minutes except the race, and no new session types. | Block |
+| 4.19 | The race date is fixed (Sat 10 or Sun 11 Apr 2027). The plan is never extended past it. Total shifts from missed weeks are at most 4 weeks, then rule 1.5 applies. | Block |
