@@ -19,6 +19,16 @@ export function todayNZ(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE }).format(new Date());
 }
 
+/** True while a "?date=" preview is on: nothing the rules decide is saved then. */
+export function dateOverridden(): boolean {
+  return typeof window !== "undefined" && !!sessionStorage.getItem("date-override");
+}
+
+/** The hour of the day in New Zealand, 0 to 23. */
+export function hourNZ(): number {
+  return Number(new Intl.DateTimeFormat("en-GB", { timeZone: TIMEZONE, hour: "2-digit", hour12: false }).format(new Date())) % 24;
+}
+
 function toUTC(d: string): number {
   const [y, m, day] = d.split("-").map(Number);
   return Date.UTC(y, m - 1, day);

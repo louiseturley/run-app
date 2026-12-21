@@ -367,7 +367,8 @@ function WeekStack({ week, today, showNext }: { week: number; today: string; sho
           height: 64,
           marginTop: i === 0 ? 0 : -16,
           borderRadius: "20px 20px 0 0",
-          background: t.look.tint,
+          // Done: the tint half way to white, as the Plan week view's half-faded tiles look. Solid, because the tickets overlap.
+          background: t.done ? `color-mix(in srgb, ${t.look.tint} 50%, #ffffff)` : t.look.tint,
           padding: "14px 16px 0",
           display: "flex",
           justifyContent: "space-between",

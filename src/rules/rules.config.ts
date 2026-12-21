@@ -92,3 +92,23 @@ export const IMPROVEMENT = {
   statusFromWeek: 5,
   statusCount: 2,
 } as const;
+
+export const ADAPTATION = {
+  /** 1.8: both of the last two sessions of a type beat the fast end of their band by this much (s/km). */
+  speedupBeatBy: 8,
+  /** 1.8: and the last rep faded this much or less (s/km). */
+  speedupMaxFade: 5,
+  /** 1.8: a session counts only with this share of its reps done (tempo: of its minutes). */
+  speedupMinReps: 0.8,
+  speedupMinTempoMinutes: 0.9,
+  /** 1.8: how much faster each change makes the band (s/km). */
+  speedupShift: 3,
+  /** 1.8: at most once every 14 days per type. */
+  speedupEveryDays: 14,
+  /** 1.8: the review runs on Sunday from this hour, New Zealand time. */
+  reviewHour: 21,
+  /** 4.12: the most a band can move faster than the plan's original, in total (s/km). */
+  maxTotal: { interval: 6, threshold: 9 },
+  /** 4.11: no band's fast end faster than this (s/km). Threshold covers tempo. */
+  paceCap: { interval: 260, threshold: 290 },
+} as const;

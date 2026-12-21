@@ -4,7 +4,9 @@
 // Garmin runs (from intervals.icu) are fetched when the app opens and when a run is ticked; they aren't saved until Louise says so.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { addDays, todayNZ } from "./dates";
+import { addDays, dateOverridden, hourNZ, todayNZ } from "./dates";
+import { newChanges, sessionsToAdjust, summaryOf } from "./adapt";
+import type { SpeedChange } from "@/rules/adaptation";
 import { fetchRuns, GarminFetchError, type GarminError } from "./intervals";
 import { seedGym, seedSessions, weekOf } from "./plan";
 import { supabase, supabaseConfigured } from "./supabase";
@@ -227,6 +229,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [garminError, setGarminError] = useState<GarminError | null>(null);
   const [error, setError] = useState<string | null>(null);
   const remote = useRef(false);
+  /** Rule 1.8 changes from the adjustments log; null until loaded from Supabase (or if it can't be read). */
+  const [speedChanges, setSpeedChanges] = useState<SpeedChange[] | null>(null);
 
   // Keep the offline copy up to date.
   useEffect(() => {
@@ -263,6 +267,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSessions(rows);
     setGyms(gymRows);
     setActivities((a.data as ActivityRow[]).map(activityFromRow));
+    const adj = await db.from("adjustments").select("rule_id, change").eq("rule_id", "1.8");
+    if (!adj.error) setSpeedChanges((adj.data as { change: SpeedChange }[]).map((r) => r.change));
   }, []);
 
   useEffect(() => {
@@ -323,6 +329,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const today = todayNZ();
     refreshGarmin(addDays(today, -14), today).catch(() => {});
   }, [auth, refreshGarmin]);
+
+  // Rule 1.8: once the plan and runs are loaded, run any Sunday review that's due, log new changes
+  // and give sessions from next week on their faster bands. Nothing is shown. Skipped in a "?date=" preview.
+  useEffect(() => {
+    if (!speedChanges || auth !== "signed-in" || dateOverridden()) return;
+    const today = todayNZ();
+    const fresh = newChanges(sessions, activities, speedChanges, today, hourNZ());
+    const all = [...speedChanges, ...fresh];
+    const updates = sessionsToAdjust(sessions, all, today);
+    if (!fresh.length && !updates.length) return;
+    if (fresh.length) setSpeedChanges(all);
+    if (updates.length) {
+      const byId = new Map(updates.map((u) => [u.id, u.adjusted]));
+      setSessions((xs) => xs.map((x) => (byId.has(x.id) ? { ...x, adjusted: byId.get(x.id) ?? null } : x)));
+    }
+    const db = supabase();
+    (async () => {
+      if (fresh.length) {
+        const ins = await db.from("adjustments").insert(fresh.map((c) => ({ rule_id: "1.8", change: c, summary: summaryOf(c) })));
+        if (ins.error) return;
+      }
+      await Promise.all(updates.map((u) => db.from("planned_sessions").update({ adjusted: u.adjusted }).eq("id", u.id)));
+    })().catch(() => {});
+  }, [speedChanges, auth, sessions, activities]);
 
   /** Run a database write; on failure keep the change on this phone and say so. */
   const save = useCallback((write: () => PromiseLike<{ error: unknown }>) => {

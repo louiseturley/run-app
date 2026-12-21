@@ -64,11 +64,11 @@ Missed sessions
 
 Weekly speed-up
 
-Runs every Sunday night. It only ever makes target paces faster: it never slows a target, and never changes reps, minutes, km, easy runs or long runs. Heart rate isn't used. The change isn't shown in the app; it is written to `adjustments` so the export (stage 6) includes it.
+Runs every Sunday from 9pm, or the next time the app opens (a PWA can't run in the background). If it runs late, the week Louise is in never changes either. Runs she added herself and the week 16 sharpener never change. It only ever makes target paces faster: it never slows a target, and never changes reps, minutes, km, easy runs or long runs. Heart rate isn't used. The change isn't shown in the app; it is written to `adjustments` so the export (stage 6) includes it.
 
 | ID | Trigger | Action |
 |---|---|---|
-| 1.8 | For intervals, or for threshold and tempo together: the last two completed sessions of that type each have a mean work-rep pace 8 s/km or more faster than the fast end of their band, and a last-rep fade of 5 s/km or less (section 2). Goal-pace blocks are left to 1.24. | That type’s band moves 3 s/km faster, both ends, for every session of that type from the week after next on (the coming week is left as it is). At most once every 14 days per type, and only with two new sessions since the last change. Never past limits 4.11 and 4.12. Example: band 4:25 to 4:35 (265 to 275); two interval sessions averaging 4:15 and 4:16 (255, 256) are 10 and 9 s/km faster, so from the week after next the band is 4:22 to 4:32. |
+| 1.8 | For intervals, or for threshold and tempo together: the last two completed sessions of that type each have a mean work-rep pace 8 s/km or more faster than the fast end of their band, and a last-rep fade of 5 s/km or less (section 2), with at least 80% of the planned reps done (a tempo: 90% of its minutes). Only runs from Garmin with laps count; a run typed in by hand can't be checked. Goal-pace blocks are left to 1.24. | That type’s band moves 3 s/km faster, both ends, for every session of that type from the week after next on (the coming week is left as it is). At most once every 14 days per type, and only with two new sessions since the last change. Never past limits 4.11 and 4.12. Example: band 4:25 to 4:35 (265 to 275); two interval sessions averaging 4:15 and 4:16 (255, 256) are 10 and 9 s/km faster, so from the week after next the band is 4:22 to 4:32. |
 
 Time trial results
 
