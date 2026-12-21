@@ -24,6 +24,9 @@ export default function Home() {
   const doneRuns = todayRuns.filter((s) => s.status === "done");
   const nextRun = sessions.filter((s) => s.date > today && s.status !== "done").sort(byDayOrder)[0];
   const gymHero = !todayRuns.length && todayGyms.length ? todayGyms[0] : null;
+  // What's next once today is done: a gym session if it comes before the next run (a run wins on the same day).
+  const nextGym = gyms.filter((g) => g.date > today && !g.done).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const nextIsGym = nextGym && (!nextRun || nextGym.date < nextRun.date) ? nextGym : null;
 
   // The week's "Next up" pill goes on the next workout, gym included, but only when nothing today still needs doing.
   const todayOpen = Boolean(heroRun || todayGyms.some((g) => !g.done));
@@ -68,8 +71,12 @@ export default function Home() {
               ))}
             </div>
           )}
-          {nextRun && <RunHero session={nextRun} pill={`Next run · ${formatDay(nextRun.date)}`} />}
-          {!nextRun && !doneRuns.length && (
+          {nextIsGym ? (
+            <GymHero gym={nextIsGym} pill={`Next up · ${formatDay(nextIsGym.date)}`} />
+          ) : (
+            nextRun && <RunHero session={nextRun} pill={`Next up · ${formatDay(nextRun.date)}`} />
+          )}
+          {!nextRun && !nextIsGym && !doneRuns.length && (
             <p style={{ marginTop: 30, fontSize: 22, letterSpacing: "-0.03em" }}>That’s the plan done.</p>
           )}
         </>
@@ -157,33 +164,36 @@ function AlsoGym({ gym, onTick }: { gym: GymSession; onTick: () => void }) {
   );
 }
 
+/** Today's gym session with its tick, or (with no onTick) the next one coming up. */
 function GymHero({
   gym,
+  pill = "Today",
   onTick,
-  others,
+  others = [],
   onTickOther,
 }: {
   gym: GymSession;
-  onTick: () => void;
-  others: GymSession[];
-  onTickOther: (id: string) => void;
+  pill?: string;
+  onTick?: () => void;
+  others?: GymSession[];
+  onTickOther?: (id: string) => void;
 }) {
   return (
-    <section aria-label="Today’s session" style={{ display: "flex", flexDirection: "column", marginTop: 30 }}>
-      <HeadPill>Today</HeadPill>
+    <section aria-label={onTick ? "Today’s session" : "Next session"} style={{ display: "flex", flexDirection: "column", marginTop: 30 }}>
+      <HeadPill>{pill}</HeadPill>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 500, color: GREY }}>
         <span>
           <span style={{ color: INK, fontWeight: 600 }}>Gym</span> · strength
         </span>
-        <span>No run today</span>
+        {onTick && <span>No run today</span>}
       </div>
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginTop: 8 }}>
         <h1 style={{ margin: 0, minWidth: 0, fontSize: 54, lineHeight: 0.95, fontWeight: 400, letterSpacing: "-0.055em" }}>{gym.name}</h1>
-        <TickButton done={gym.done} color={LOOKS.gym.color} onClick={onTick} label="gym" style={{ marginBottom: 4 }} />
+        {onTick && <TickButton done={gym.done} color={LOOKS.gym.color} onClick={onTick} label="gym" style={{ marginBottom: 4 }} />}
       </div>
       <div style={{ marginTop: 26, borderBottom: `1px solid ${DIVIDER}` }} />
       {others.map((g) => (
-        <AlsoGym key={g.id} gym={g} onTick={() => onTickOther(g.id)} />
+        <AlsoGym key={g.id} gym={g} onTick={() => onTickOther?.(g.id)} />
       ))}
     </section>
   );

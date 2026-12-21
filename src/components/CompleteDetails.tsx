@@ -216,7 +216,7 @@ function ActualStep({ row }: { row: ActualRow }) {
         <span style={{ fontSize: minor ? 12 : 14, color: GREY }}>{row.plan}</span>
       </span>
       <span style={{ flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: minor ? 2 : 5 }}>
-        <span style={{ fontSize: minor ? 14 : 16, fontWeight: 500, color: minor ? GREY : INK, fontVariantNumeric: "tabular-nums" }}>
+        <span style={{ fontSize: minor ? 14 : 16, fontWeight: row.work ? 700 : 500, color: minor ? GREY : INK, fontVariantNumeric: "tabular-nums" }}>
           {row.actual ? row.actual.main : <span style={{ color: "rgba(14, 42, 44, 0.35)" }}>—</span>}
         </span>
         {row.actual?.sub && <span style={{ fontSize: minor ? 12 : 14, color: GREY, fontVariantNumeric: "tabular-nums" }}>{row.actual.sub}</span>}
