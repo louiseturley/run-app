@@ -38,7 +38,7 @@ export default function PlanLayout({ children }: { children: ReactNode }) {
     return () => ro.disconnect();
   }, []);
 
-  const showBoxes = boxes;
+  const showBoxes = boxes === "boxes";
   return (
     <main ref={main} className="screen" style={view === "all" ? { paddingBottom: 0 } : { touchAction: "pan-y" }}>
       <PlanHeader
@@ -51,7 +51,7 @@ export default function PlanLayout({ children }: { children: ReactNode }) {
         }}
       />
       {showBoxes && <div className="boxes-in">{boxesFor.current === "all" ? <PlanAllBody /> : <PlanWeekBody />}</div>}
-      <div style={{ display: showBoxes ? "none" : "contents" }}>{children}</div>
+      <div style={{ display: boxes === "screen" ? "contents" : "none" }}>{children}</div>
     </main>
   );
 }

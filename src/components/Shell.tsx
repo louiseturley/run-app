@@ -60,14 +60,14 @@ function Gate({ children }: { children: ReactNode }) {
   const router = useRouter();
   const path = usePathname();
 
-  // A tapped tab whose screen hasn't arrived yet. Only if it's slow do its grey boxes stand in for it.
+  // A tapped tab whose screen hasn't arrived yet: the page goes blank at once, and only if it's slow do its grey boxes stand in for it.
   const [pending, setPending] = useState<string | null>(null);
   useEffect(() => setPending(null), [path]);
   const boxes = useGreyBoxes(pending ?? path, path);
   // Which tab's boxes: still the tapped one for the moment they stay on after its screen arrives.
   const boxesFor = useRef<string | null>(null);
   if (pending) boxesFor.current = pending;
-  const Waiting = boxes && boxesFor.current ? TAB_LOADING[boxesFor.current] : null;
+  const Waiting = boxes === "boxes" && boxesFor.current ? TAB_LOADING[boxesFor.current] : null;
 
   // Once signed in, quietly fetch every screen in the background, so the first tap on a tab or
   // a workout doesn't wait for that screen to download. One workout is enough: they share a screen.
@@ -109,7 +109,7 @@ function Gate({ children }: { children: ReactNode }) {
         </div>
       )}
       {/* Kept, but hidden, while the grey boxes show, so the screen on its way isn't interrupted. */}
-      <div style={{ display: Waiting ? "none" : "contents" }}>{children}</div>
+      <div style={{ display: boxes === "screen" ? "contents" : "none" }}>{children}</div>
       <TabBar onTap={setPending} />
       {error && (
         <div
