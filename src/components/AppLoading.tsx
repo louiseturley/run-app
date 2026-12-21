@@ -9,8 +9,8 @@ export function AppLoading() {
   return (
     <main className="screen" aria-busy="true" aria-label="Loading">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <Box w={34} h={34} r={17} />
-        <Box w={22} h={22} r={11} />
+        <Box w={40} h={40} r={20} />
+        <Box w={24} h={24} r={12} />
       </div>
       <Box w={92} h={28} r={8} style={{ marginTop: 16 }} />
 

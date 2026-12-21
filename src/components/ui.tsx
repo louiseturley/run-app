@@ -14,9 +14,9 @@ export function CheckIcon({ size = 22 }: { size?: number }) {
   );
 }
 
-export function ChevronLeft() {
+export function ChevronLeft({ size = 20 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
       <path d="M15 6l-6 6 6 6" />
     </svg>
   );
@@ -51,14 +51,17 @@ export function GripIcon() {
   );
 }
 
-export function CogIcon() {
+export function CogIcon({ size = 20 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <circle cx="12" cy="12" r="3" />
       <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
     </svg>
   );
 }
+
+/** Thickness of the tick circle's ring, in px. */
+const TICK_RING = 1.8;
 
 /** The round tick beside a headline. Filled in the session colour once done. */
 export function TickButton({
@@ -84,17 +87,23 @@ export function TickButton({
         width: 52,
         height: 52,
         flexShrink: 0,
+        position: "relative",
+        padding: 0,
         borderRadius: 26,
-        border: done ? `1.5px solid ${color}` : `1.5px solid ${INK}`,
+        border: 0,
         background: done ? color : "#FFFFFF",
         color: done && color === INK ? "#FFFFFF" : INK,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        transition: "background 0.15s, border-color 0.15s",
+        transition: "background 0.15s",
         ...style,
       }}
     >
+      {/* The ring is drawn as an SVG stroke, not a CSS border: browsers round borders to whole screen pixels, so 1.8px would show as 1.5px. */}
+      <svg viewBox="0 0 52 52" width="52" height="52" aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
+        <circle cx="26" cy="26" r={26 - TICK_RING / 2} fill="none" strokeWidth={TICK_RING} style={{ stroke: done ? color : INK, transition: "stroke 0.15s" }} />
+      </svg>
       <CheckIcon />
     </button>
   );
@@ -212,19 +221,19 @@ export function Segmented<T extends string>({
  */
 export function AppHeader({ onBack, cog = true }: { onBack?: () => void; cog?: boolean }) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 34 }}>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 40 }}>
       {onBack ? (
         <button type="button" onClick={onBack} aria-label="Back" className="press" style={{ ...CIRCLE, color: INK }}>
-          <ChevronLeft />
+          <ChevronLeft size={22} />
         </button>
       ) : (
-        <span aria-hidden="true" style={{ ...CIRCLE, fontSize: 12, fontWeight: 600 }}>
+        <span aria-hidden="true" style={{ ...CIRCLE, fontSize: 14, fontWeight: 600 }}>
           LT
         </span>
       )}
       {cog && (
-        <Link href="/settings" aria-label="Settings" className="press" style={{ width: 32, height: 32, marginRight: -6, display: "flex", alignItems: "center", justifyContent: "center", color: INK }}>
-          <CogIcon />
+        <Link href="/settings" aria-label="Settings" className="press" style={{ width: 40, height: 40, marginRight: -8, display: "flex", alignItems: "center", justifyContent: "center", color: INK }}>
+          <CogIcon size={24} />
         </Link>
       )}
     </div>
@@ -232,9 +241,9 @@ export function AppHeader({ onBack, cog = true }: { onBack?: () => void; cog?: b
 }
 
 const CIRCLE: CSSProperties = {
-  width: 34,
-  height: 34,
-  borderRadius: 17,
+  width: 40,
+  height: 40,
+  borderRadius: 20,
   border: 0,
   padding: 0,
   background: "#EEF0EC",
