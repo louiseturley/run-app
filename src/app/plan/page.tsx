@@ -479,7 +479,7 @@ function TileView({
         <span
           style={{
             fontSize: 19,
-            fontWeight: tile.done ? 300 : 400,
+            fontWeight: 400,
             letterSpacing: "-0.03em",
             whiteSpace: "nowrap",
             overflow: "hidden",

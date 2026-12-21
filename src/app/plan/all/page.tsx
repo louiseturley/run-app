@@ -233,7 +233,7 @@ function Row({
             fontSize: race ? 20 : 16,
             letterSpacing: "-0.01em",
             textDecorationLine: done ? "line-through" : "none",
-            textDecorationThickness: "1.5px",
+            textDecorationThickness: "1px",
             fontWeight: done ? 500 : 600,
           }}
         >

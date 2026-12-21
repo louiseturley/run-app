@@ -157,7 +157,7 @@ function AlsoGym({ gym, onTick }: { gym: GymSession; onTick: () => void }) {
         <span style={{ fontSize: 13, color: GREY }}>
           <span style={{ color: INK, fontWeight: 600 }}>Gym</span> · also today
         </span>
-        <span style={{ fontSize: 26, lineHeight: 1.05, fontWeight: gym.done ? 300 : 400, letterSpacing: "-0.035em", textDecoration: gym.done ? "line-through" : undefined }}>
+        <span style={{ fontSize: 26, lineHeight: 1.05, fontWeight: 400, letterSpacing: "-0.035em", textDecoration: gym.done ? "line-through" : undefined }}>
           {gym.name}
         </span>
       </div>
@@ -327,7 +327,7 @@ function WeekStack({ week, today, showNext }: { week: number; today: string; sho
               <span
                 style={{
                   fontSize: 21,
-                  fontWeight: t.done ? 300 : 400,
+                  fontWeight: 400,
                   letterSpacing: "-0.03em",
                   whiteSpace: "nowrap",
                   textDecorationLine: t.done ? "line-through" : "none",
