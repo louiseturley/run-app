@@ -2,6 +2,7 @@
 // Home (Today tab): today's workout big, then this week as a stack of tickets.
 import Link from "next/link";
 import { GymSummary, gymKindLabel } from "@/components/GymParts";
+import { musclesOf } from "@/lib/gym";
 import { useRunTick } from "@/components/LogRunSheet";
 import { CogIcon, HeadPill, Num, Pill, SessionScale, TickButton, TopBar } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
@@ -179,23 +180,46 @@ function GymHero({
   others?: GymSession[];
   onTickOther?: (id: string) => void;
 }) {
+  // Strength sessions with muscles picked: no pill (it clashed with the muscle chips). "Next up · Tue 22 Dec" or
+  // "Today" sits in a line above the name, and "Gym · strength" goes under it. Classes and the rest keep the pill.
+  const plain = !gym.is_class && musclesOf(gym).length > 0;
+  const [word, ...rest] = pill.split(" · ");
+  const kindLine = (
+    <span>
+      <span style={{ color: INK, fontWeight: 600 }}>Gym</span> · {gymKindLabel(gym)}
+    </span>
+  );
+  const name = (
+    <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginTop: plain ? 10 : 8 }}>
+      <Link href={`/gym/${gym.id}`} className="press" style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
+        <h1 style={{ margin: 0, minWidth: 0, fontSize: 54, lineHeight: 0.95, fontWeight: 400, letterSpacing: "-0.055em" }}>{gym.name}</h1>
+      </Link>
+      {onTick && <TickButton done={gym.done} color={LOOKS.gym.color} onClick={onTick} label="gym" style={{ marginBottom: 4 }} />}
+    </div>
+  );
   return (
     <section aria-label={onTick ? "Today’s session" : "Next session"} style={{ display: "flex", flexDirection: "column", marginTop: 30 }}>
-      <HeadPill>{pill}</HeadPill>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 500, color: GREY }}>
-        <span>
-          <span style={{ color: INK, fontWeight: 600 }}>Gym</span> · {gymKindLabel(gym)}
-        </span>
-        {onTick && <span>No run today</span>}
-      </div>
-      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginTop: 8 }}>
-        <Link href={`/gym/${gym.id}`} className="press" style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
-          <h1 style={{ margin: 0, minWidth: 0, fontSize: 54, lineHeight: 0.95, fontWeight: 400, letterSpacing: "-0.055em" }}>{gym.name}</h1>
-        </Link>
-        {onTick && <TickButton done={gym.done} color={LOOKS.gym.color} onClick={onTick} label="gym" style={{ marginBottom: 4 }} />}
-      </div>
+      {plain ? (
+        <>
+          <div style={{ fontSize: 13, fontWeight: 500, color: GREY }}>
+            <span style={{ color: INK, fontWeight: 600 }}>{word}</span>
+            {rest.length > 0 && ` · ${rest.join(" · ")}`}
+          </div>
+          {name}
+          <div style={{ fontSize: 13, fontWeight: 500, color: GREY, marginTop: 10 }}>{kindLine}</div>
+        </>
+      ) : (
+        <>
+          <HeadPill>{pill}</HeadPill>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 500, color: GREY }}>
+            {kindLine}
+            {onTick && <span>No run today</span>}
+          </div>
+          {name}
+        </>
+      )}
       <Link href={`/gym/${gym.id}`} aria-label={`Open ${gym.name}`} className="press" style={{ display: "block" }}>
-        <GymSummary gym={gym} />
+        <GymSummary gym={gym} marginTop={plain ? 14 : 18} />
       </Link>
       <div style={{ marginTop: 26, borderBottom: `1px solid ${DIVIDER}` }} />
       {others.map((g) => (
