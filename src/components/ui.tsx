@@ -108,7 +108,7 @@ export function Pill({ children, bg, color, style }: { children: ReactNode; bg: 
   );
 }
 
-/** Big dark pill above a headline: "Today", "Next up · Sat 26 Dec". */
+/** Big dark pill above a headline: "Today", "Next run · Sat 26 Dec". */
 export function HeadPill({ children }: { children: ReactNode }) {
   return (
     <span style={{ alignSelf: "flex-start", fontSize: 12, fontWeight: 600, padding: "5px 11px", borderRadius: 999, background: INK, color: "#FFFFFF", marginBottom: 14 }}>

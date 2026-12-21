@@ -24,9 +24,8 @@ export default function Home() {
   const nextRun = sessions.filter((s) => s.date > today && s.status !== "done").sort(byDayOrder)[0];
   const gymHero = !todayRuns.length && todayGyms.length ? todayGyms[0] : null;
 
-  // What gets the "Next" pill in the week: only when nothing today still needs doing.
+  // The week's "Next up" pill goes on the next workout, gym included, but only when nothing today still needs doing.
   const todayOpen = Boolean(heroRun || todayGyms.some((g) => !g.done));
-  const nextId = !todayOpen ? nextRun?.id : undefined;
 
   const counts = weekCounts(week, sessions, gyms);
   const weekIds = new Set(sessions.filter((s) => s.week === week && s.status === "done").map((s) => s.id));
@@ -68,7 +67,7 @@ export default function Home() {
               ))}
             </div>
           )}
-          {nextRun && <RunHero session={nextRun} pill={`Next up · ${formatDay(nextRun.date)}`} />}
+          {nextRun && <RunHero session={nextRun} pill={`Next run · ${formatDay(nextRun.date)}`} />}
           {!nextRun && !doneRuns.length && (
             <p style={{ marginTop: 30, fontSize: 22, letterSpacing: "-0.03em" }}>That’s the plan done.</p>
           )}
@@ -81,7 +80,7 @@ export default function Home() {
           {formatKm(weekKm)}km&nbsp;&nbsp;•&nbsp;&nbsp;{counts.done} / {counts.total}
         </span>
       </div>
-      <WeekStack week={week} today={today} nextId={nextId} />
+      <WeekStack week={week} today={today} showNext={!todayOpen} />
       {sheet}
     </main>
   );
@@ -221,7 +220,7 @@ function CompleteRow({ session }: { session: PlannedSession }) {
 }
 
 /** This week as overlapping tickets, one per run; a gym on the same day rides along as "+ name". */
-function WeekStack({ week, today, nextId }: { week: number; today: string; nextId?: string }) {
+function WeekStack({ week, today, showNext }: { week: number; today: string; showNext: boolean }) {
   const { sessions, gyms } = useStore();
   const days = daysOfWeek(week, sessions, gyms);
   type T = { key: string; date: string; title: string; extra?: string; extraDone?: boolean; done: boolean; look: typeof LOOKS.gym; right: React.ReactNode; href?: string; id?: string; isToday: boolean };
@@ -258,6 +257,9 @@ function WeekStack({ week, today, nextId }: { week: number; today: string; nextI
     }
   }
 
+  // The next workout after today that isn't done, run or gym.
+  const nextKey = showNext ? tickets.find((t) => t.date > today && !t.done)?.key : undefined;
+
   if (!tickets.length) {
     return <p style={{ fontSize: 14, color: GREY, marginTop: 14 }}>Nothing planned this week.</p>;
   }
@@ -265,7 +267,7 @@ function WeekStack({ week, today, nextId }: { week: number; today: string; nextI
   return (
     <div style={{ display: "flex", flexDirection: "column", marginTop: 14 }}>
       {tickets.map((t, i) => {
-        const pill = t.isToday && !t.done ? "Today" : t.id && t.id === nextId ? "Next" : null;
+        const pill = t.isToday && !t.done ? "Today" : t.key === nextKey ? "Next up" : null;
         const faded = t.done ? 0.5 : 1;
         const body = (
           <>
