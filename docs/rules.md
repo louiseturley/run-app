@@ -212,7 +212,7 @@ Bands from the tables above. Quality A is the interval session, Quality B the th
 
 ## 3. Measuring improvement
 
-The main signal is time-trial results. Efficiency numbers from easy and threshold runs fill the gaps between trials. Compare only like with like: same session type, same rep distance, temp_c within 5 C of each other, and no illness in the 3 days before.
+The main signal is time-trial results. Efficiency numbers from easy and threshold runs fill the gaps between trials. Compare only like with like: same session type and same rep distance. (Temperature and illness filters removed on 21 Dec 2026: the app has no temperature, and illness only comes from the optional check-in.)
 
 Benchmarks so far
 
@@ -230,7 +230,7 @@ Metrics
 | ID | Metric | Formula | Improving | Flat | Declining |
 |---|---|---|---|---|---|
 | 3.1 | Trial progress | 5K equivalent of the latest trial or race vs the one before | 0.5% or more faster | within 0.5% | more than 0.5% slower |
-| 3.2 | Easy-run efficiency (EF) | (60000 / avg_pace) / avg_hr, using easy and long runs of 25 minutes or more with avg_hr 135 to 155 and temp under 25 C. Median of the last 4 weeks vs median of the 4 weeks before. | up 2% or more | within 2% | down 2% or more |
+| 3.2 | Easy-run efficiency (EF) | (60000 / avg_pace) / avg_hr, using easy and long runs of 25 minutes or more with avg_hr 135 to 155. Median of the last 4 weeks vs median of the 4 weeks before. | up 2% or more | within 2% | down 2% or more |
 | 3.3 | Interval quality | For the same rep distance: mean rep pace, avg_hr and fade | mean rep pace 2 s/km faster or more at the same or lower avg_hr, or the same pace with avg_hr 3 bpm lower, with fade no worse | none of the other two | pace slower by 2 s/km or more, or fade up by 3 s/km or more |
 | 3.4 | Threshold quality | Avg_hr of threshold blocks at the same pace (within 3 s/km) over 4 weeks | avg_hr down 3 bpm or more at the same pace, or pace 3 s/km faster at avg_hr within 2 bpm | none of the other two | avg_hr up 3 bpm or more at the same pace |
 | 3.5 | Long-run drift | Second-half avg_hr minus first-half avg_hr, same 4-week windows | falls 2 bpm or more | within 2 bpm | rises 2 bpm or more |

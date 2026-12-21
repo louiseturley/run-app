@@ -1,6 +1,7 @@
 // "How it went" on a completed workout: a short headline and a sentence or two, from the section 2 verdicts.
 // Only for runs from Garmin; a run typed in by hand keeps its own "Entered by you" box.
 import { driftOf, judgeEasy, judgeLong, judgeRepSession, judgeTempo, judgeTrial, type EasyReason, type RepResult, type Verdict } from "@/rules/judging";
+import { driftFromLaps } from "@/rules/improvement";
 import { JUDGING } from "@/rules/rules.config";
 import { band, clock, km, pace, word } from "./format";
 import { fitLaps, joinLaps } from "./garmin";
@@ -136,7 +137,7 @@ function judged(s: PlannedSession, a: Activity, hrTrace: number[] | null): (Omit
       if (!a.avg_pace_s_per_km || !mins) return null;
       const planned = p.minutes ?? mins;
       const long = p.type === "long";
-      const drift = long && hrTrace ? driftOf(hrTrace) : null;
+      const drift = !long ? null : hrTrace ? driftOf(hrTrace) : a.laps?.length ? driftFromLaps(a.laps) : null;
       const r = long
         ? judgeLong({ pace: a.avg_pace_s_per_km, hr: a.avg_hr, minutes: mins, plannedMinutes: planned, drift })
         : judgeEasy({ pace: a.avg_pace_s_per_km, hr: a.avg_hr, minutes: mins, plannedMinutes: planned });

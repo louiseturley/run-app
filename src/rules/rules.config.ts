@@ -61,3 +61,36 @@ export const JUDGING = {
     5: { beat: 1395, onTarget: 1410, slightlyOff: 1420 },
   } as Record<number, { beat: number; onTarget: number; slightlyOff: number }>,
 } as const;
+
+export const IMPROVEMENT = {
+  /** 3: metrics compare the last 4 weeks with the 4 weeks before. */
+  windowDays: 28,
+  /** 3: the 5K equivalent of a trial is time x (5 / km)^1.06. */
+  riegel: 1.06,
+  /** 3, benchmarks: the trial before the plan's first one (3.22km in 15:07 on 18 Nov 2026). */
+  previousTrial: { date: "2026-11-18", km: 3.22, time_s: 907 },
+  /** 3.1: 0.5% or more faster is improving, more than 0.5% slower is declining. */
+  trialPct: 0.5,
+  /** 3.2: easy and long runs of 25 minutes or more, with avg_hr 135 to 155. Up or down 2% or more. */
+  efMinMinutes: 25,
+  efHrLow: 135,
+  efHrHigh: 155,
+  efPct: 2,
+  /** 3.3: rep pace 2 s/km faster (or slower); the same pace with heart rate 3 bpm lower; fade up 3 s/km. */
+  intervalPace: 2,
+  intervalHr: 3,
+  intervalFadeWorse: 3,
+  /** 3.4: the same pace is within 3 s/km; heart rate 3 bpm lower or higher; or 3 s/km faster at heart rate within 2. */
+  thresholdSamePace: 3,
+  thresholdHr: 3,
+  thresholdFasterPace: 3,
+  thresholdHrWithin: 2,
+  /** 3.5: drift falls or rises by 2 bpm or more. */
+  driftBpm: 2,
+  /** 3.6: 85% or more is good, 70% to 84% watch, under 70% poor. */
+  adherenceGood: 0.85,
+  adherenceWatch: 0.7,
+  /** Weekly status: from week 5; 2 or more metrics improving (and none declining), or 2 or more declining. */
+  statusFromWeek: 5,
+  statusCount: 2,
+} as const;

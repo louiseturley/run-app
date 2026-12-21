@@ -1,15 +1,14 @@
 "use client";
 // Progress tab. At a glance on top: how you're going (one word and why) and km per week.
-// The details below are the improvement metrics from section 3 of docs/rules.md.
-// Until stage 4 judges them, the metric rows show a dash; sessions done is counted already.
+// The details below are the improvement metrics from section 3 of docs/rules.md (src/lib/progress.ts).
+// A row shows a dash until there's something to compare.
 import { TopBar } from "@/components/ui";
-import { addDays, formatDay, todayNZ } from "@/lib/dates";
-import { PLAN_START, TOTAL_WEEKS, WEEKS, weekEnd, weekOf, weekStart } from "@/lib/plan";
+import { formatDay, todayNZ } from "@/lib/dates";
+import { TOTAL_WEEKS, WEEKS, weekEnd, weekOf, weekStart } from "@/lib/plan";
+import { progressSummary, type DetailRow } from "@/lib/progress";
 import { DIVIDER, GREY, INK, PHASE_COLOR } from "@/lib/session";
 import { useStore } from "@/lib/store";
-
-/** The weekly status needs four weeks of runs (docs/rules.md, section 3). */
-const STATUS_FROM_WEEK = 5;
+import { IMPROVEMENT } from "@/rules/rules.config";
 
 export default function Progress() {
   const { sessions, activities } = useStore();
@@ -28,16 +27,8 @@ export default function Progress() {
   const thisWeek = kmByWeek[current - 1];
   const lastWeek = current > 1 ? kmByWeek[current - 2] : null;
 
-  // Sessions done over the last 4 weeks (rule 3.6), counting only days that have come.
-  const from = [PLAN_START, addDays(weekStart(current), -21)].sort()[1];
-  const due = sessions.filter((s) => s.date >= from && (s.date < today || s.status === "done") && s.date <= today);
-  const done = due.filter((s) => s.status === "done").length;
-
-  const early = current < STATUS_FROM_WEEK;
-  const word = "Settling in";
-  const why = early
-    ? `Week ${current} is about settling in. From week ${STATUS_FROM_WEEK} this shows whether you’re improving, once there are four weeks of runs to compare.`
-    : "Once your runs are judged against the plan, this shows whether you’re improving and why.";
+  const early = current < IMPROVEMENT.statusFromWeek;
+  const { word, why, rows } = progressSummary(sessions, activities, today, current);
 
   return (
     <main className="screen">
@@ -74,11 +65,9 @@ export default function Progress() {
       </div>
 
       <Label left="The details" right={early ? "So far" : "Last 4 weeks"} style={{ marginTop: 40 }} />
-      <Row name="Easy runs" sub="Pace at the same heart rate" value="–" />
-      <Row name="Intervals" sub="Rep pace and heart rate" value="–" />
-      <Row name="Threshold" sub="Heart rate at threshold pace" value="–" />
-      <Row name="Long runs" sub="Heart rate drift" value="–" />
-      <Row name="Sessions done" sub={early ? "Since the plan started" : "Last 4 weeks"} value={due.length ? `${done} of ${due.length}` : "–"} />
+      {rows.map((r) => (
+        <Row key={r.name} row={r} />
+      ))}
     </main>
   );
 }
@@ -94,14 +83,19 @@ function Label({ left, right, style }: { left: string; right: string; style?: Re
   );
 }
 
-function Row({ name, sub, value }: { name: string; sub: string; value: string }) {
+function Row({ row: { name, sub, value, trend } }: { row: DetailRow }) {
+  // Design 60: a small ▲ in teal when better, ▼ in grey when worse, nothing when steady.
+  const arrow = trend === "improving" ? { mark: "▲", color: "#00A896" } : trend === "declining" ? { mark: "▼", color: GREY } : null;
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 64, borderBottom: `1px solid ${DIVIDER}` }}>
       <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
         <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{name}</span>
         <span style={{ fontSize: 13, color: GREY }}>{sub}</span>
       </span>
-      <span style={{ fontSize: 16, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{value}</span>
+      <span style={{ fontSize: 16, fontWeight: 500, fontVariantNumeric: "tabular-nums", textAlign: "right" }}>
+        {arrow && <span style={{ color: arrow.color, fontSize: 12, marginRight: 5 }}>{arrow.mark}</span>}
+        {value}
+      </span>
     </div>
   );
 }
