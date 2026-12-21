@@ -1,9 +1,12 @@
 "use client";
-// Settings isn't designed yet (see CLAUDE.md). For now: the Garmin connection, and sign out.
+// Settings isn't designed yet (see CLAUDE.md). For now: the Garmin connection, Export for Claude, and sign out.
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, TopBar } from "@/components/ui";
+import { todayNZ } from "@/lib/dates";
+import { buildExport, type AdjustmentRow } from "@/lib/export";
 import { fetchStatus, GarminFetchError, type GarminError } from "@/lib/intervals";
+import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { DIVIDER, GREY, INK } from "@/lib/session";
 import { useStore } from "@/lib/store";
 
@@ -22,7 +25,7 @@ const PROBLEM: Record<GarminError, { title: string; text: string }> = {
 
 export default function Settings() {
   const router = useRouter();
-  const { auth, signOut } = useStore();
+  const { auth, signOut, sessions, gyms, activities } = useStore();
   const [status, setStatus] = useState<Status>({ state: "checking" });
 
   const check = useCallback(async () => {
@@ -98,6 +101,8 @@ export default function Settings() {
         </button>
       </section>
 
+      <ExportCard sessions={sessions} gyms={gyms} activities={activities} signedIn={auth === "signed-in"} />
+
       <div style={{ marginTop: 28, paddingTop: 20, borderTop: `1px solid ${DIVIDER}`, display: "flex", flexDirection: "column" }}>
         {auth === "local" ? (
           <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: GREY }}>Your plan is saved on this device only, until the database is connected.</p>
@@ -115,5 +120,91 @@ export default function Settings() {
         )}
       </div>
     </main>
+  );
+}
+
+type ExportProps = Pick<ReturnType<typeof useStore>, "sessions" | "gyms" | "activities"> & { signedIn: boolean };
+
+/** Export for Claude: copies the plan, results and change log as markdown (with JSON), or saves it as a file. */
+function ExportCard({ sessions, gyms, activities, signedIn }: ExportProps) {
+  const [adjustments, setAdjustments] = useState<AdjustmentRow[] | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  // The change log is read when Settings opens, so Copy can run straight from the tap (iPhone needs that).
+  useEffect(() => {
+    if (!signedIn || !supabaseConfigured) {
+      setAdjustments([]);
+      return;
+    }
+    supabase()
+      .from("adjustments")
+      .select("rule_id, summary, change, created_at")
+      .order("created_at")
+      .then(({ data, error }) => setAdjustments(error ? [] : ((data ?? []) as AdjustmentRow[])));
+  }, [signedIn]);
+
+  const build = () => buildExport({ sessions, gyms, activities, adjustments: adjustments ?? [], today: todayNZ() });
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(build().markdown);
+      setNote("Copied. Paste it into your running chat.");
+    } catch {
+      setNote("Couldn’t copy. Try Save as file instead.");
+    }
+  };
+
+  const save = async () => {
+    const { markdown, filename } = build();
+    const file = new File([markdown], filename, { type: "text/markdown" });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+      } catch {
+        // Closing the share sheet isn't a problem.
+      }
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const ready = adjustments !== null && sessions.length > 0;
+  const button = (primary: boolean): React.CSSProperties => ({
+    flex: 1,
+    height: 44,
+    padding: "0 18px",
+    border: `1.5px solid ${INK}`,
+    borderRadius: 999,
+    background: primary ? INK : "transparent",
+    color: primary ? "#FFFFFF" : INK,
+    fontSize: 14,
+    fontWeight: 600,
+    opacity: ready ? 1 : 0.5,
+  });
+
+  return (
+    <section aria-label="Export for Claude" style={{ marginTop: 12, padding: 18, borderRadius: 22, background: "#F4F5F2", display: "flex", flexDirection: "column", gap: 6 }}>
+      <span style={{ fontSize: 13, color: GREY }}>Export for Claude</span>
+      <span style={{ fontSize: 24, lineHeight: 1.15, letterSpacing: "-0.03em" }}>Your plan and results</span>
+      <span style={{ fontSize: 14, lineHeight: 1.4, color: GREY }}>The plan as it stands now, every run so far and any changes the plan has made, to paste into your running chat.</span>
+      <div style={{ marginTop: 12, display: "flex", gap: 8 }}>
+        <button type="button" className="press" disabled={!ready} onClick={copy} style={button(true)}>
+          Copy
+        </button>
+        <button type="button" className="press" disabled={!ready} onClick={save} style={button(false)}>
+          Save as file
+        </button>
+      </div>
+      {note && (
+        <span role="status" style={{ marginTop: 6, fontSize: 14, lineHeight: 1.4, color: GREY }}>
+          {note}
+        </span>
+      )}
+    </section>
   );
 }
