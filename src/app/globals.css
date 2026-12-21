@@ -220,8 +220,8 @@ button:not(:disabled):active,
    so the session colours are a touch stronger and workout names a touch heavier. */
 @media (hover: none) and (pointer: coarse) {
   :root {
-    --interval: #00c1b0;
-    --interval-tint: #91f8e9;
+    --interval: #00c5b4;
+    --interval-tint: #9cf5e8;
     --quality: #3e4bee;
     --quality-tint: #b4bbff;
     --easy: #8791ff;
