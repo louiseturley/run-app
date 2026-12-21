@@ -38,6 +38,27 @@ export async function fetchLaps(externalId: string): Promise<Lap[]> {
   return (await get<{ laps: Lap[] }>(`/api/intervals/laps?id=${encodeURIComponent(externalId)}`)).laps;
 }
 
+export interface HrTrace {
+  t: number[];
+  hr: number[];
+}
+
+/** One run's heart rate over time. Kept on the phone once fetched, since a finished run's trace never changes. */
+export async function fetchHrTrace(externalId: string): Promise<HrTrace | null> {
+  const key = `hr:${externalId}`;
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved) return JSON.parse(saved) as HrTrace;
+  } catch {}
+  const trace = (await get<{ trace: HrTrace | null }>(`/api/intervals/hr?id=${encodeURIComponent(externalId)}`)).trace;
+  if (trace) {
+    try {
+      localStorage.setItem(key, JSON.stringify(trace));
+    } catch {}
+  }
+  return trace;
+}
+
 export async function fetchStatus(): Promise<{ connected: boolean; name?: string | null; error?: GarminError }> {
   return get(`/api/intervals/status`);
 }

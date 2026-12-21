@@ -1,13 +1,15 @@
 "use client";
 // Workout details once a run is done (designs 22–25): what was run, plan against actual,
 // and the "Found on your Garmin" banner when a run typed in by hand turns up on Garmin later.
-// Verdicts and "How it went" for Garmin runs come in stage 3.
-import { useEffect, useState } from "react";
+// For Garmin runs, "How it went" and the rep pills come from the section 2 rules (src/rules/judging.ts),
+// and a small heart rate graph sits under the heart rate line.
+import { useEffect, useRef, useState } from "react";
 import { TickButton } from "./ui";
 import { addDays } from "@/lib/dates";
 import { clock, km, pace } from "@/lib/format";
-import { actualRows, laterFinds, needsSplitsTip, splitNote, type ActualRow } from "@/lib/garmin";
-import { fetchLaps } from "@/lib/intervals";
+import { actualRows, fitLaps, laterFinds, needsSplitsTip, splitNote, type ActualRow } from "@/lib/garmin";
+import { howItWent } from "@/lib/howItWent";
+import { fetchHrTrace, fetchLaps, type HrTrace } from "@/lib/intervals";
 import { DIVIDER, GREY, INK, LOOKS, headline, isQuality, lookOf, rx, shoeOf, title } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { GarminRun, Lap, PlannedSession } from "@/lib/types";
@@ -40,8 +42,26 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
   if (activity?.time_s) stats.push({ value: clock(activity.time_s), unit: "", label: "Time" });
   if (activity?.avg_hr) stats.push({ value: String(activity.avg_hr), unit: "bpm", label: "Avg HR" });
 
+  // Heart rate over time, from intervals.icu, for the graph (and long-run drift).
+  const externalId = activity?.source === "garmin" ? activity.external_id : null;
+  const [trace, setTrace] = useState<HrTrace | null | "loading">(externalId ? "loading" : null);
+  useEffect(() => {
+    if (!externalId) return setTrace(null);
+    let live = true;
+    setTrace("loading");
+    fetchHrTrace(externalId).then(
+      (t) => live && setTrace(t),
+      () => live && setTrace(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [externalId]);
+  const hrTrace = trace && trace !== "loading" ? trace : null;
+
   const rows = actualRows(s, activity);
   const what = rx(s).type === "interval" ? "rep" : "block";
+  const went = activity ? howItWent(s, activity, hrTrace?.hr ?? null) : null;
 
   return (
     <>
@@ -51,9 +71,8 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
         <span style={{ fontSize: 13, fontWeight: 600, color: look.color === LOOKS.easy.color ? "#4B57E8" : look.color, marginBottom: 10 }}>Complete</span>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 500, color: GREY }}>
           <span>
-            <span style={{ color: INK, fontWeight: 600 }}>{title(s)}</span> · ran in {shoeOf(s).short}
+            <span style={{ color: INK, fontWeight: 600 }}>{title(s)}</span> · {shoeOf(s).short}
           </span>
-          {activity?.time_s ? <span>{clock(activity.time_s)}</span> : null}
         </div>
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginTop: 8 }}>
           <h1 style={{ margin: 0, fontSize: h.big.length >= 6 ? 70 : 84, lineHeight: 0.95, fontWeight: 400, letterSpacing: "-0.065em" }}>
@@ -86,8 +105,16 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
         )}
       </section>
 
+      {went && (
+        <section aria-label="How it went" style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 6 }}>
+          <span style={{ fontSize: 13, color: GREY }}>How it went</span>
+          <span style={{ fontSize: 24, lineHeight: 1.15, letterSpacing: "-0.03em" }}>{went.headline}</span>
+          {went.detail && <span style={{ fontSize: 14, lineHeight: 1.4, color: GREY }}>{went.detail}</span>}
+        </section>
+      )}
+
       {activity?.source !== "garmin" && (
-        <section aria-label="How it went" style={{ marginTop: 24, padding: 18, borderRadius: 22, background: "#E3E5F8", display: "flex", flexDirection: "column", gap: 6 }}>
+        <section aria-label="How it went" style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 6 }}>
           <span style={{ fontSize: 13, color: GREY }}>How it went</span>
           <span style={{ fontSize: 24, lineHeight: 1.15, letterSpacing: "-0.03em" }}>{activity ? "Entered by you." : "Ticked off."}</span>
           <span style={{ fontSize: 14, lineHeight: 1.4, color: GREY }}>
@@ -139,7 +166,7 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
       <section aria-label="Planned and actual" style={{ marginTop: 32 }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
           <span>Step by step</span>
-          <span style={{ color: GREY, fontWeight: 500 }}>Plan · Actual</span>
+          <span style={{ color: GREY, fontWeight: 500 }}>You ran</span>
         </div>
         <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
           {rows.map((r, i) => (
@@ -169,6 +196,8 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
               </span>
             </>
           )}
+          {trace === "loading" && <span className="skeleton" style={{ display: "block", height: GRAPH_H + 24, borderRadius: 8, marginTop: 8 }} />}
+          {hrTrace && <HrGraph trace={hrTrace} work={workSpans(activity.laps, fitLaps(rx(s), activity.laps).work)} tint={look.tint} />}
           <span style={{ fontSize: 13, color: GREY }}>From your Garmin</span>
         </section>
       )}
@@ -177,18 +206,98 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
 }
 
 function ActualStep({ row }: { row: ActualRow }) {
+  // Jogs between reps are smaller and greyer, so the reps stand out.
+  const minor = row.minor;
   return (
-    <li style={{ display: "flex", gap: 14, padding: "13px 0", borderTop: `1px solid ${DIVIDER}` }}>
-      <span aria-hidden="true" style={{ width: 3, borderRadius: 2, background: row.color, flexShrink: 0 }} />
-      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-        <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{row.label}</span>
-        <span style={{ fontSize: 14, color: GREY }}>{row.plan}</span>
+    <li style={{ display: "flex", gap: 14, padding: minor ? "8px 0 8px 14px" : "13px 0", borderTop: `1px solid ${DIVIDER}` }}>
+      <span aria-hidden="true" style={{ width: minor ? 2 : 3, borderRadius: 2, background: row.color, flexShrink: 0, opacity: minor ? 0.7 : 1 }} />
+      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: minor ? 2 : 4 }}>
+        <span style={minor ? { fontSize: 14, fontWeight: 500, color: GREY } : { fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{row.label}</span>
+        <span style={{ fontSize: minor ? 12 : 14, color: GREY }}>{row.plan}</span>
       </span>
-      <span style={{ flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 5 }}>
-        <span style={{ fontSize: 16, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{row.actual ? row.actual.main : <span style={{ color: "rgba(14, 42, 44, 0.35)" }}>—</span>}</span>
-        {row.actual?.sub && <span style={{ fontSize: 14, color: GREY }}>{row.actual.sub}</span>}
+      <span style={{ flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: minor ? 2 : 5 }}>
+        <span style={{ fontSize: minor ? 14 : 16, fontWeight: 500, color: minor ? GREY : INK, fontVariantNumeric: "tabular-nums" }}>
+          {row.actual ? row.actual.main : <span style={{ color: "rgba(14, 42, 44, 0.35)" }}>—</span>}
+        </span>
+        {row.actual?.sub && <span style={{ fontSize: minor ? 12 : 14, color: GREY, fontVariantNumeric: "tabular-nums" }}>{row.actual.sub}</span>}
       </span>
     </li>
+  );
+}
+
+/** When each rep started and ended (seconds from the start), from the laps, to shade them on the graph. */
+function workSpans(laps: Lap[] | null, work: Lap[]): [number, number][] {
+  if (!laps) return [];
+  const spans: [number, number][] = [];
+  let t = 0;
+  for (const l of laps) {
+    if (work.includes(l)) spans.push([t, t + l.time_s]);
+    t += l.time_s;
+  }
+  return spans;
+}
+
+const GRAPH_H = 112;
+
+/** Heart rate over the whole run, with the reps shaded in the session tint. */
+function HrGraph({ trace, work, tint }: { trace: HrTrace; work: [number, number][]; tint: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setW(el.clientWidth));
+    ro.observe(el);
+    setW(el.clientWidth);
+    return () => ro.disconnect();
+  }, []);
+
+  const end = trace.t[trace.t.length - 1] || 1;
+  // A light 3-point average, so the line reads smoothly.
+  const hr = trace.hr.map((h, i, a) => (a[i - 1] ?? h) / 4 + h / 2 + (a[i + 1] ?? h) / 4);
+  const lo = Math.floor((Math.min(...trace.hr) - 5) / 10) * 10;
+  const hi = Math.ceil((Math.max(...trace.hr) + 5) / 10) * 10;
+  const pad = 4;
+  const x = (t: number) => (t / end) * w;
+  const yHr = (h: number) => pad + (1 - (h - lo) / (hi - lo)) * (GRAPH_H - pad * 2);
+
+  const path = (ys: (number | null)[]) => {
+    let d = "";
+    let pen = false;
+    ys.forEach((y, i) => {
+      if (y === null) return void (pen = false);
+      d += `${pen ? "L" : "M"}${x(trace.t[i]).toFixed(1)},${y.toFixed(1)} `;
+      pen = true;
+    });
+    return d;
+  };
+  const hrLine = path(hr.map(yHr));
+  const axis = { fontSize: 12, color: GREY, fontVariantNumeric: "tabular-nums" } as const;
+  return (
+    <div style={{ marginTop: 8 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "26px 1fr", columnGap: 8 }}>
+        <div style={{ ...axis, display: "flex", flexDirection: "column", justifyContent: "space-between", height: GRAPH_H }}>
+          <span style={{ lineHeight: 1 }}>{hi}</span>
+          <span style={{ lineHeight: 1 }}>{lo}</span>
+        </div>
+        <div ref={box} style={{ height: GRAPH_H, minWidth: 0 }}>
+          {w > 0 && (
+            <svg width={w} height={GRAPH_H} role="img" aria-label={`Heart rate over the run, from ${Math.min(...trace.hr)} to ${Math.max(...trace.hr)}bpm`} style={{ display: "block", overflow: "visible" }}>
+              {work.map(([a, b], i) => (
+                <rect key={i} x={x(a)} y={0} width={Math.max(x(b) - x(a), 2)} height={GRAPH_H} rx={5} fill={tint} opacity={0.45} />
+              ))}
+              <line x1={0} x2={w} y1={GRAPH_H - 0.5} y2={GRAPH_H - 0.5} stroke={DIVIDER} />
+              <path d={hrLine} fill="none" stroke={INK} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+            </svg>
+          )}
+        </div>
+        <div style={{ ...axis, gridColumn: 2, display: "flex", justifyContent: "space-between", marginTop: 6 }}>
+          <span>0min</span>
+          <span>{Math.round(end / 120)}min</span>
+          <span>{Math.round(end / 60)}min</span>
+        </div>
+      </div>
+    </div>
   );
 }
 

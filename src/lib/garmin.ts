@@ -1,7 +1,7 @@
 // Matching Garmin runs to planned sessions, and lining laps up with the planned steps.
 // Plain functions with no screens, so they can be tested (garmin.test.ts).
 import { COOLDOWN_MIN, EASY_BAND, RACE_GOAL_S, WARMUP_MIN } from "./plan";
-import { band, clock, km, pace, round5 } from "./format";
+import { band, clock, km, pace } from "./format";
 import { estimateKm, isQuality, lookOf, recoveryMinutes, repCount, rx } from "./session";
 import type { Activity, GarminRun, Lap, PlannedSession, Prescription } from "./types";
 
@@ -215,12 +215,25 @@ export interface ActualRow {
   plan: string;
   color: string;
   work?: boolean;
-  /** Null shows a dash. */
+  /** A jog between reps: shown smaller and quieter than the reps. */
+  minor?: boolean;
+  /** Null shows a dash. main is the pace (the target), sub the time taken; time trials and the race lead with the time. */
   actual: { main: string; sub: string } | null;
 }
 
-const lapActual = (l: Lap | undefined): ActualRow["actual"] =>
-  l ? { main: clock(l.time_s), sub: l.avg_pace_s_per_km ? `${pace(l.avg_pace_s_per_km)}/km` : "" } : null;
+/** Pace big, time small. Falls back to the time alone when a lap has no pace. */
+const paceFirst = (time_s: number, paceS: number | null | undefined): ActualRow["actual"] =>
+  paceS ? { main: `${pace(paceS)}/km`, sub: clock(time_s) } : { main: clock(time_s), sub: "" };
+const timeFirst = (time_s: number, paceS: number | null | undefined): ActualRow["actual"] => ({ main: clock(time_s), sub: paceS ? `${pace(paceS)}/km` : "" });
+
+const lapActual = (l: Lap | undefined, byTime = false): ActualRow["actual"] =>
+  l ? (byTime ? timeFirst : paceFirst)(l.time_s, l.avg_pace_s_per_km) : null;
+
+/** The planned jog between reps, from the plan's "400 m easy jog". No "Plan": the watch sets it, so it's always what was run. */
+function jogDistance(p: Prescription): string {
+  const m = p.recovery?.match(/(\d+)\s*m\b/);
+  return m ? `${m[1]}m` : "easy jog";
+}
 
 /** Step by step, plan against actual, for a completed session. */
 export function actualRows(session: PlannedSession, activity: Activity | null): ActualRow[] {
@@ -228,8 +241,9 @@ export function actualRows(session: PlannedSession, activity: Activity | null): 
   const color = lookOf(session).color;
   const laps = activity?.source === "garmin" ? activity.laps : null;
   const fit = fitLaps(p, laps);
-  const wholeRun: ActualRow["actual"] =
-    activity?.time_s && activity.avg_pace_s_per_km ? { main: clock(activity.time_s), sub: `${pace(activity.avg_pace_s_per_km)}/km` } : null;
+  const whole = (byTime: boolean): ActualRow["actual"] =>
+    activity?.time_s && activity.avg_pace_s_per_km ? (byTime ? timeFirst : paceFirst)(activity.time_s, activity.avg_pace_s_per_km) : null;
+  const wholeRun = whole(false);
 
   const easyPlan = (min: number) => `Plan ${clock(min * 60)} · ${band(EASY_BAND)} easy`;
   const wu: ActualRow = { label: "Warm up", plan: easyPlan(WARMUP_MIN), color: LAVENDER, actual: lapActual(fit.wu ?? undefined) };
@@ -244,24 +258,13 @@ export function actualRows(session: PlannedSession, activity: Activity | null): 
     case "interval": {
       const n = p.reps!;
       const [lo, hi] = p.band_s_per_km!;
-      const t = (sp: number) => clock(round5((p.rep_m! / 1000) * sp));
-      const reps: ActualRow[] = Array.from({ length: n }, (_, i) => ({
-        label: `Rep ${i + 1}`,
-        plan: `Plan ${t(lo)}–${t(hi)}`,
-        color,
-        work: true,
-        actual: lapActual(fit.work[i]),
-      }));
-      const jogs = rec.slice(0, n - 1);
-      const jogTime = jogs.reduce((s, l) => s + l.time_s, 0);
-      const jogDist = jogs.reduce((s, l) => s + l.distance_m, 0);
-      const jogRow: ActualRow = {
-        label: "Jogs",
-        plan: `Plan ${n - 1} × 400m`,
-        color: LAVENDER,
-        actual: jogs.length ? { main: `${clock(jogTime / jogs.length)} avg`, sub: jogDist ? `${pace(jogTime / (jogDist / 1000))}/km` : "" } : null,
-      };
-      return [wu, ...reps, ...(n > 1 ? [jogRow] : []), cd];
+      // Each rep, with the jog after it (none after the last), so the jogs sit where they happened.
+      const rows: ActualRow[] = [wu];
+      for (let i = 0; i < n; i++) {
+        rows.push({ label: `Rep ${i + 1}`, plan: `Plan ${band([lo, hi])}/km`, color, work: true, actual: lapActual(fit.work[i]) });
+        if (i < n - 1) rows.push({ label: "Jog", plan: jogDistance(p), color: LAVENDER, minor: true, actual: lapActual(rec[i]) });
+      }
+      return [...rows, cd];
     }
     case "threshold":
     case "goal_pace": {
@@ -271,17 +274,17 @@ export function actualRows(session: PlannedSession, activity: Activity | null): 
       const rows: ActualRow[] = [wu];
       for (let i = 0; i < n; i++) {
         rows.push({ label: `Block ${i + 1}`, plan, color, work: true, actual: lapActual(fit.work[i]) });
-        if (i < n - 1) rows.push({ label: "Easy jog", plan: `Plan ${clock(recoveryMinutes(p) * 60)}`, color: LAVENDER, actual: lapActual(rec[i]) });
+        if (i < n - 1) rows.push({ label: "Jog", plan: `${recoveryMinutes(p)}min`, color: LAVENDER, minor: true, actual: lapActual(rec[i]) });
       }
       return [...rows, cd];
     }
     case "tempo":
       return [wu, { label: "Tempo", plan: `Plan ${clock(p.block_min! * 60)} · ${band(p.band_s_per_km!)}`, color, work: true, actual: lapActual(fit.work[0]) }, cd];
     case "time_trial":
-      return [wu, { label: "Time trial", plan: `Plan ${p.distance_km}km · hard and even`, color, work: true, actual: lapActual(fit.work[0]) }, cd];
+      return [wu, { label: "Time trial", plan: `Plan ${p.distance_km}km · hard and even`, color, work: true, actual: lapActual(fit.work[0], true) }, cd];
     case "race": {
       const g = p.goal_s ?? RACE_GOAL_S;
-      return [{ label: "Race", plan: `Plan ${clock(g)} · ${pace(g / 5)}/km`, color, work: true, actual: wholeRun }];
+      return [{ label: "Race", plan: `Plan ${clock(g)} · ${pace(g / 5)}/km`, color, work: true, actual: whole(true) }];
     }
     case "long":
       return [{ label: "Long run", plan: `Plan ${clock(p.minutes! * 60)} · ${band(p.band_s_per_km!)}`, color: LAVENDER, actual: wholeRun }];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { actualRows, candidates, fitLaps, laterFinds, needsSplitsTip, parseKm, parsePace, repCheck, splitNote } from "./garmin";
-import { toLap, toRun } from "./server/intervals";
+import { toHrTrace, toLap, toRun } from "./server/intervals";
 import type { Activity, GarminRun, Lap, PlannedSession } from "./types";
 
 const threshold: PlannedSession = {
@@ -131,10 +131,10 @@ describe("fitLaps", () => {
 
   it("shows the real run's warm up, jogs and cool down", () => {
     const rows = actualRows(intervals, activity({ source: "garmin", laps: realLaps, planned_session_id: intervals.id }));
-    expect(rows[0]).toMatchObject({ label: "Warm up", actual: { main: "12:02", sub: "6:31/km" } });
-    expect(rows[1]).toMatchObject({ label: "Rep 1", actual: { main: "2:40", sub: "4:27/km" } });
-    expect(rows[6]).toMatchObject({ label: "Jogs", actual: { main: "3:06 avg" } });
-    expect(rows[7]).toMatchObject({ label: "Cool down", actual: { main: "10:03", sub: "6:50/km" } });
+    expect(rows[0]).toMatchObject({ label: "Warm up", actual: { main: "6:31/km", sub: "12:02" } });
+    expect(rows[1]).toMatchObject({ label: "Rep 1", actual: { main: "4:27/km", sub: "2:40" } });
+    expect(rows[2]).toMatchObject({ label: "Jog", actual: { main: "7:48/km", sub: "3:06" } });
+    expect(rows[10]).toMatchObject({ label: "Cool down", actual: { main: "6:50/km", sub: "10:03" } });
   });
 
   it("finds nothing in a run with no laps", () => {
@@ -156,9 +156,9 @@ describe("what the screens show", () => {
 
   it("plan against actual, with laps", () => {
     const rows = actualRows(threshold, activity({ source: "garmin", laps: thresholdLaps }));
-    expect(rows.map((r) => r.label)).toEqual(["Warm up", "Block 1", "Easy jog", "Block 2", "Cool down"]);
+    expect(rows.map((r) => r.label)).toEqual(["Warm up", "Block 1", "Jog", "Block 2", "Cool down"]);
     expect(rows[0].plan).toBe("Plan 12:00 · 6:00–6:30 easy");
-    expect(rows[1]).toMatchObject({ plan: "Plan 8:00 · 4:58–5:05", actual: { main: "8:00", sub: "5:02/km" } });
+    expect(rows[1]).toMatchObject({ plan: "Plan 8:00 · 4:58–5:05", actual: { main: "5:02/km", sub: "8:00" } });
   });
 
   it("plan with dashes when entered by hand, and the splits tip", () => {
@@ -168,16 +168,16 @@ describe("what the screens show", () => {
     expect(needsSplitsTip(threshold, activity({ source: "garmin", laps: thresholdLaps }))).toBe(false);
   });
 
-  it("intervals: one row per rep, then the jogs together", () => {
+  it("intervals: one row per rep, with each jog between them", () => {
     const rows = actualRows(intervals, null);
-    expect(rows.map((r) => r.label)).toEqual(["Warm up", "Rep 1", "Rep 2", "Rep 3", "Rep 4", "Rep 5", "Jogs", "Cool down"]);
-    expect(rows[1].plan).toBe("Plan 2:40–2:45");
-    expect(rows[6].plan).toBe("Plan 4 × 400m");
+    expect(rows.map((r) => r.label)).toEqual(["Warm up", "Rep 1", "Jog", "Rep 2", "Jog", "Rep 3", "Jog", "Rep 4", "Jog", "Rep 5", "Cool down"]);
+    expect(rows[1].plan).toBe("Plan 4:25–4:35/km");
+    expect(rows[2]).toMatchObject({ plan: "400m", minor: true });
   });
 
   it("easy runs use the whole run", () => {
     const rows = actualRows(easy, activity({ planned_session_id: easy.id, time_s: 1900, avg_pace_s_per_km: 372 }));
-    expect(rows[0].actual).toEqual({ main: "31:40", sub: "6:12/km" });
+    expect(rows[0].actual).toEqual({ main: "6:12/km", sub: "31:40" });
   });
 });
 
@@ -202,6 +202,20 @@ describe("typing a run in", () => {
 });
 
 describe("reading intervals.icu", () => {
+  it("turns heart rate streams into a short trace", () => {
+    const hr = Array.from({ length: 600 }, (_, i) => 140 + (i % 10));
+    const trace = toHrTrace([
+      { type: "time", data: hr.map((_, i) => i) },
+      { type: "heartrate", data: hr },
+    ])!;
+    expect(trace.hr.length).toBeLessThanOrEqual(240);
+    expect(trace.t[0]).toBe(0);
+    expect(Math.min(...trace.hr)).toBeGreaterThanOrEqual(140);
+    expect(toHrTrace([{ type: "fixed_heartrate", data: hr }])?.hr.length).toBeGreaterThan(0);
+    expect(toHrTrace([{ type: "watts", data: hr }])).toBeNull();
+    expect(toHrTrace({ error: "nope" })).toBeNull();
+  });
+
   it("turns an activity into a run", () => {
     expect(
       toRun({ id: "i123", type: "Run", start_date_local: "2026-12-23T18:42:11", distance: 7100, moving_time: 2300, average_heartrate: 151.4, max_heartrate: 172 }),

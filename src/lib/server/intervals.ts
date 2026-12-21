@@ -113,6 +113,45 @@ export async function runsBetween(oldest: string, newest: string): Promise<Garmi
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
+export interface HrTrace {
+  /** Seconds from the start, one per point. */
+  t: number[];
+  /** Heart rate (bpm) at each point. */
+  hr: number[];
+}
+
+/** At most this many points come back, so the trace stays small; each is the average of its stretch. */
+const TRACE_POINTS = 240;
+
+/** Reads intervals.icu's streams reply: a list of { type, data }. Copes with "heartrate" or "fixed_heartrate". */
+export function toHrTrace(raw: unknown): HrTrace | null {
+  if (!Array.isArray(raw)) return null;
+  const pick = (want: (type: string) => boolean): number[] | null => {
+    const st = raw.find((x) => x && typeof x === "object" && typeof (x as { type?: unknown }).type === "string" && want((x as { type: string }).type));
+    const data = st ? (st as { data?: unknown }).data : null;
+    return Array.isArray(data) ? data.map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0)) : null;
+  };
+  const hr = pick((t) => t === "heartrate") ?? pick((t) => t.includes("heartrate"));
+  if (!hr || hr.filter((v) => v > 0).length < 10) return null;
+  const time = pick((t) => t === "time");
+  const t = time && time.length === hr.length ? time : hr.map((_, i) => i);
+  const step = Math.max(1, Math.ceil(hr.length / TRACE_POINTS));
+  const out: HrTrace = { t: [], hr: [] };
+  for (let i = 0; i < hr.length; i += step) {
+    const bit = hr.slice(i, i + step).filter((v) => v > 0);
+    if (!bit.length) continue;
+    out.t.push(Math.round(t[i]));
+    out.hr.push(Math.round(bit.reduce((s, v) => s + v, 0) / bit.length));
+  }
+  return out;
+}
+
+/** One run's heart rate over time, or null when it has none. */
+export async function hrTraceOf(activityId: string): Promise<HrTrace | null> {
+  const raw = await call<unknown>(`/activity/${encodeURIComponent(activityId)}/streams.json?types=heartrate,time`);
+  return toHrTrace(raw);
+}
+
 /** The laps of one activity, in order. Empty when the run wasn't split. */
 export async function lapsOf(activityId: string): Promise<Lap[]> {
   const raw = await call<{ icu_intervals?: RawInterval[] | null }>(`/activity/${encodeURIComponent(activityId)}/intervals`);
