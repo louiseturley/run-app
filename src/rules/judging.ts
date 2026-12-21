@@ -7,19 +7,16 @@ export type Verdict = "on_target" | "slightly_off" | "miss";
 export interface RepResult {
   pace: number;
   verdict: Verdict;
-  /** Faster than the window: slightly_off, not a miss. */
+  /** Faster than lo - 3. Still on target: beating the band is never marked down. */
   tooFast: boolean;
-  /** Faster than lo - 5 (rule 1.14). */
-  overcooked: boolean;
 }
 
 /** One work rep against its band (lo is the fast end, hi the slow end). Goal pace widens the slow side to 3. */
 export function judgeRep(pace: number, lo: number, hi: number, slowSlack: number = J.repSlowSlack): RepResult {
   const fastest = lo - J.repFastSlack;
   const slowest = hi + slowSlack;
-  if (pace < fastest) return { pace, verdict: "slightly_off", tooFast: true, overcooked: pace < lo - J.overcookedBelow };
-  if (pace <= slowest) return { pace, verdict: "on_target", tooFast: false, overcooked: false };
-  return { pace, verdict: pace - slowest <= J.repSlightlyOffBeyond ? "slightly_off" : "miss", tooFast: false, overcooked: false };
+  if (pace <= slowest) return { pace, verdict: "on_target", tooFast: pace < fastest };
+  return { pace, verdict: pace - slowest <= J.repSlightlyOffBeyond ? "slightly_off" : "miss", tooFast: false };
 }
 
 /** Last rep pace minus the average of the first two (positive means slowing). Null with fewer than 2 reps. */

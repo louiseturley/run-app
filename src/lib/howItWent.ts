@@ -94,8 +94,7 @@ function judged(s: PlannedSession, a: Activity, hrTrace: number[] | null): (Omit
       if (!off.length) notes.push(`${paceSpread(paces)}, against ${target}.`);
       for (const { rep, i } of off.slice(0, 2)) {
         const name = `${what[0].toUpperCase()}${what.slice(1)} ${i + 1}`;
-        if (rep.tooFast) notes.push(`${name} was ${pace(rep.pace)}/km, quicker than ${target}${rep.overcooked ? ". Ease off a touch: going too fast costs you later" : ""}.`);
-        else notes.push(`${name} slipped to ${pace(rep.pace)}/km, ${rep.verdict === "miss" ? "well" : "just"} outside ${target}.`);
+        notes.push(`${name} slipped to ${pace(rep.pace)}/km, ${rep.verdict === "miss" ? "well" : "just"} outside ${target}.`);
       }
       if (r.hrCapped && work?.avg_hr) notes.push(`Heart rate averaged ${work.avg_hr}, above ${JUDGING.thresholdHrCap}, so it counts as slightly off.`);
       const fade = fadeNote(r.fade, what, r.completed);

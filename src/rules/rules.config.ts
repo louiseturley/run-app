@@ -2,13 +2,11 @@
 // If a number here and the doc disagree, the doc wins: change both together.
 
 export const JUDGING = {
-  /** 2: the on_target window is lo minus 3 to hi plus 2 (s/km). */
+  /** 2: anything up to hi plus 2 is on_target; faster than lo minus 3 is only noted as tooFast (s/km). */
   repFastSlack: 3,
   repSlowSlack: 2,
   /** 2: up to 4 s/km slower than the window is slightly_off; more is a miss. */
   repSlightlyOffBeyond: 4,
-  /** 2: faster than lo minus 5 sets the overcooked flag (rule 1.14). */
-  overcookedBelow: 5,
   /** 2: goal-pace blocks use lo = hi = g, with a window of g - 3 to g + 3. */
   goalPaceSlack: 3,
 

@@ -8,6 +8,8 @@ Exact rules for running the 16-week 5K plan (23:48 to 23:00) in code. All paces 
 
 **Removed 21 Dec 2026 (no daily check-in):** the app doesn't ask for fatigue, sleep, niggles, illness or football, so every rule that needed them is gone: the illness rules (1.15 to 1.17), fatigue triggers T1 (fatigue scores) and T2 (sleep), the niggle rules (1.21, 1.22), football points and matches (1.27 to 1.30), and limits 4.15 and 4.16. Illness, sleep and football are also out of the cause check, the hard-session list and limits 4.4, 4.17, 4.18 and 4.19. IDs are kept, so the removed ones are simply absent.
 
+**Rewritten 21 Dec 2026 (weekly, faster only):** the plan adapts once a week, on Sunday night, and only ever gets faster. Rule 1.8 is now that weekly speed-up: a quality run type gets 3 s/km faster when Louise has beaten its target by a lot twice in a row, from the week after next. Reps, minutes, km, easy and long runs never change, and the app doesn't show the change. The week 13 trial no longer changes the training, only the race goal (1.24); the week 6 trial (1.23) still eases the plan if it's slow. Reps faster than their band count as on target (section 2). Removed: the per-session rules (1.7, 1.9 to 1.14, including the “overcooked” rule), the fatigue rules (1.18 to 1.20) and RPE. The missed-session rules (1.1 to 1.6), time-trial rules (1.23 to 1.26) and gym rules (1.31 to 1.33) stay.
+
 ## Inputs and definitions
 
 Every rule below reads these fields. Paces are seconds per km (s/km): 4:36 = 276, 4:46 = 286, 5:00 = 300, 6:00 = 360.
@@ -20,7 +22,6 @@ Per session (logged after each run)
 | planned / actual reps, minutes, km | numbers | actual from laps |
 | rep_paces[] | s/km list | one per work rep or block |
 | avg_pace, avg_hr, max_hr | numbers | whole run, warm-up and cool-down excluded for quality sessions |
-| rpe | 1 to 10 | my own rating of the work portion |
 | temp_c | number | for the heat filter |
 | notes | text | wind, hills |
 
@@ -44,7 +45,7 @@ Dates are a calendar week, Monday to Sunday. Week 1 starts Mon 21 Dec 2026. The 
 
 ## 1. Adaptation rules
 
-Rules run in the order listed after each logged session and at the Sunday-night weekly review. Where two rules conflict, the one that cuts load more wins. “Round down” means to a whole rep or whole minute. Verdicts (on_target, slightly_off, miss) come from section 2.
+The missed-session, time-trial and gym rules run after each logged session and at the Sunday-night weekly review. The speed-up (1.8) runs only at the weekly review. Where two rules conflict, the one that cuts load more wins. “Round down” means to a whole rep or whole minute. Verdicts (on_target, slightly_off, miss) come from section 2.
 
 Missed sessions
 
@@ -61,30 +62,13 @@ Missed sessions
 | 1.6 | 15 to 28 days | Go back 2 plan weeks. Week one back: 70% volume, no quality. Week two back: 85% volume, Quality A only with reps minus 2. |
 | 1.6 | More than 28 days | Restart at week 1. Run a 3.22 km time trial in week 3 to re-baseline (it replaces the week 6 trial). |
 
-Sessions that went well or badly
+Weekly speed-up
 
-A session is good if it is on_target and rpe is 7 or lower (quality) or 4 or lower (easy, long). It is bad if it is a miss, or quality with rpe 9 or higher, or quality with avg_hr above 188.
-
-| ID | Trigger | Action |
-|---|---|---|
-| 1.7 | One on_target or slightly_off session | No change. Log it. |
-| 1.8 | Two same-type sessions in a row are good, every rep in the faster half of the band, and last-rep fade is 3 s/km or less | Next session of that type: pace band minus 2 s/km (interval) or minus 3 s/km (threshold), both ends. Cumulative limit: minus 6 s/km (interval) and minus 9 s/km (threshold) from the plan’s original band. Never past the caps in section 4. |
-| 1.9 | Two same-type sessions in a row are slightly_off or miss | Hold: next of that type repeats the same reps, minutes and band, no progression. |
-| 1.10 | Three same-type sessions in a row slightly_off or miss, or two misses in a row | Reduce: next of that type has reps or minutes x0.8 (round down, minimum 3 reps or 8 minutes), and band plus 3 s/km (interval) or plus 5 s/km (threshold, goal pace). Resume the plan after one on_target. |
-| 1.11 | Any bad quality session | Next quality session volume x0.75 (round down). |
-| 1.12 | Last-rep fade 6 to 10 s/km (fade defined in section 2) | Next occurrence of that session holds (1.9). |
-| 1.13 | Last-rep fade more than 10 s/km | Next occurrence: reps minus 1, band plus 3 s/km. |
-| 1.14 | 50% or more of reps more than 5 s/km faster than the fast end of the band | Verdict capped at slightly_off (overcooked). No progression credit. Show a “hold back” note. |
-
-Fatigue
-
-Fatigue triggers, counted over the last 7 days (T1 and T2 removed with the check-in): T3 easy run with avg_hr 161 or more at pace 6:00 to 6:40 and temp under 25 C; T4 a bad quality session (1.11); T5 last-rep fade over 10 s/km; T6 two skipped sessions for tiredness.
+Runs every Sunday night. It only ever makes target paces faster: it never slows a target, and never changes reps, minutes, km, easy runs or long runs. Heart rate isn't used. The change isn't shown in the app; it is written to `adjustments` so the export (stage 6) includes it.
 
 | ID | Trigger | Action |
 |---|---|---|
-| 1.18 | 1 trigger | Next quality session: reps or minutes x0.75 (round down). Bands unchanged. |
-| 1.19 | 2 or more triggers | Fatigue hold: next quality session becomes an easy run of 30 to 40 minutes plus 4 strides. The day after is a rest day. |
-| 1.20 | Two fatigue holds in 14 days, or triggers present 2 weeks in a row | Insert an unplanned down week: km x0.7 of the last week, one quality session only (Quality A at x0.7), long run x0.8. Later weeks move back 7 days (1.5). |
+| 1.8 | For intervals, or for threshold and tempo together: the last two completed sessions of that type each have a mean work-rep pace 8 s/km or more faster than the fast end of their band, and a last-rep fade of 5 s/km or less (section 2). Goal-pace blocks are left to 1.24. | That type’s band moves 3 s/km faster, both ends, for every session of that type from the week after next on (the coming week is left as it is). At most once every 14 days per type, and only with two new sessions since the last change. Never past limits 4.11 and 4.12. Example: band 4:25 to 4:35 (265 to 275); two interval sessions averaging 4:15 and 4:16 (255, 256) are 10 and 9 s/km faster, so from the week after next the band is 4:22 to 4:32. |
 
 Time trial results
 
@@ -92,14 +76,15 @@ Bands are defined in section 2. Cause check = any of: temp 25 C or more, strong 
 
 | ID | Trigger | Action |
 |---|---|---|
-| 1.23 | Week 6 time trial 14:45 or faster | Interval and threshold bands minus 3 s/km from week 7 (on top of 1.8, capped by limit 4.12). |
+| 1.23 | Week 6 time trial 14:45 or faster | Interval and threshold bands minus 3 s/km from week 7 (on top of any 1.8 speed-ups, capped by limit 4.12). |
 | 1.23 | 14:46 to 15:00 | No change. |
 | 1.23 | 15:01 to 15:12 | Hold progression one week: week 7 uses 5 x 1000 m (not 6) and a 20-minute tempo (not 25). |
 | 1.23 | Slower than 15:12, with a cause | No change. Log the cause. |
 | 1.23 | Slower than 15:12, no cause | Weeks 7 and 8 become repeats of weeks 5 and 6. Interval and threshold bands plus 3 s/km for 2 weeks. Later weeks move back 14 days (1.5). |
-| 1.24 | Week 13 5K time trial 23:15 or faster | Race goal stays 23:00. Weeks 14 and 15 goal-pace blocks at 276 s/km (4:36). |
-| 1.24 | 23:16 to 23:40 | Race goal 23:00 as a stretch, plan A 23:10. Goal-pace blocks at 278 s/km (4:38). |
-| 1.24 | Slower than 23:40 | Race goal 23:15. Goal-pace blocks at 279 s/km (4:39). If slower than 23:55 with no cause: goal 23:30, blocks at 282 s/km (4:42). |
+| 1.24 | Week 13 5K time trial 23:15 or faster | Race goal stays 23:00. |
+| 1.24 | 23:16 to 23:40 | Race goal 23:00 as a stretch, plan A 23:10. |
+| 1.24 | Slower than 23:40 | Race goal 23:15. If slower than 23:55 with no cause: goal 23:30. |
+| 1.24 | Any result | Weeks 14 and 15 goal-pace blocks stay at 276 s/km (4:36), as planned. The trial only changes the race goal, never the training. |
 | 1.25 | A time trial can’t be done in its week | Do it any day in the next 7 days, preferably with no hard session the day before or after (a suggestion, never enforced). If not done by then, drop it. If the week 13 trial is dropped, set the race goal from the week 6 trial using 1.26. |
 | 1.26 | Any time trial or race of 3 km or more | Predicted 5K seconds = time x (5 / km)^1.06. Show it. It changes the race goal only through 1.24 and 1.5. Example: 14:45 over 3.22 km predicts 23:31. |
 
@@ -117,16 +102,15 @@ Work reps are read from the lap data. Warm-up (12 min) and cool-down (10 min) ar
 
 Rep verdict (intervals, threshold blocks, goal-pace blocks)
 
-Each work rep has a band with fast end lo and slow end hi. The on_target window is lo minus 3 to hi plus 2.
+Each work rep has a band with fast end lo and slow end hi. Anything up to hi plus 2 is on_target: running faster than the band is never marked down (changed 21 Dec 2026; it used to be slightly_off, and “overcooked” below lo minus 5).
 
 | Rep pace p | Rep verdict |
 |---|---|
-| lo - 3 or slower, up to hi + 2 | on_target |
+| hi + 2 or faster (any pace faster than the band counts too) | on_target |
 | 1 to 4 s/km slower than hi + 2 | slightly_off |
 | more than 4 s/km slower than hi + 2 (so above hi + 6) | miss |
-| faster than lo - 3 | slightly_off (too fast). If p is below lo - 5, also set the overcooked flag (rule 1.14). |
 
-Goal-pace blocks use lo = hi = g, where g is that week’s goal-pace target, so the on_target window is g - 3 to g + 3.
+Goal-pace blocks use lo = hi = g, where g is that week’s goal-pace target, so anything up to g + 3 is on_target.
 
 Session verdict (rep-based sessions)
 
@@ -138,7 +122,7 @@ Let c = reps completed divided by reps planned, and fade = last rep pace minus t
 | miss | c is under 0.6, OR fewer than 50% of completed reps are on_target, OR 2 or more reps are a miss, OR fade is over 10 |
 | slightly_off | anything else |
 
-Fade classes: 5 or less = fine, 6 to 10 = caution (rule 1.12), over 10 = bad (rule 1.13). Expected effort (rpe): intervals 7 to 8, threshold 7, goal pace 7 to 8, time trial 9.
+Fade classes: 5 or less = fine, 6 to 10 = caution, over 10 = bad. Only “fine” allows a speed-up (1.8).
 
 Bands by session type
 
@@ -152,7 +136,7 @@ Bands by session type
 | Goal-pace blocks | g = 280 (week 9), 278 (weeks 10 and 11), 276 (weeks 14 and 15), or the value set by rule 1.24 | Window g - 3 to g + 3. Recovery 3 min easy jog (2 min in week 15). |
 | Easy run | no lower pace limit | on_target: avg_pace 345 or slower (5:45) AND avg_hr 155 or lower AND minutes 90% or more of planned. slightly_off: avg_hr 156 to 160, or avg_pace 335 to 344 (5:35 to 5:44), or minutes 75% to 89%. miss: avg_hr 161 or more, or avg_pace faster than 335 (5:35), or minutes under 75%. If temp_c is 25 or more, add 5 bpm to every HR limit. |
 | Long run | 365 to 395 (6:05 to 6:35) | on_target: minutes 90% or more of planned, avg_pace 360 or slower, avg_hr 155 or lower, and HR drift (second-half avg_hr minus first-half) 8 bpm or less. slightly_off: minutes 75% to 89%, or avg_pace 345 to 359, or avg_hr 156 to 160, or drift 9 to 12. miss: minutes under 75%, or avg_pace faster than 345, or avg_hr over 160, or drift over 12. Same heat adjustment. |
-| Strides | about 20 s each, rpe 6 to 8, no pace check | on_target: planned strides minus 1 or more, each 15 to 25 s. slightly_off: half or more done. miss: under half. A strides verdict never triggers a rule in section 1. |
+| Strides | about 20 s each, no pace check | on_target: planned strides minus 1 or more, each 15 to 25 s. slightly_off: half or more done. miss: under half. A strides verdict never triggers a rule in section 1. |
 
 Time trials
 
@@ -229,7 +213,7 @@ Weekly status (from week 5, using the last 4 weeks)
 |---|---|---|
 | improving | at least 2 of metrics 3.1 to 3.5 are improving and none declining | none |
 | flat | everything else | none |
-| declining | 2 or more of metrics 3.1 to 3.5 are declining | Count as one fatigue trigger (rule 1.18) and show a prompt to check sleep and load. If declining for 2 weeks in a row, apply rule 1.19. |
+| declining | 2 or more of metrics 3.1 to 3.5 are declining | none (shown on the Progress tab only) |
 
 Garmin VO2 max (up 1 or more over 4 weeks = rising) and the running form numbers (cadence, ground contact, stride length) are shown as trends only. They are noisy and are never scored or used to change a prescription.
 
@@ -260,7 +244,7 @@ Single sessions
 | ID | Limit | Enforcement |
 |---|---|---|
 | 4.8 | Long run: at most 35% of weekly km, and at most 80 minutes. Never lengthened to make up a missed one. | Block |
-| 4.9 | Never more reps or minutes than prescribed. The only extra allowed is up to 10 extra easy minutes on a long run, at most once every 14 days, and only if rpe is 3 or lower. | Block |
+| 4.9 | Never more reps or minutes than prescribed. | Block |
 | 4.10 | Never turn an easy or long run into a quality run, and never add an extra session to catch up. | Block |
 | 4.11 | Pace caps, regardless of progression: interval no faster than 260 s/km (4:20), threshold and tempo no faster than 290 s/km (4:50), goal-pace blocks no faster than 276 s/km (4:36), easy and long runs no faster than 345 s/km (5:45). | Block |
 | 4.12 | Progression limits: interval band at most 6 s/km below its original, threshold at most 9 s/km below, and no band moves faster by more than 3 s/km in one week. | Block |

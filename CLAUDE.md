@@ -33,10 +33,10 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 
 - `planned_sessions`: one row per session from `plan.json`, plus its current date (after drags), adjusted reps/band (after rules), source (`plan` or `manual`), status (`planned`, `done`, `skipped`).
 - `activities`: runs from intervals.icu or typed in by hand: date, distance, time, avg pace, avg/max HR, laps (JSON), source (`garmin`, `manual`), linked `planned_session_id`.
-- `session_results`: verdict (`on_target`, `slightly_off`, `miss`), per-rep verdicts, fade, flags, rpe.
+- `session_results`: verdict (`on_target`, `slightly_off`, `miss`), per-rep verdicts, fade, flags. (No RPE: removed with the per-session rules, 21 Dec 2026.)
 - `gym_sessions`: name (Pull, Push, Legs, BodyPump, Pilates, or custom), date, done, `legs_heavy`, `muscles` (empty means the defaults for its name), `is_class`, `class_time`, `gym`, `room`.
 - `daily_checkins`: in the schema but unused. There is no daily check-in (decided 21 Dec 2026, Louise's call), and the rules that needed fatigue, sleep, niggle, illness or football were removed from `docs/rules.md` the same day.
-- `adjustments`: log of every rule that fired: rule ID, what changed, when. Shown to Louise and included in the export.
+- `adjustments`: log of every rule that fired: rule ID, what changed, when. Not shown in the app (Louise doesn't want to see changes); included in the export.
 
 ## How syncing works
 
@@ -80,13 +80,12 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 2. intervals.icu sync: athlete ID and API key as Vercel environment variables, Settings shows the connection status with a Check connection button, matching runs to planned sessions, the log-a-run sheet states, the manual fallback, found-later banner.
 3. Judging (section 2): verdicts on completed details and the Home "Complete" row (Activities cards left without, 21 Dec 2026).
 4. Improvement (section 3): fill in the Progress tab (status word, the sentence, the detail rows), weekly status.
-5. Adaptation (section 1) and limits (section 4): run after each logged session and on Sunday night; write to `adjustments`; show what changed.
+5. Adaptation (section 1) and limits (section 4). Decided 21 Dec 2026: the plan adapts week by week and only gets faster. Every Sunday night, rule 1.8 checks the last two sessions of each quality type and, if both beat the target by 8 s/km or more without fading, makes that type 3 s/km faster from the week after next (so the coming week, which Louise has already looked at, never changes). Heart rate isn't used. Reps, minutes, km, easy and long runs never change. Nothing is shown in the app; the new paces just appear in the plan, and each change goes in `adjustments` for the export. The missed-session, time-trial and gym rules stay, and the week 6 trial can still ease the plan if it's slow (Louise's call), but the week 13 trial only changes the race goal, never the training. Reps faster than their band count as on target in "How it went" (no "too fast" or "ease off").
 6. Export for Claude: a button in Settings that copies or downloads the plan as it now stands, recent results and the adjustment log, as markdown plus JSON, for Louise's running chat.
 
 ## Not designed yet (ask Louise before building these)
 
-- RPE: the rules use it, but the log-a-run sheet doesn't ask for it yet.
-- A ticked-off gym day; missed and skipped sessions; how an adapted session is shown.
+- A ticked-off gym day; missed and skipped sessions.
 - App icon and name (a placeholder icon and the name "Run" are in place).
 
 ## Style

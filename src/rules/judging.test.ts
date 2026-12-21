@@ -4,23 +4,23 @@ import { driftOf, fadeOf, judgeEasy, judgeLong, judgeRep, judgeRepSession, judge
 
 describe("rep verdict (interval band 265 to 275: window 262 to 277)", () => {
   it.each([
-    [270, "on_target", false, false],
-    [262, "on_target", false, false],
-    [277, "on_target", false, false],
-    [278, "slightly_off", false, false],
-    [281, "slightly_off", false, false],
-    [282, "miss", false, false],
-    [261, "slightly_off", true, false],
-    [259, "slightly_off", true, true],
-  ])("%i s/km is %s", (pace, verdict, tooFast, overcooked) => {
-    expect(judgeRep(pace, 265, 275)).toEqual({ pace, verdict, tooFast, overcooked });
+    [270, "on_target", false],
+    [262, "on_target", false],
+    [277, "on_target", false],
+    [278, "slightly_off", false],
+    [281, "slightly_off", false],
+    [282, "miss", false],
+    [261, "on_target", true],
+    [250, "on_target", true],
+  ])("%i s/km is %s", (pace, verdict, tooFast) => {
+    expect(judgeRep(pace, 265, 275)).toEqual({ pace, verdict, tooFast });
   });
 
   it.each([
     [283, "on_target"],
     [277, "on_target"],
     [284, "slightly_off"],
-    [276, "slightly_off"],
+    [270, "on_target"],
   ])("goal pace g = 280: %i s/km is %s", (pace, verdict) => {
     expect(judgeRep(pace, 280, 280, 3).verdict).toBe(verdict);
   });
