@@ -56,6 +56,14 @@ export interface GymSession {
   date: string;
   done: boolean;
   legs_heavy: boolean;
+  /** What it works. Missing or null means the defaults for its name (Pull: Back, Biceps, Abs). */
+  muscles?: string[] | null;
+  /** A class (BodyPump, Pilates) shows its time and place instead of muscles. */
+  is_class?: boolean;
+  /** "18:00". */
+  class_time?: string | null;
+  gym?: string | null;
+  room?: string | null;
 }
 
 /** One lap of a run, from the watch (via intervals.icu). */

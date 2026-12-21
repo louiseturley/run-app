@@ -30,6 +30,13 @@ create table if not exists gym_sessions (
   updated_at timestamptz not null default now()
 );
 
+-- Added 21 Dec 2026: what a gym session works, or, for a class, when and where it is.
+alter table gym_sessions add column if not exists muscles text[];          -- empty means use the defaults for its name
+alter table gym_sessions add column if not exists is_class boolean not null default false;
+alter table gym_sessions add column if not exists class_time text;          -- "18:00"
+alter table gym_sessions add column if not exists gym text;                 -- Howick, Auckland City, Newmarket
+alter table gym_sessions add column if not exists room text;                -- Studio 1, Studio 2, Mind Body Studio or her own
+
 -- Used from stage 2 on.
 create table if not exists activities (
   id text primary key,

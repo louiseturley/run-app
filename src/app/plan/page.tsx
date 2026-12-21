@@ -234,7 +234,7 @@ export default function PlanWeek() {
 
   const open = (tile: Tile) => {
     if (justDragged.current || drag) return;
-    if (tile.kind === "run") router.push(`/session/${tile.id}`);
+    router.push(tile.kind === "run" ? `/session/${tile.id}` : `/gym/${tile.id}`);
   };
 
   const titleOf = (w: number) => (w === current ? "This week" : w === current + 1 ? "Next week" : w === current - 1 ? "Last week" : `Week ${w}`);
@@ -469,7 +469,7 @@ function TileView({
         border: ghost ? "1.5px dashed rgba(14, 42, 44, 0.25)" : undefined,
         color: INK,
         opacity: tile.done ? 0.5 : 1,
-        cursor: tile.kind === "run" ? "pointer" : "default",
+        cursor: "pointer",
         touchAction: "pan-y",
         transform: lifted ? "rotate(-1.5deg) scale(1.03)" : undefined,
         boxShadow: lifted ? "0 14px 30px rgba(14, 42, 44, 0.18)" : undefined,

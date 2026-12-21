@@ -1,6 +1,7 @@
 "use client";
 // Home (Today tab): today's workout big, then this week as a stack of tickets.
 import Link from "next/link";
+import { GymSummary, gymKindLabel } from "@/components/GymParts";
 import { useRunTick } from "@/components/LogRunSheet";
 import { CogIcon, HeadPill, Num, Pill, SessionScale, TickButton, TopBar } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
@@ -183,14 +184,19 @@ function GymHero({
       <HeadPill>{pill}</HeadPill>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 500, color: GREY }}>
         <span>
-          <span style={{ color: INK, fontWeight: 600 }}>Gym</span> · strength
+          <span style={{ color: INK, fontWeight: 600 }}>Gym</span> · {gymKindLabel(gym)}
         </span>
         {onTick && <span>No run today</span>}
       </div>
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginTop: 8 }}>
-        <h1 style={{ margin: 0, minWidth: 0, fontSize: 54, lineHeight: 0.95, fontWeight: 400, letterSpacing: "-0.055em" }}>{gym.name}</h1>
+        <Link href={`/gym/${gym.id}`} className="press" style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
+          <h1 style={{ margin: 0, minWidth: 0, fontSize: 54, lineHeight: 0.95, fontWeight: 400, letterSpacing: "-0.055em" }}>{gym.name}</h1>
+        </Link>
         {onTick && <TickButton done={gym.done} color={LOOKS.gym.color} onClick={onTick} label="gym" style={{ marginBottom: 4 }} />}
       </div>
+      <Link href={`/gym/${gym.id}`} aria-label={`Open ${gym.name}`} className="press" style={{ display: "block" }}>
+        <GymSummary gym={gym} />
+      </Link>
       <div style={{ marginTop: 26, borderBottom: `1px solid ${DIVIDER}` }} />
       {others.map((g) => (
         <AlsoGym key={g.id} gym={g} onTick={() => onTickOther?.(g.id)} />
@@ -271,6 +277,7 @@ function WeekStack({ week, today, showNext }: { week: number; today: string; sho
           done: g.done,
           look: LOOKS.gym,
           right: <span style={{ fontSize: 14 }}>Gym</span>,
+          href: `/gym/${g.id}`,
           isToday: d.date === today,
         }),
       );

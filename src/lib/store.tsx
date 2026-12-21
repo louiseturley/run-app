@@ -39,7 +39,8 @@ interface Store {
   deleteSession: (id: string) => void;
   toggleGym: (id: string) => void;
   moveGym: (id: string, date: string) => void;
-  addGym: (input: { date: string; name: string }) => void;
+  addGym: (input: { date: string; name: string; is_class?: boolean; class_time?: string | null; gym?: string | null; room?: string | null }) => void;
+  updateGym: (id: string, change: Partial<GymSession>) => void;
   deleteGym: (id: string) => void;
   signOut: () => Promise<void>;
 }
@@ -93,10 +94,51 @@ interface GymRow {
   session_date: string;
   done: boolean;
   legs_heavy: boolean;
+  muscles?: string[] | null;
+  is_class?: boolean;
+  class_time?: string | null;
+  gym?: string | null;
+  room?: string | null;
 }
 
-const gymToRow = (g: GymSession): GymRow => ({ id: g.id, name: g.name, session_date: g.date, done: g.done, legs_heavy: g.legs_heavy });
-const gymFromRow = (r: GymRow): GymSession => ({ id: r.id, name: r.name, date: r.session_date, done: r.done, legs_heavy: r.legs_heavy });
+const gymToRow = (g: GymSession): GymRow => ({
+  id: g.id,
+  name: g.name,
+  session_date: g.date,
+  done: g.done,
+  legs_heavy: g.legs_heavy,
+  muscles: g.muscles ?? null,
+  is_class: g.is_class ?? false,
+  class_time: g.class_time ?? null,
+  gym: g.gym ?? null,
+  room: g.room ?? null,
+});
+const gymFromRow = (r: GymRow): GymSession => ({
+  id: r.id,
+  name: r.name,
+  date: r.session_date,
+  done: r.done,
+  legs_heavy: r.legs_heavy,
+  muscles: r.muscles ?? null,
+  is_class: r.is_class ?? false,
+  class_time: r.class_time ?? null,
+  gym: r.gym ?? null,
+  room: r.room ?? null,
+});
+
+/** The database columns for a change to a gym session. */
+function gymChangeToRow(change: Partial<GymSession>): Partial<GymRow> {
+  const row: Partial<GymRow> = {};
+  if (change.name !== undefined) row.name = change.name;
+  if (change.date !== undefined) row.session_date = change.date;
+  if (change.done !== undefined) row.done = change.done;
+  if (change.muscles !== undefined) row.muscles = change.muscles;
+  if (change.is_class !== undefined) row.is_class = change.is_class;
+  if (change.class_time !== undefined) row.class_time = change.class_time;
+  if (change.gym !== undefined) row.gym = change.gym;
+  if (change.room !== undefined) row.room = change.room;
+  return row;
+}
 
 /** Gives a gym session its new name if it was saved under an old one ("Back & biceps" is now "Pull"). */
 const renameGym = (g: GymSession): GymSession => (GYM_RENAMED[g.name] ? { ...g, name: GYM_RENAMED[g.name] } : g);
@@ -407,11 +449,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (g) patchGym(id, { done: !g.done }, { done: !g.done });
       },
       moveGym: (id, date) => patchGym(id, { date }, { session_date: date }),
-      addGym: ({ date, name }) => {
-        const g: GymSession = { id: newId(), name: name.trim(), date, done: false, legs_heavy: false };
+      addGym: ({ date, name, is_class = false, class_time = null, gym = null, room = null }) => {
+        const g: GymSession = is_class
+          ? { id: newId(), name: name.trim(), date, done: false, legs_heavy: false, is_class, class_time, gym, room }
+          : { id: newId(), name: name.trim(), date, done: false, legs_heavy: false };
         setGyms((all) => [...all, g]);
         save(() => supabase().from("gym_sessions").insert(gymToRow(g)));
       },
+      updateGym: (id, change) => patchGym(id, change, gymChangeToRow(change)),
       deleteGym: (id) => {
         setGyms((all) => all.filter((g) => g.id !== id));
         save(() => supabase().from("gym_sessions").delete().eq("id", id));

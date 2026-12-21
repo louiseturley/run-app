@@ -1,20 +1,28 @@
 "use client";
 // "Add a workout" sheet: pick a day, then a gym session or a run.
 import { useState } from "react";
-import { Segmented, Sheet } from "./ui";
+import { ChoiceSheet, ClassTimeField, DropField } from "./GymParts";
+import { CheckIcon, Segmented, Sheet } from "./ui";
 import { dayName, dayOfMonth } from "@/lib/dates";
 import { GREY, INK } from "@/lib/session";
 import { useStore } from "@/lib/store";
+import { DEFAULT_CLASS_TIME, DEFAULT_GYM, GYMS, ROOMS, defaultRoom, isClassName, withUsed } from "@/lib/gym";
 import { GYM_PRESETS } from "@/lib/types";
 
 export function AddSheet({ days, today, initialDate, onClose }: { days: string[]; today: string; initialDate: string; onClose: () => void }) {
-  const { addGym, addRun } = useStore();
+  const { gyms, addGym, addRun } = useStore();
   const [date, setDate] = useState(initialDate);
   const [kind, setKind] = useState<"gym" | "run">("gym");
   const [gym, setGym] = useState<string>(GYM_PRESETS[0]);
   const [own, setOwn] = useState<string | null>(null);
   const [mins, setMins] = useState("30");
   const [name, setName] = useState("Easy run");
+  // Classes (BodyPump, Pilates, or her own when ticked) get a time and a place.
+  const [isClass, setIsClass] = useState<boolean>(isClassName(GYM_PRESETS[0]));
+  const [classTime, setClassTime] = useState(DEFAULT_CLASS_TIME);
+  const [place, setPlace] = useState(DEFAULT_GYM);
+  const [room, setRoom] = useState(defaultRoom(GYM_PRESETS[0]));
+  const [picker, setPicker] = useState<"gym" | "room" | null>(null);
 
   const gymName = own !== null ? own.trim() : gym;
   const minutes = Math.round(Number(mins));
@@ -22,7 +30,7 @@ export function AddSheet({ days, today, initialDate, onClose }: { days: string[]
 
   const add = () => {
     if (!canAdd) return;
-    if (kind === "gym") addGym({ date, name: gymName });
+    if (kind === "gym") addGym(isClass ? { date, name: gymName, is_class: true, class_time: classTime, gym: place, room } : { date, name: gymName });
     else addRun({ date, minutes, name });
     onClose();
   };
@@ -100,6 +108,8 @@ export function AddSheet({ days, today, initialDate, onClose }: { days: string[]
                 onClick={() => {
                   setGym(g);
                   setOwn(null);
+                  setIsClass(isClassName(g));
+                  setRoom(defaultRoom(g));
                 }}
                 style={chip(own === null && gym === g)}
               >
@@ -107,7 +117,15 @@ export function AddSheet({ days, today, initialDate, onClose }: { days: string[]
               </button>
             ))}
             {own === null ? (
-              <button type="button" onClick={() => setOwn("")} style={chip(false)}>
+              <button
+                type="button"
+                onClick={() => {
+                  setOwn("");
+                  setIsClass(false);
+                  setRoom(defaultRoom(""));
+                }}
+                style={chip(false)}
+              >
                 + Your own
               </button>
             ) : (
@@ -120,6 +138,48 @@ export function AddSheet({ days, today, initialDate, onClose }: { days: string[]
               />
             )}
           </div>
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={isClass}
+            onClick={() => setIsClass((c) => !c)}
+            style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 16, padding: "14px 0 0", border: 0, borderTop: "1px solid rgba(14, 42, 44, 0.1)", background: "transparent", color: INK, textAlign: "left" }}
+          >
+            <span
+              aria-hidden="true"
+              style={{ width: 24, height: 24, borderRadius: 7, flexShrink: 0, boxSizing: "border-box", border: isClass ? 0 : "1.5px solid rgba(14, 42, 44, 0.3)", background: isClass ? INK : "#FFFFFF", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}
+            >
+              {isClass && <CheckIcon size={14} />}
+            </span>
+            <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>It’s a class</span>
+          </button>
+          {isClass && (
+            <>
+              <ClassTimeField label="Class starts" value={classTime} onChange={setClassTime} size={32} marginTop={14} />
+              <div style={{ display: "flex", gap: 8 }}>
+                <DropField label="Gym" value={place} onClick={() => setPicker("gym")} marginTop={8} />
+                <DropField label="Room" value={room} onClick={() => setPicker("room")} marginTop={8} />
+              </div>
+            </>
+          )}
+          {picker === "gym" && (
+            <ChoiceSheet title="Gym" eyebrow={<span style={{ color: INK, fontWeight: 600 }}>{gymName || "Class"}</span>} options={GYMS} value={place} placeholder="" allowNew={false} onPick={setPlace} onClose={() => setPicker(null)} />
+          )}
+          {picker === "room" && (
+            <ChoiceSheet
+              title="Room"
+              eyebrow={
+                <>
+                  <span style={{ color: INK, fontWeight: 600 }}>{gymName || "Class"}</span> · {place}
+                </>
+              }
+              options={withUsed(ROOMS, [...gyms.map((g) => g.room), room])}
+              value={room}
+              placeholder="Spin room"
+              onPick={setRoom}
+              onClose={() => setPicker(null)}
+            />
+          )}
         </>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, marginTop: 18 }}>
