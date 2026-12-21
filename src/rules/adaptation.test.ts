@@ -1,6 +1,6 @@
 // Table-driven tests for rule 1.8 (weekly speed-up) and limits 4.11 and 4.12, using the doc's example.
 import { describe, expect, it } from "vitest";
-import { beatByALot, offsetFor, shiftBand, speedup, type QualityRun, type SpeedChange } from "./adaptation";
+import { beatByALot, offsetFor, shiftBand, speedup, splitOf, week6Trial, type QualityRun, type SpeedChange } from "./adaptation";
 
 const run = (date: string, paces: number[], extra: Partial<QualityRun> = {}): QualityRun => ({ date, type: "interval", paces, lo: 265, share: 1, ...extra });
 
@@ -111,5 +111,46 @@ describe("applying changes", () => {
     [[265, 275], "interval", 0, [265, 275]],
   ])("%j %s, %i faster, is %j (never past the 4.11 cap)", (band, type, offset, expected) => {
     expect(shiftBand(band as [number, number], type as "interval", offset as number)).toEqual(expected);
+  });
+});
+
+describe("rule 1.23: the week 6 time trial (3.22km)", () => {
+  it.each([
+    [870, null, "faster"],
+    [885, null, "faster"],
+    [886, null, "no_change"],
+    [900, null, "no_change"],
+    [901, null, "hold"],
+    [912, null, "hold"],
+    [913, null, "slow"],
+    [930, 5, "slow"],
+    [930, 8, "slow"],
+    [930, 9, "slow_with_cause"],
+    [910, 20, "hold"],
+  ])("%i secs with a split of %s is %s", (time, split, outcome) => {
+    expect(week6Trial(time, split)).toBe(outcome);
+  });
+
+  it("works out the split from laps, even when a lap crosses halfway", () => {
+    // 1km in 4:30, 1km in 4:40, 1.22km at 4:50/km: the second half is slower.
+    const laps = [
+      { distance_m: 1000, time_s: 270 },
+      { distance_m: 1000, time_s: 280 },
+      { distance_m: 1220, time_s: 354 },
+    ];
+    expect(splitOf(laps)).toBe(14);
+    expect(splitOf([{ distance_m: 3220, time_s: 900 }])).toBeNull();
+    expect(splitOf([{ distance_m: 1610, time_s: 450 }, { distance_m: 1610, time_s: 450 }])).toBe(0);
+  });
+
+  it("a quick trial counts towards the 4.12 limit with the weekly speed-up", () => {
+    const runs = [run("2027-02-01", [250]), run("2027-02-03", [250])];
+    const one: SpeedChange = { type: "interval", review_date: "2027-01-10", from_week: 5, shift_s_per_km: 3, runs: [] };
+    expect(speedup("interval", runs, "2027-02-07", [one], 9, 3)).toBeNull();
+    expect(offsetFor("interval", 9, [one], 3)).toBe(6);
+  });
+
+  it("a slow trial moves bands slower", () => {
+    expect(shiftBand([268, 278], "interval", -3)).toEqual([271, 281]);
   });
 });

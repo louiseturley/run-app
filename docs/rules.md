@@ -72,7 +72,7 @@ Runs every Sunday from 9pm, or the next time the app opens (a PWA can't run in t
 
 Time trial results
 
-Bands are defined in section 2. Cause check = any of: temp 25 C or more, strong wind, or a split difference (second half minus first half) over 8 s/km.
+Bands are defined in section 2. Cause check = a split difference (second half minus first half) over 8 s/km, worked out from the laps. Heat and wind were dropped (22 Dec 2026, Louise's call): the app can't see the weather. A trial run as one lap has no split, so it has no cause. A trial the watch auto-lapped every km is found from consecutive laps quicker than 5:30/km that add up to 3.22 km (within 3%). The result is decided once, when the week 6 trial is logged from Garmin, and changes only weeks that haven't started (if it's logged during week 7, week 7 stays as it is).
 
 | ID | Trigger | Action |
 |---|---|---|
@@ -80,7 +80,7 @@ Bands are defined in section 2. Cause check = any of: temp 25 C or more, strong 
 | 1.23 | 14:46 to 15:00 | No change. |
 | 1.23 | 15:01 to 15:12 | Hold progression one week: week 7 uses 5 x 1000 m (not 6) and a 20-minute tempo (not 25). |
 | 1.23 | Slower than 15:12, with a cause | No change. Log the cause. |
-| 1.23 | Slower than 15:12, no cause | Weeks 7 and 8 become repeats of weeks 5 and 6. Interval and threshold bands plus 3 s/km for 2 weeks. Later weeks move back 14 days (1.5). |
+| 1.23 | Slower than 15:12, no cause | Weeks 7 and 8 become repeats of weeks 5 and 6, so week 8 retests the 3.22 km trial (decided 22 Dec 2026; the retest doesn't trigger 1.23 again). Interval and threshold bands plus 3 s/km in those 2 weeks. Later weeks move back 14 days, and 1.5 then drops weeks 8 and 12 to fit, so weeks 9 to 12 run the plan's weeks 7, 9, 10 and 11, and weeks 13 to 16 are unchanged. |
 | 1.24 | Week 13 5K time trial 23:15 or faster | Race goal stays 23:00. |
 | 1.24 | 23:16 to 23:40 | Race goal 23:00 as a stretch, plan A 23:10. |
 | 1.24 | Slower than 23:40 | Race goal 23:15. If slower than 23:55 with no cause: goal 23:30. |

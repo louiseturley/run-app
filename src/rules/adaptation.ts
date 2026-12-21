@@ -48,11 +48,12 @@ const daysApart = (a: string, b: string) => Math.round((Date.parse(b) - Date.par
  * Rule 1.8 for one type at one Sunday review. Returns the change to make, or null.
  * `past` is every earlier change (any type); `fromWeek` is where a change would start.
  */
-export function speedup(type: SpeedType, runs: QualityRun[], reviewDate: string, past: SpeedChange[], fromWeek: number): SpeedChange | null {
+export function speedup(type: SpeedType, runs: QualityRun[], reviewDate: string, past: SpeedChange[], fromWeek: number, alreadyFaster = 0): SpeedChange | null {
   const mine = past.filter((c) => c.type === type && c.review_date < reviewDate).sort((a, b) => a.review_date.localeCompare(b.review_date));
   const last = mine[mine.length - 1];
   if (last && daysApart(last.review_date, reviewDate) < A.speedupEveryDays) return null;
-  const total = mine.reduce((t, c) => t + c.shift_s_per_km, 0);
+  // A quick week 6 trial (1.23) counts towards the same limit.
+  const total = mine.reduce((t, c) => t + c.shift_s_per_km, 0) + alreadyFaster;
   const shift = Math.min(A.speedupShift, A.maxTotal[type] - total);
   if (shift <= 0) return null;
   const recent = runs
@@ -69,14 +70,58 @@ export function speedup(type: SpeedType, runs: QualityRun[], reviewDate: string,
   };
 }
 
-/** How much faster a type's band is in a given week, from every change so far (limit 4.12). */
-export function offsetFor(type: SpeedType, week: number, changes: SpeedChange[]): number {
-  const total = changes.filter((c) => c.type === type && c.from_week <= week).reduce((t, c) => t + c.shift_s_per_km, 0);
+/** How much faster a type's band is in a given week, from every change so far (limit 4.12). `extra` is a quick week 6 trial's share. */
+export function offsetFor(type: SpeedType, week: number, changes: SpeedChange[], extra = 0): number {
+  const total = changes.filter((c) => c.type === type && c.from_week <= week).reduce((t, c) => t + c.shift_s_per_km, 0) + extra;
   return Math.min(total, A.maxTotal[type]);
 }
 
-/** A band moved faster by `offset`, both ends, but never past the pace cap (limit 4.11). */
+/** A band moved faster by `offset`, both ends, but never past the pace cap (limit 4.11). A negative offset moves it slower. */
 export function shiftBand(band: [number, number], type: SpeedType, offset: number): [number, number] {
-  const move = Math.max(0, Math.min(offset, band[0] - A.paceCap[type]));
+  const move = offset < 0 ? offset : Math.min(offset, Math.max(0, band[0] - A.paceCap[type]));
   return [band[0] - move, band[1] - move];
+}
+
+// ---------- 1.23: the week 6 time trial ----------
+
+export type TrialOutcome = "faster" | "no_change" | "hold" | "slow_with_cause" | "slow";
+
+/** The week 6 result, as kept in the adjustments log. */
+export interface TrialChange {
+  outcome: TrialOutcome;
+  /** The trial time, scaled to 3.22km. */
+  time_s: number;
+  /** Second half minus first half, s/km. Null when the laps can't tell. */
+  split_s_per_km: number | null;
+  date: string;
+}
+
+/** Rule 1.23 for a 3.22km time in seconds. A slow trial with a big fade (the only cause the app can see) changes nothing. */
+export function week6Trial(time_s: number, split: number | null): TrialOutcome {
+  const T = A.trial6;
+  if (time_s <= T.fasterUpTo) return "faster";
+  if (time_s <= T.noChangeUpTo) return "no_change";
+  if (time_s <= T.holdUpTo) return "hold";
+  return split !== null && split > A.trialSplitCause ? "slow_with_cause" : "slow";
+}
+
+/** Second-half pace minus first-half pace, from laps that together make up the trial. Null with one lap. */
+export function splitOf(laps: { distance_m: number; time_s: number }[]): number | null {
+  if (laps.length < 2) return null;
+  const total = laps.reduce((d, l) => d + l.distance_m, 0);
+  const half = total / 2;
+  let d = 0;
+  let firstTime = 0;
+  for (const l of laps) {
+    if (d + l.distance_m <= half) {
+      firstTime += l.time_s;
+    } else {
+      firstTime += (l.time_s * Math.max(0, half - d)) / l.distance_m;
+      break;
+    }
+    d += l.distance_m;
+  }
+  const allTime = laps.reduce((t, l) => t + l.time_s, 0);
+  const pace = (t: number) => (t / half) * 1000;
+  return Math.round(pace(allTime - firstTime) - pace(firstTime));
 }

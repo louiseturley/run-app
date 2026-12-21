@@ -109,6 +109,14 @@ export const ADAPTATION = {
   reviewHour: 21,
   /** 4.12: the most a band can move faster than the plan's original, in total (s/km). */
   maxTotal: { interval: 6, threshold: 9 },
+  /** 1.23, week 6 time trial (3.22km): 14:45 or faster, up to 15:00, up to 15:12 (seconds). */
+  trial6: { fasterUpTo: 885, noChangeUpTo: 900, holdUpTo: 912 },
+  /** 1.23: a cause for a slow trial is a second half more than 8 s/km slower than the first. */
+  trialSplitCause: 8,
+  /** 1.23: bands move 3 s/km (faster for a quick trial, slower for 2 weeks after a slow one). */
+  trialShift: 3,
+  /** 1.23, slow with no cause: weeks 7 and 8 repeat 5 and 6; weeks 8 and 12 are dropped to fit (1.5). Week -> the plan week it runs. */
+  trialSlowWeeks: { 7: 5, 8: 6, 9: 7, 10: 9, 11: 10, 12: 11 } as Record<number, number>,
   /** 4.11: no band's fast end faster than this (s/km). Threshold covers tempo. */
   paceCap: { interval: 260, threshold: 290 },
 } as const;

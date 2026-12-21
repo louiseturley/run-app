@@ -5,8 +5,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { addDays, dateOverridden, hourNZ, todayNZ } from "./dates";
-import { newChanges, sessionsToAdjust, summaryOf } from "./adapt";
-import type { SpeedChange } from "@/rules/adaptation";
+import { newChanges, newTrialChange, sessionsToAdjust, summaryOf, trialSummary } from "./adapt";
+import type { SpeedChange, TrialChange } from "@/rules/adaptation";
 import { fetchRuns, GarminFetchError, type GarminError } from "./intervals";
 import { seedGym, seedSessions, weekOf } from "./plan";
 import { supabase, supabaseConfigured } from "./supabase";
@@ -231,6 +231,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const remote = useRef(false);
   /** Rule 1.8 changes from the adjustments log; null until loaded from Supabase (or if it can't be read). */
   const [speedChanges, setSpeedChanges] = useState<SpeedChange[] | null>(null);
+  /** Rule 1.23's week 6 trial result, once decided. */
+  const [trial, setTrial] = useState<TrialChange | null>(null);
 
   // Keep the offline copy up to date.
   useEffect(() => {
@@ -267,8 +269,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSessions(rows);
     setGyms(gymRows);
     setActivities((a.data as ActivityRow[]).map(activityFromRow));
-    const adj = await db.from("adjustments").select("rule_id, change").eq("rule_id", "1.8");
-    if (!adj.error) setSpeedChanges((adj.data as { change: SpeedChange }[]).map((r) => r.change));
+    const adj = await db.from("adjustments").select("rule_id, change").in("rule_id", ["1.8", "1.23"]);
+    if (!adj.error) {
+      const rows = adj.data as { rule_id: string; change: SpeedChange | TrialChange }[];
+      setTrial((rows.find((r) => r.rule_id === "1.23")?.change as TrialChange) ?? null);
+      setSpeedChanges(rows.filter((r) => r.rule_id === "1.8").map((r) => r.change as SpeedChange));
+    }
   }, []);
 
   useEffect(() => {
@@ -330,15 +336,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     refreshGarmin(addDays(today, -14), today).catch(() => {});
   }, [auth, refreshGarmin]);
 
-  // Rule 1.8: once the plan and runs are loaded, run any Sunday review that's due, log new changes
-  // and give sessions from next week on their faster bands. Nothing is shown. Skipped in a "?date=" preview.
+  // Rules 1.8 and 1.23: once the plan and runs are loaded, decide the week 6 trial once it's logged, run any
+  // Sunday review that's due, log new changes and give sessions from next week on their new prescriptions.
+  // Nothing is shown. Skipped in a "?date=" preview.
   useEffect(() => {
     if (!speedChanges || auth !== "signed-in" || dateOverridden()) return;
     const today = todayNZ();
-    const fresh = newChanges(sessions, activities, speedChanges, today, hourNZ());
+    const newTrial = newTrialChange(sessions, activities, trial);
+    const t = newTrial ?? trial;
+    const fresh = newChanges(sessions, activities, speedChanges, today, hourNZ(), t);
     const all = [...speedChanges, ...fresh];
-    const updates = sessionsToAdjust(sessions, all, today);
-    if (!fresh.length && !updates.length) return;
+    const updates = sessionsToAdjust(sessions, all, today, t);
+    if (!newTrial && !fresh.length && !updates.length) return;
+    if (newTrial) setTrial(newTrial);
     if (fresh.length) setSpeedChanges(all);
     if (updates.length) {
       const byId = new Map(updates.map((u) => [u.id, u.adjusted]));
@@ -346,13 +356,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     const db = supabase();
     (async () => {
-      if (fresh.length) {
-        const ins = await db.from("adjustments").insert(fresh.map((c) => ({ rule_id: "1.8", change: c, summary: summaryOf(c) })));
+      const rows = [
+        ...(newTrial ? [{ rule_id: "1.23", change: newTrial, summary: trialSummary(newTrial) }] : []),
+        ...fresh.map((c) => ({ rule_id: "1.8", change: c, summary: summaryOf(c) })),
+      ];
+      if (rows.length) {
+        const ins = await db.from("adjustments").insert(rows);
         if (ins.error) return;
       }
       await Promise.all(updates.map((u) => db.from("planned_sessions").update({ adjusted: u.adjusted }).eq("id", u.id)));
     })().catch(() => {});
-  }, [speedChanges, auth, sessions, activities]);
+  }, [speedChanges, trial, auth, sessions, activities]);
 
   /** Run a database write; on failure keep the change on this phone and say so. */
   const save = useCallback((write: () => PromiseLike<{ error: unknown }>) => {
