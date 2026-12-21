@@ -3,9 +3,23 @@ import { useEffect, useRef, useState } from "react";
 /** A screen that arrives this quickly swaps straight in, with no white in between. */
 const BLANK_AFTER_MS = 100;
 /** After that the page goes white (header and nav stay), and grey boxes only show if it takes this long. */
-export const GREY_BOXES_AFTER_MS = 800;
+export const GREY_BOXES_AFTER_MS = 1000;
 /** Once grey boxes show, keep them at least this long, so they never blink on and straight off. */
 const GREY_BOXES_AT_LEAST_MS = 300;
+
+/** True once `active` has stayed true for longer than GREY_BOXES_AFTER_MS: for grey boxes that should only show when loading is slow. */
+export function useSlow(active: boolean): boolean {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!active) {
+      setSlow(false);
+      return;
+    }
+    const t = setTimeout(() => setSlow(true), GREY_BOXES_AFTER_MS);
+    return () => clearTimeout(t);
+  }, [active]);
+  return active && slow;
+}
 
 /**
  * What to show while `want` (the screen asked for) isn't yet `have` (the screen showing):

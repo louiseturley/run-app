@@ -8,7 +8,7 @@ import { GREY, INK } from "@/lib/session";
 import { AppLoading } from "./AppLoading";
 import { ActivitiesLoading, PlanWeekLoading, ProgressLoading } from "./Skeletons";
 import { AppHeader, TabBar } from "./ui";
-import { useGreyBoxes } from "./useGreyBoxes";
+import { useGreyBoxes, useSlow } from "./useGreyBoxes";
 
 export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
@@ -92,12 +92,19 @@ function Gate({ children }: { children: ReactNode }) {
 
   // The very first time on a phone there's no saved copy yet, so wait for the plan to arrive too.
   const waitingForPlan = auth === "signed-in" && sessions.length === 0 && !error;
+  const opening = !ready || auth === "loading" || waitingForPlan;
+  const slowOpen = useSlow(opening);
   if (auth === "signed-out") return <SignIn />;
-  if (!ready || auth === "loading" || waitingForPlan)
+  if (opening)
     return (
       <>
         <SharedHeader />
-        <AppLoading />
+        {/* White while the app opens; the grey boxes only if it takes more than a second. */}
+        {slowOpen && (
+          <div className="boxes-in">
+            <AppLoading />
+          </div>
+        )}
       </>
     );
   return (

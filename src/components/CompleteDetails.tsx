@@ -5,6 +5,7 @@
 // and a small heart rate graph sits under the heart rate line.
 import { useEffect, useRef, useState } from "react";
 import { TickButton } from "./ui";
+import { useSlow } from "./useGreyBoxes";
 import { addDays } from "@/lib/dates";
 import { clock, km, pace } from "@/lib/format";
 import { actualRows, fitLaps, laterFinds, needsSplitsTip, splitNote, type ActualRow } from "@/lib/garmin";
@@ -58,6 +59,7 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
     };
   }, [externalId]);
   const hrTrace = trace && trace !== "loading" ? trace : null;
+  const slowTrace = useSlow(trace === "loading");
 
   const rows = actualRows(s, activity);
   const what = rx(s).type === "interval" ? "rep" : "block";
@@ -196,7 +198,8 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
               </span>
             </>
           )}
-          {trace === "loading" && <span className="skeleton" style={{ display: "block", height: GRAPH_H + 24, borderRadius: 8, marginTop: 8 }} />}
+          {/* Its room is held while it loads (white), and only turns into a grey box if it takes more than a second. */}
+          {trace === "loading" && <span className={slowTrace ? "skeleton fade-in" : undefined} style={{ display: "block", height: GRAPH_H + 24, borderRadius: 8, marginTop: 8 }} />}
           {hrTrace && <HrGraph trace={hrTrace} work={workSpans(activity.laps, fitLaps(rx(s), activity.laps).work)} tint={look.tint} />}
           <span style={{ fontSize: 13, color: GREY }}>From your Garmin</span>
         </section>
