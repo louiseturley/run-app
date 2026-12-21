@@ -141,8 +141,7 @@ export function SessionScale({ session, marginTop = 24, animate = true }: { sess
           y={height === 20 ? 0 : t.y}
           width={t.w}
           height={height === 20 ? 20 : t.h}
-          fill={t.fill}
-          style={animate ? { animationDelay: `${((i / ticks.length) * 0.7).toFixed(2)}s` } : undefined}
+          style={{ fill: t.fill, ...(animate ? { animationDelay: `${((i / ticks.length) * 0.7).toFixed(2)}s` } : {}) }}
         />
       ))}
     </svg>

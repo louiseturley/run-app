@@ -37,6 +37,17 @@ button {
 /* Space above the top bar. iOS fades the top of Home Screen apps to white under the
    clock and battery, so the top bar sits below that fade. */
 :root {
+  /* Session colours (LOOKS in src/lib/session.ts). Phones get them a touch stronger, below. */
+  --interval: #00c9b7;
+  --interval-tint: #a6f2e7;
+  --quality: #4b57e8;
+  --quality-tint: #c3c9ff;
+  --easy: #8f98ff;
+  --easy-tint: #e0e2ff;
+  --long: #a4ec3f;
+  --long-tint: #d6f99e;
+  /* Workout names on tickets, Plan tiles and Activities cards. Heavier on phones, below. */
+  --name-weight: 400;
   --top-gap: calc(env(safe-area-inset-top) + 34px);
 }
 
@@ -203,4 +214,20 @@ button:not(:disabled):active,
 }
 @media (prefers-reduced-motion: reduce) {
   .boxes-in > * { animation: none; }
+}
+
+/* Phones (touch screens) show colour and thin type lighter than a desktop screen,
+   so the session colours are a touch stronger and workout names a touch heavier. */
+@media (hover: none) and (pointer: coarse) {
+  :root {
+    --interval: #00c1b0;
+    --interval-tint: #91f8e9;
+    --quality: #3e4bee;
+    --quality-tint: #b4bbff;
+    --easy: #8791ff;
+    --easy-tint: #d1d4ff;
+    --long: #a2f231;
+    --long-tint: #d2ff89;
+    --name-weight: 460;
+  }
 }

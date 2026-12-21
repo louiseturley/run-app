@@ -5,7 +5,7 @@ import "./globals.css";
 
 const interTight = Inter_Tight({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  // Variable font: any weight, so phones can use 460 for workout names (globals.css).
   variable: "--font-inter-tight",
 });
 

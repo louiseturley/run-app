@@ -114,12 +114,12 @@ function RunCard({ run, activity }: { run: PlannedSession; activity: Activity | 
     <li>
       <Link href={`/session/${run.id}`} className="press" style={card}>
         <CardTop dot={lookOf(run).dot} label={`${kindLabel(run)} · ${shoeOf(run).short}`} date={run.date} />
-        <span style={{ fontSize: 26, lineHeight: 1.05, letterSpacing: "-0.04em", marginTop: 10 }}>{isQuality(run) ? `${h.big}${h.unit}` : title(run)}</span>
+        <span style={{ fontSize: 26, lineHeight: 1.05, fontWeight: "var(--name-weight)", letterSpacing: "-0.04em", marginTop: 10 }}>{isQuality(run) ? `${h.big}${h.unit}` : title(run)}</span>
         {stats && (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginTop: 16 }}>
             {stats.map((c) => (
               <div key={c.label} style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-                <span style={{ fontSize: 22, lineHeight: 1, letterSpacing: "-0.04em", whiteSpace: "nowrap" }}>
+                <span style={{ fontSize: 22, lineHeight: 1, fontWeight: "var(--name-weight)", letterSpacing: "-0.04em", whiteSpace: "nowrap" }}>
                   {c.value}
                   {c.unit && <span style={{ fontSize: 12, letterSpacing: 0, marginLeft: 1 }}>{c.unit}</span>}
                 </span>
@@ -139,7 +139,7 @@ function GymCard({ gym }: { gym: GymSession }) {
     <li>
       <div style={card}>
         <CardTop dot={LOOKS.gym.dot} label="Gym" date={gym.date} />
-        <span style={{ fontSize: 22, lineHeight: 1.05, letterSpacing: "-0.04em", marginTop: 10 }}>{gym.name}</span>
+        <span style={{ fontSize: 22, lineHeight: 1.05, fontWeight: "var(--name-weight)", letterSpacing: "-0.04em", marginTop: 10 }}>{gym.name}</span>
       </div>
     </li>
   );

@@ -327,7 +327,7 @@ function WeekStack({ week, today, showNext }: { week: number; today: string; sho
               <span
                 style={{
                   fontSize: 21,
-                  fontWeight: 400,
+                  fontWeight: "var(--name-weight)",
                   letterSpacing: "-0.03em",
                   whiteSpace: "nowrap",
                   textDecorationLine: t.done ? "line-through" : "none",

@@ -284,7 +284,7 @@ function HrGraph({ trace, work, tint }: { trace: HrTrace; work: [number, number]
           {w > 0 && (
             <svg width={w} height={GRAPH_H} role="img" aria-label={`Heart rate over the run, from ${Math.min(...trace.hr)} to ${Math.max(...trace.hr)}bpm`} style={{ display: "block", overflow: "visible" }}>
               {work.map(([a, b], i) => (
-                <rect key={i} x={x(a)} y={0} width={Math.max(x(b) - x(a), 2)} height={GRAPH_H} rx={5} fill={tint} opacity={0.45} />
+                <rect key={i} x={x(a)} y={0} width={Math.max(x(b) - x(a), 2)} height={GRAPH_H} rx={5} style={{ fill: tint }} opacity={0.45} />
               ))}
               <line x1={0} x2={w} y1={GRAPH_H - 0.5} y2={GRAPH_H - 0.5} stroke={DIVIDER} />
               <path d={hrLine} fill="none" stroke={INK} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />

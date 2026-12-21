@@ -26,10 +26,11 @@ export interface Look {
 }
 
 export const LOOKS: Record<"interval" | "qualityB" | "easy" | "long" | "race" | "gym", Look> = {
-  interval: { color: "#00C9B7", tint: "#A6F2E7", pillText: INK, dot: "#00C9B7" },
-  qualityB: { color: "#4B57E8", tint: "#C3C9FF", pillText: "#FFFFFF", dot: "#4B57E8" },
-  easy: { color: "#8F98FF", tint: "#E0E2FF", pillText: INK, dot: "#8F98FF" },
-  long: { color: "#A4EC3F", tint: "#D6F99E", pillText: INK, dot: "#A4EC3F" },
+  // The colours are CSS variables (globals.css) so phones can show them a touch stronger.
+  interval: { color: "var(--interval)", tint: "var(--interval-tint)", pillText: INK, dot: "var(--interval)" },
+  qualityB: { color: "var(--quality)", tint: "var(--quality-tint)", pillText: "#FFFFFF", dot: "var(--quality)" },
+  easy: { color: "var(--easy)", tint: "var(--easy-tint)", pillText: INK, dot: "var(--easy)" },
+  long: { color: "var(--long)", tint: "var(--long-tint)", pillText: INK, dot: "var(--long)" },
   race: { color: INK, tint: "#E4E8DC", pillText: "#FFFFFF", dot: INK },
   gym: { color: INK, tint: "#E4E8DC", pillText: "#FFFFFF", dot: "#8A938F" },
 };
