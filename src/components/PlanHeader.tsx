@@ -2,6 +2,7 @@
 // The top of the Plan tab: the top bar and the Week / 16 week overview switch.
 // It lives in the Plan layout, so switching views only changes what's below it.
 // It stays pinned to the top while the page scrolls.
+import { Fade } from "./Fade";
 import { HeaderSpace, Segmented } from "./ui";
 import { TOTAL_WEEKS } from "@/lib/plan";
 
@@ -31,6 +32,8 @@ export function PlanHeader({ view, onChange }: { view: PlanView; onChange?: (v: 
           onChange={(v) => onChange?.(v as PlanView)}
         />
       </div>
+      {/* On the overview the week headings stick under this, and they have the fade instead. */}
+      {view === "week" && <Fade whenScrolled />}
     </div>
   );
 }

@@ -4,6 +4,7 @@
 // Each week's heading sticks under the switch while its days scroll past, until the next week's takes its place.
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
+import { Fade } from "@/components/Fade";
 import { dayName, dayOfMonth, formatRange, todayNZ } from "@/lib/dates";
 import { PHASE_LABEL, WEEKS, weekEnd, weekOf, weekStart } from "@/lib/plan";
 import { DIVIDER, GREY, INK, LOOKS, lookOf, minutes, summary, title } from "@/lib/session";
@@ -13,9 +14,8 @@ import { byDayOrder } from "@/lib/week";
 /** Space above a week's heading: at rest, and once it's stuck under the switch. */
 const HEAD_GAP = 32;
 const STUCK_GAP = 8;
-/** The days fade out over this height as they pass under a stuck heading. At rest it only covers
-    the empty space above the first day's bar and text (LIST_GAP plus the row's own 12px). */
-const FADE = 20;
+/** Space under a heading. With the row's own 12px it makes 20px, the height of the heading's fade,
+    so at rest the fade never covers the first day's bar or text. */
 const LIST_GAP = 8;
 
 export default function AllWeeks() {
@@ -99,19 +99,7 @@ export default function AllWeeks() {
                 <span style={{ fontSize: 13, color: GREY }}>
                   {formatRange(start, end)} · {PHASE_LABEL[w.phase]}
                 </span>
-                <span
-                  aria-hidden="true"
-                  style={{
-                    position: "absolute",
-                    top: "100%",
-                    left: 0,
-                    right: 0,
-                    height: FADE,
-                    // White at 0, not "transparent", which can look grey part-way in Safari.
-                    background: "linear-gradient(to bottom, #FFFFFF, rgba(255, 255, 255, 0))",
-                    pointerEvents: "none",
-                  }}
-                />
+                <Fade />
               </div>
               <ol style={{ listStyle: "none", margin: 0, padding: `${LIST_GAP}px 0 0` }}>
                 {rows.map((r, i) => {

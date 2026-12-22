@@ -6,6 +6,7 @@ import { StoreProvider, useStore } from "@/lib/store";
 import { ALLOWED_EMAIL, supabase } from "@/lib/supabase";
 import { GREY, INK } from "@/lib/session";
 import { AppLoading } from "./AppLoading";
+import { Fade } from "./Fade";
 import { ActivitiesLoading, PlanWeekLoading, ProgressLoading } from "./Skeletons";
 import { AppHeader, TabBar } from "./ui";
 import { useGreyBoxes, useSlow } from "./useGreyBoxes";
@@ -51,6 +52,8 @@ function SharedHeader() {
       <div style={{ maxWidth: 430, margin: "0 auto", padding: "var(--top-gap) 24px 12px" }}>
         <AppHeader onBack={inner ? back : undefined} cog={!settings} />
       </div>
+      {/* On Plan the switch is fixed under this, so the fade goes below that instead. */}
+      {!path.startsWith("/plan") && <Fade whenScrolled />}
     </div>
   );
 }
