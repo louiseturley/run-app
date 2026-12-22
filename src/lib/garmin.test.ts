@@ -135,9 +135,10 @@ describe("fitLaps", () => {
     expect(rows[0]).toMatchObject({ label: "Warm up", actual: { main: "6:31/km", sub: "12:02" } });
     expect(rows[1]).toMatchObject({ label: "Rep 1", actual: { main: "4:27/km", sub: "2:40" } });
     expect(rows[2]).toMatchObject({ label: "Recovery", actual: { main: "7:48/km", sub: "3:06" } });
-    expect(rows[10]).toMatchObject({ label: "Cool down", actual: { main: "6:50/km", sub: "10:03" } });
+    expect(rows[10]).toMatchObject({ label: "Recovery", actual: { main: "7:27/km", sub: "2:57" } });
+    expect(rows[11]).toMatchObject({ label: "Cool down", actual: { main: "6:50/km", sub: "10:03" } });
     const real = activity({ source: "garmin", laps: realLaps, planned_session_id: intervals.id });
-    expect(recoveriesRow(intervals, real)).toMatchObject({ label: "Recoveries", plan: "4 × 400m jog", actual: { main: "7:46/km", sub: "3:06" } });
+    expect(recoveriesRow(intervals, real)).toMatchObject({ label: "Recoveries", plan: "5 × 400m jog", actual: { main: "7:42/km", sub: "3:04" } });
   });
 
   // Louise's real week 1 threshold (23 Dec 2026): Auto Lap cut each 8min block in two at 1km. Times, paces and heart
@@ -157,7 +158,12 @@ describe("fitLaps", () => {
     expect(fit.rec.map((l) => l.time_s)).toEqual([121]);
     expect(fit.cd?.time_s).toBe(609);
     const real = activity({ source: "garmin", laps: realThreshold });
-    expect(actualRows(threshold, real).every((r) => r.actual !== null)).toBe(true);
+    const rows = actualRows(threshold, real);
+    expect(rows.every((r) => r.actual !== null)).toBe(true);
+    // Both jogs show, the one after the last block too, so there's an average and a switch.
+    expect(rows.map((r) => r.label)).toEqual(["Warm up", "Block 1", "Recovery", "Block 2", "Recovery", "Cool down"]);
+    expect(rows[4].actual).toEqual({ main: "6:53/km", sub: "2:01" });
+    expect(recoveriesRow(threshold, real)).toMatchObject({ plan: "2 × 2min jog", actual: { sub: "2:01" } });
     expect(needsSplitsTip(threshold, real)).toBe(false);
   });
 
@@ -212,15 +218,15 @@ describe("what the screens show", () => {
     expect(needsSplitsTip(threshold, activity({ source: "garmin", laps: thresholdLaps }))).toBe(false);
   });
 
-  it("intervals: one row per rep, with each jog between them", () => {
+  it("intervals: one row per rep, with a jog after each", () => {
     const rows = actualRows(intervals, null);
-    expect(rows.map((r) => r.label)).toEqual(["Warm up", "Rep 1", "Recovery", "Rep 2", "Recovery", "Rep 3", "Recovery", "Rep 4", "Recovery", "Rep 5", "Cool down"]);
+    expect(rows.map((r) => r.label)).toEqual(["Warm up", "Rep 1", "Recovery", "Rep 2", "Recovery", "Rep 3", "Recovery", "Rep 4", "Recovery", "Rep 5", "Recovery", "Cool down"]);
     expect(rows[1].plan).toBe("Plan 4:25–4:35/km");
     expect(rows[2]).toMatchObject({ plan: "400m jog", recovery: true });
   });
 
   it("only averages the recoveries when there are two or more", () => {
-    expect(recoveriesRow(intervals, null)).toMatchObject({ plan: "4 × 400m jog", actual: null });
+    expect(recoveriesRow(intervals, null)).toMatchObject({ plan: "5 × 400m jog", actual: null });
     // One recovery, or none: nothing to average.
     expect(recoveriesRow(threshold, activity({ source: "garmin", laps: thresholdLaps }))).toBeNull();
     expect(recoveriesRow(easy, null)).toBeNull();

@@ -88,6 +88,8 @@ export interface LapFit {
   cd: Lap | null;
   /** The jogs between reps, each as one lap, in order. */
   rec: Lap[];
+  /** The jog after the last rep, before the cool down. Null when there wasn't one. */
+  lastRec: Lap | null;
 }
 
 /** A stray lap of a few metres or seconds, from a double press of the lap button. */
@@ -127,7 +129,7 @@ function foldBlips(laps: Lap[]): Lap[] {
   return out;
 }
 
-const none = (work: Lap[] = [], parts: Lap[][] = []): LapFit => ({ roles: null, work, parts, wu: null, cd: null, rec: [] });
+const none = (work: Lap[] = [], parts: Lap[][] = []): LapFit => ({ roles: null, work, parts, wu: null, cd: null, rec: [], lastRec: null });
 
 /** A lap the watch started by itself at 1km (Auto Lap), rather than at the end of a step. */
 const isAutoLap = (l: Lap) => Math.abs(l.distance_m - 1000) <= 30;
@@ -168,7 +170,7 @@ export function fitLaps(p: Prescription, raw: Lap[] | null | undefined): LapFit 
     if (layout.length === laps.length) {
       const of = (role: Role) => laps.filter((_, i) => layout[i] === role);
       const n = repCount(p);
-      return { roles: layout, work: of("work"), parts: of("work").map((l) => [l]), wu: joinLaps(of("wu")), cd: joinLaps(of("cd")), rec: of("rec").slice(0, Math.max(n - 1, 0)) };
+      return { roles: layout, work: of("work"), parts: of("work").map((l) => [l]), wu: joinLaps(of("wu")), cd: joinLaps(of("cd")), rec: of("rec").slice(0, Math.max(n - 1, 0)), lastRec: of("rec")[n - 1] ?? null };
     }
   }
 
@@ -190,13 +192,17 @@ export function fitLaps(p: Prescription, raw: Lap[] | null | undefined): LapFit 
   }
   // A jog straight after the last rep, the same length as the others, isn't part of the cool down.
   let after = laps.slice(last + 1);
+  let lastRec: Lap | null = null;
   if (after.length > 1 && rec.length) {
     const jog = after[0];
     const avgDist = rec.reduce((d, l) => d + l.distance_m, 0) / rec.length;
     const avgTime = rec.reduce((d, l) => d + l.time_s, 0) / rec.length;
-    if (Math.abs(jog.distance_m - avgDist) / avgDist <= 0.25 || Math.abs(jog.time_s - avgTime) / avgTime <= 0.25) after = after.slice(1);
+    if (Math.abs(jog.distance_m - avgDist) / avgDist <= 0.25 || Math.abs(jog.time_s - avgTime) / avgTime <= 0.25) {
+      lastRec = jog;
+      after = after.slice(1);
+    }
   }
-  return { roles: null, work, parts, wu: joinLaps(laps.slice(0, first)), cd: joinLaps(after), rec };
+  return { roles: null, work, parts, wu: joinLaps(laps.slice(0, first)), cd: joinLaps(after), rec, lastRec };
 }
 
 // ---------- What the screens show ----------
@@ -240,7 +246,7 @@ export interface ActualRow {
   plan: string;
   color: string;
   work?: boolean;
-  /** A jog between reps: hidden on the finished workout until "Show recoveries" is on. */
+  /** A jog after a rep: hidden on the finished workout until "Show recoveries" is on. */
   recovery?: boolean;
   /** Null shows a dash. main is the pace (the target), sub the time taken; time trials and the race lead with the time. */
   actual: { main: string; sub: string } | null;
@@ -266,7 +272,8 @@ export function recoveriesRow(session: PlannedSession, activity: Activity | null
   const p = rx(session);
   const planned = actualRows(session, activity).filter((r) => r.recovery).length;
   if (planned < 2) return null;
-  const laps = fitLaps(p, activity?.source === "garmin" ? activity.laps : null).rec.filter(Boolean);
+  const fit = fitLaps(p, activity?.source === "garmin" ? activity.laps : null);
+  const laps = fit.lastRec ? [...fit.rec, fit.lastRec] : fit.rec;
   const time = laps.reduce((sum, l) => sum + l.time_s, 0);
   const metres = laps.reduce((sum, l) => sum + l.distance_m, 0);
   return {
@@ -290,7 +297,9 @@ export function actualRows(session: PlannedSession, activity: Activity | null): 
   const easyPlan = (min: number) => `Plan ${clock(min * 60)} · ${band(EASY_BAND)} easy`;
   const wu: ActualRow = { label: "Warm up", plan: `Plan ${clock(WARMUP_MIN * 60)} · easy`, color: LAVENDER, actual: lapActual(fit.wu ?? undefined) };
   const cd: ActualRow = { label: "Cool down", plan: `Plan ${clock(COOLDOWN_MIN * 60)} · easy`, color: LAVENDER, actual: lapActual(fit.cd ?? undefined) };
-  const rec = fit.rec;
+  const rec = fit.lastRec ? [...fit.rec, fit.lastRec] : fit.rec;
+  // The plan has a jog after every rep. The last one only goes missing when the laps show it wasn't run.
+  const jogs = repCount(p) - (fit.work.length && !fit.lastRec ? 1 : 0);
 
   if (session.source === "manual") {
     return [{ label: "Easy run", plan: easyPlan(p.minutes ?? 0), color: LAVENDER, actual: wholeRun }];
@@ -300,11 +309,11 @@ export function actualRows(session: PlannedSession, activity: Activity | null): 
     case "interval": {
       const n = p.reps!;
       const [lo, hi] = p.band_s_per_km!;
-      // Each rep, with the jog after it (none after the last), so the jogs sit where they happened.
+      // Each rep, with the jog after it (the last one too, if it was run), so the jogs sit where they happened.
       const rows: ActualRow[] = [wu];
       for (let i = 0; i < n; i++) {
         rows.push({ label: `Rep ${i + 1}`, plan: `Plan ${band([lo, hi])}/km`, color, work: true, actual: lapActual(fit.work[i]) });
-        if (i < n - 1) rows.push({ label: "Recovery", plan: recoveryPlan(p), color: LAVENDER, recovery: true, actual: lapActual(rec[i]) });
+        if (i < jogs) rows.push({ label: "Recovery", plan: recoveryPlan(p), color: LAVENDER, recovery: true, actual: lapActual(rec[i]) });
       }
       return [...rows, cd];
     }
@@ -316,7 +325,7 @@ export function actualRows(session: PlannedSession, activity: Activity | null): 
       const rows: ActualRow[] = [wu];
       for (let i = 0; i < n; i++) {
         rows.push({ label: `Block ${i + 1}`, plan, color, work: true, actual: lapActual(fit.work[i]) });
-        if (i < n - 1) rows.push({ label: "Recovery", plan: recoveryPlan(p), color: LAVENDER, recovery: true, actual: lapActual(rec[i]) });
+        if (i < jogs) rows.push({ label: "Recovery", plan: recoveryPlan(p), color: LAVENDER, recovery: true, actual: lapActual(rec[i]) });
       }
       return [...rows, cd];
     }
