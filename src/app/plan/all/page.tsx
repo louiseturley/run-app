@@ -1,6 +1,7 @@
 "use client";
 // Plan tab, all 16 weeks, straight under the Week / 16 week overview switch, which stays put while they scroll.
 // Opens with this week just below the switch; earlier weeks are above, later weeks below.
+// Each week's heading sticks under the switch while its days scroll past, until the next week's takes its place.
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { dayName, dayOfMonth, formatRange, todayNZ } from "@/lib/dates";
@@ -8,6 +9,10 @@ import { PHASE_LABEL, WEEKS, weekEnd, weekOf, weekStart } from "@/lib/plan";
 import { DIVIDER, GREY, INK, LOOKS, lookOf, minutes, summary, title } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { byDayOrder } from "@/lib/week";
+
+/** Space above a week's heading: at rest, and once it's stuck under the switch. */
+const HEAD_GAP = 32;
+const STUCK_GAP = 8;
 
 export default function AllWeeks() {
   const { sessions, gyms } = useStore();
@@ -18,6 +23,8 @@ export default function AllWeeks() {
   const [away, setAway] = useState(false);
   // Space under the last week: enough room for this week to reach the top, even late in the plan.
   const [tail, setTail] = useState(130);
+  // How far down the page the week headings stick: the height of the pinned top.
+  const [pin, setPin] = useState(0);
 
   /** Where the pinned top ends: the Plan layout's top bar and switch, the first thing in <main>. */
   const pinnedBottom = () => anchor.current?.closest("main")?.firstElementChild?.getBoundingClientRect().bottom ?? 0;
@@ -44,6 +51,17 @@ export default function AllWeeks() {
     return () => io.disconnect();
   }, []);
 
+  // Keep the headings under the pinned top, also if its height changes (turning the phone, say).
+  useLayoutEffect(() => {
+    const top = anchor.current?.closest("main")?.firstElementChild;
+    if (!top) return;
+    const measure = () => setPin(top.getBoundingClientRect().height);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(top);
+    return () => ro.disconnect();
+  }, []);
+
   const backToWeek = () => window.scrollTo({ top: weekScrollY(), behavior: "smooth" });
 
   return (
@@ -58,53 +76,65 @@ export default function AllWeeks() {
             ...runs.map((s) => ({ date: s.date, order: 0, key: s.id, run: s, gym: null })),
             ...gym.map((g) => ({ date: g.date, order: 1, key: g.id, run: null, gym: g })),
           ].sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order);
-          return [
-            <li
-              key={`h${w.week}`}
-              ref={w.week === current ? anchor : undefined}
-              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "32px 0 12px", scrollMarginTop: 12 }}
-            >
-              <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          return (
+            <li key={w.week} ref={w.week === current ? anchor : undefined}>
+              <div
+                style={{
+                  position: "sticky",
+                  // The extra space above it slides up behind the switch, so no days show between the two.
+                  top: pin - (HEAD_GAP - STUCK_GAP),
+                  zIndex: 5,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: `${HEAD_GAP}px 0 12px`,
+                  background: "#FFFFFF",
+                  borderBottom: `1px solid ${DIVIDER}`,
+                }}
+              >
                 <span style={{ fontSize: 13, fontWeight: 600 }}>Week {w.week}</span>
                 <span style={{ fontSize: 13, color: GREY }}>
                   {formatRange(start, end)} · {PHASE_LABEL[w.phase]}
                 </span>
-              </span>
-            </li>,
-            ...rows.map((r) => {
-              const dateLabel = `${dayName(r.date)} ${dayOfMonth(r.date)}`;
-              if (r.gym) {
-                return (
-                  <Row key={r.key} date={dateLabel} bar={LOOKS.gym.dot} name={r.gym.name} sub="Gym" done={r.gym.done} />
-                );
-              }
-              const s = r.run!;
-              const look = lookOf(s);
-              const isRace = s.slot === "race";
-              return (
-                <Row
-                  key={r.key}
-                  href={`/session/${s.id}`}
-                  date={dateLabel}
-                  bar={look.color}
-                  name={title(s)}
-                  sub={summary(s)}
-                  done={s.status === "done"}
-                  race={isRace}
-                  right={
-                    isRace ? null : (
-                      <>
-                        {s.date === today && s.status !== "done" && (
-                          <span style={{ fontSize: 13, fontWeight: 600, color: look === LOOKS.easy || look === LOOKS.long ? INK : look.color }}>Today</span>
-                        )}
-                        {minutes(s)}min
-                      </>
-                    )
+              </div>
+              <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                {rows.map((r, i) => {
+                  const dateLabel = `${dayName(r.date)} ${dayOfMonth(r.date)}`;
+                  if (r.gym) {
+                    return (
+                      <Row key={r.key} first={i === 0} date={dateLabel} bar={LOOKS.gym.dot} name={r.gym.name} sub="Gym" done={r.gym.done} />
+                    );
                   }
-                />
-              );
-            }),
-          ];
+                  const s = r.run!;
+                  const look = lookOf(s);
+                  const isRace = s.slot === "race";
+                  return (
+                    <Row
+                      key={r.key}
+                      first={i === 0}
+                      href={`/session/${s.id}`}
+                      date={dateLabel}
+                      bar={look.color}
+                      name={title(s)}
+                      sub={summary(s)}
+                      done={s.status === "done"}
+                      race={isRace}
+                      right={
+                        isRace ? null : (
+                          <>
+                            {s.date === today && s.status !== "done" && (
+                              <span style={{ fontSize: 13, fontWeight: 600, color: look === LOOKS.easy || look === LOOKS.long ? INK : look.color }}>Today</span>
+                            )}
+                            {minutes(s)}min
+                          </>
+                        )
+                      }
+                    />
+                  );
+                })}
+              </ol>
+            </li>
+          );
         })}
       </ol>
       <div ref={end} style={{ height: tail, flexShrink: 0 }} />
@@ -150,6 +180,7 @@ function Row({
   right,
   race,
   href,
+  first,
 }: {
   date: string;
   bar: string;
@@ -159,6 +190,8 @@ function Row({
   right?: React.ReactNode;
   race?: boolean;
   href?: string;
+  /** The divider above a week's first row belongs to its heading, so it stays when the heading sticks. */
+  first?: boolean;
 }) {
   const body = (
     <>
@@ -185,8 +218,8 @@ function Row({
     display: "flex",
     alignItems: "center",
     gap: 14,
-    minHeight: race ? 68 : 64,
-    borderTop: `1px solid ${DIVIDER}`,
+    minHeight: (race ? 68 : 64) - (first ? 1 : 0),
+    borderTop: first ? 0 : `1px solid ${DIVIDER}`,
     opacity: done ? 0.5 : 1,
     color: INK,
   };
