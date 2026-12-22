@@ -6,10 +6,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AddSheet } from "@/components/AddSheet";
 import { ChevronLeft, ChevronRight, GripIcon, Pill, PlusIcon } from "@/components/ui";
 import { dayName, dayOfMonth, formatRange, todayNZ } from "@/lib/dates";
+import { km as formatKm } from "@/lib/format";
 import { PHASE_LABEL, TOTAL_WEEKS, WEEKS, phaseOf, weekEnd, weekOf, weekStart } from "@/lib/plan";
 import { DIVIDER, GREY, INK, LOOKS, lookOf, minutes, ticketTitle, type Look } from "@/lib/session";
 import { useStore } from "@/lib/store";
-import { daysOfWeek, weekCounts } from "@/lib/week";
+import { daysOfWeek, weekCounts, weekKm } from "@/lib/week";
 
 const WEEK_KEY = "plan-week";
 // Swiping between weeks.
@@ -40,7 +41,7 @@ interface Drag {
 
 export default function PlanWeek() {
   const router = useRouter();
-  const { sessions, gyms, moveSession, moveGym } = useStore();
+  const { sessions, gyms, activities, moveSession, moveGym } = useStore();
   const today = todayNZ();
   const current = weekOf(today);
   const [week, setWeek] = useState(current);
@@ -285,7 +286,7 @@ export default function PlanWeek() {
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 600, marginTop: 20 }}>
           <span>{PHASE_LABEL[phaseOf(w)]}</span>
           <span style={{ color: GREY, fontWeight: 500 }}>
-            {w > current ? `about ${WEEKS[w - 1].approx_km}km` : "0km"}&nbsp;&nbsp;•&nbsp;&nbsp;{wCounts.done} / {wCounts.total}
+            {w > current ? `about ${WEEKS[w - 1].approx_km}km` : `${formatKm(weekKm(w, activities))}km`}&nbsp;&nbsp;•&nbsp;&nbsp;{wCounts.done} / {wCounts.total}
           </span>
         </div>
 
@@ -367,7 +368,7 @@ export default function PlanWeek() {
     <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd} style={{ display: "contents" }}>
 
       {/* The strip reaches the screen edges so a week can slide all the way off. */}
-      <div style={{ position: "relative", margin: "10px -24px 0", padding: "0 24px", overflow: "clip" }}>
+      <div style={{ position: "relative", margin: "20px -24px 0", padding: "0 24px", overflow: "clip" }}>
         <button type="button" aria-label="Previous week" disabled={week === 1} onClick={() => goToWeek(week - 1)} style={{ ...chevron, left: 12, opacity: week === 1 ? 0.25 : 1 }}>
           <ChevronLeft />
         </button>

@@ -12,7 +12,7 @@ import { howItWent } from "@/lib/howItWent";
 import { DIVIDER, GREY, INK, LOOKS, cells, headline, lookOf, minutes, ticketTitle, title } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { GymSession, PlannedSession } from "@/lib/types";
-import { byDayOrder, daysOfWeek, weekCounts } from "@/lib/week";
+import { byDayOrder, daysOfWeek, weekCounts, weekKm } from "@/lib/week";
 
 export default function Home() {
   const { sessions, gyms, activities, toggleGym } = useStore();
@@ -34,8 +34,6 @@ export default function Home() {
   const todayOpen = Boolean(heroRun || todayGyms.some((g) => !g.done));
 
   const counts = weekCounts(week, sessions, gyms);
-  const weekIds = new Set(sessions.filter((s) => s.week === week && s.status === "done").map((s) => s.id));
-  const weekKm = activities.reduce((sum, a) => sum + (a.planned_session_id && weekIds.has(a.planned_session_id) ? (a.distance_km ?? 0) : 0), 0);
 
   return (
     <main className="screen">
@@ -78,7 +76,7 @@ export default function Home() {
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 600, marginTop: 34 }}>
         <span>This week</span>
         <span style={{ color: GREY, fontWeight: 500 }}>
-          {formatKm(weekKm)}km&nbsp;&nbsp;•&nbsp;&nbsp;{counts.done} / {counts.total}
+          {formatKm(weekKm(week, activities))}km&nbsp;&nbsp;•&nbsp;&nbsp;{counts.done} / {counts.total}
         </span>
       </div>
       <WeekStack week={week} today={today} showNext={!todayOpen} />

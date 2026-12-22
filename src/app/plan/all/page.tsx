@@ -4,14 +4,15 @@
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { dayName, dayOfMonth, formatRange, todayNZ } from "@/lib/dates";
+import { km as formatKm } from "@/lib/format";
 import { PHASE_LABEL, RACE_DATE, TOTAL_WEEKS, WEEKS, weekEnd, weekOf, weekStart, type Phase } from "@/lib/plan";
 import { DIVIDER, GREY, INK, LOOKS, PHASE_COLOR, lookOf, minutes, summary, title } from "@/lib/session";
 import { useStore } from "@/lib/store";
-import { byDayOrder } from "@/lib/week";
+import { byDayOrder, kmBetween } from "@/lib/week";
 
 
 export default function AllWeeks() {
-  const { sessions, gyms } = useStore();
+  const { sessions, gyms, activities } = useStore();
   const today = todayNZ();
   const current = weekOf(today);
   const anchor = useRef<HTMLLIElement>(null);
@@ -76,7 +77,7 @@ export default function AllWeeks() {
             </>
           )}
         </span>
-        <span style={{ fontSize: 13, color: GREY }}>0km completed</span>
+        <span style={{ fontSize: 13, color: GREY }}>{formatKm(kmBetween(weekStart(1), weekEnd(TOTAL_WEEKS), activities))}km completed</span>
       </div>
       <div style={{ fontSize: 14, marginTop: 6 }}>
         {raceWeek ? `Race day is ${dayNameLong(RACE_DATE)}` : `${weeksLeft} week${weeksLeft === 1 ? "" : "s"} to race day`}

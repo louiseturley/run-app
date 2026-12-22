@@ -13,7 +13,7 @@ export function Box({ w, h, r = 6, style }: { w: number | string; h: number; r?:
 export function PlanWeekBody() {
   return (
     <div aria-busy="true" aria-label="Loading" style={{ display: "contents" }}>
-      <div style={{ height: 44, marginTop: 10, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }}>
+      <div style={{ height: 44, marginTop: 20, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }}>
         <Box w={130} h={24} r={8} />
         <Box w={120} h={11} />
       </div>

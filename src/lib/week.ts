@@ -1,7 +1,7 @@
 // Grouping sessions by day and week.
 import { addDays } from "./dates";
-import { weekOf, weekStart } from "./plan";
-import type { GymSession, PlannedSession } from "./types";
+import { weekEnd, weekOf, weekStart } from "./plan";
+import type { Activity, GymSession, PlannedSession } from "./types";
 
 const SLOT_ORDER = ["quality_a", "quality_b", "easy", "long", "manual", "race"];
 
@@ -25,6 +25,18 @@ export function daysOfWeek(week: number, sessions: PlannedSession[], gyms: GymSe
       gyms: gyms.filter((g) => g.date === date),
     };
   });
+}
+
+/** Km run between two dates. Runs saved unlinked ("Keep mine") would count twice, so they're left out. */
+export function kmBetween(start: string, end: string, activities: Activity[]): number {
+  return activities
+    .filter((a) => a.planned_session_id && a.date >= start && a.date <= end)
+    .reduce((sum, a) => sum + (a.distance_km ?? 0), 0);
+}
+
+/** Km run in a plan week. Home, Plan and Progress all use this, so they always agree. */
+export function weekKm(week: number, activities: Activity[]): number {
+  return kmBetween(weekStart(week), weekEnd(week), activities);
 }
 
 /** Sessions that sit in a plan week by their current date. */

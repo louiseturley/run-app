@@ -4,10 +4,11 @@
 // A row shows a dash until there's something to compare.
 import { HeaderSpace } from "@/components/ui";
 import { todayNZ } from "@/lib/dates";
-import { TOTAL_WEEKS, WEEKS, weekEnd, weekOf, weekStart } from "@/lib/plan";
+import { TOTAL_WEEKS, WEEKS, weekOf } from "@/lib/plan";
 import { progressSummary, type DetailRow } from "@/lib/progress";
 import { DIVIDER, GREY, INK, PHASE_COLOR } from "@/lib/session";
 import { useStore } from "@/lib/store";
+import { weekKm } from "@/lib/week";
 import { IMPROVEMENT } from "@/rules/rules.config";
 
 export default function Progress() {
@@ -15,14 +16,7 @@ export default function Progress() {
   const today = todayNZ();
   const current = Math.min(Math.max(weekOf(today), 1), TOTAL_WEEKS);
 
-  // Km per week from logged runs. Runs saved unlinked ("Keep mine") would count twice, so leave them out.
-  const kmByWeek = WEEKS.map((w) => {
-    const start = weekStart(w.week);
-    const end = weekEnd(w.week);
-    return activities
-      .filter((a) => a.planned_session_id && a.date >= start && a.date <= end)
-      .reduce((sum, a) => sum + (a.distance_km ?? 0), 0);
-  });
+  const kmByWeek = WEEKS.map((w) => weekKm(w.week, activities));
   const top = Math.max(1, ...kmByWeek.slice(0, current));
   const thisWeek = kmByWeek[current - 1];
   const lastWeek = current > 1 ? kmByWeek[current - 2] : null;
