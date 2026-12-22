@@ -37,8 +37,8 @@ const TAB_LOADING: Record<string, ComponentType> = {
 
 /**
  * The header, drawn once for the whole app so it never blinks between screens: LT and the cog on the tabs,
- * a round back button on workout details, gym details and Settings (which has no cog). It scrolls with the
- * page, except on Plan, where it stays pinned with the Week / 16 week overview switch.
+ * a round back button on workout details, gym details and Settings (which has no cog). It stays
+ * fixed at the top on every screen, white to the screen edges, with the page scrolling under it.
  */
 function SharedHeader() {
   const path = usePathname();
@@ -47,8 +47,8 @@ function SharedHeader() {
   const inner = settings || path.startsWith("/session/") || path.startsWith("/gym/");
   const back = () => (settings || window.history.length <= 1 ? router.push("/") : router.back());
   return (
-    <div style={{ position: path.startsWith("/plan") ? "fixed" : "absolute", top: 0, left: 0, right: 0, zIndex: 22, pointerEvents: "none" }}>
-      <div style={{ maxWidth: 430, margin: "0 auto", padding: "var(--top-gap) 24px 0" }}>
+    <div style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 22, background: "#FFFFFF", transform: "translateZ(0)" }}>
+      <div style={{ maxWidth: 430, margin: "0 auto", padding: "var(--top-gap) 24px 12px" }}>
         <AppHeader onBack={inner ? back : undefined} cog={!settings} />
       </div>
     </div>
