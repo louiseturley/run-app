@@ -7,7 +7,7 @@ import type { Session } from "@supabase/supabase-js";
 import { addDays, dateOverridden, hourNZ, todayNZ } from "./dates";
 import { newChanges, newTrialChange, sessionsToAdjust, summaryOf, trialSummary } from "./adapt";
 import type { SpeedChange, TrialChange } from "@/rules/adaptation";
-import { fetchRuns, GarminFetchError, type GarminError } from "./intervals";
+import { fetchRuns, GarminFetchError, sendPlanToWatch, type GarminError } from "./intervals";
 import { seedGym, seedSessions, weekOf } from "./plan";
 import { supabase, supabaseConfigured } from "./supabase";
 import { GYM_RENAMED, type Activity, type GarminRun, type GymSession, type Lap, type PlannedSession } from "./types";
@@ -26,6 +26,8 @@ interface Store {
   garminRuns: GarminRun[];
   /** Why the last Garmin check failed, if it did. */
   garminError: GarminError | null;
+  /** Sending planned runs to the watch: null until the first try this visit. */
+  watchSync: "sent" | "failed" | null;
   error: string | null;
   clearError: () => void;
   /** Ticks or unticks a run. Unticking removes the run logged against it. */
@@ -228,7 +230,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [garminRuns, setGarminRuns] = useState<GarminRun[]>([]);
   const [garminError, setGarminError] = useState<GarminError | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [watchSync, setWatchSync] = useState<"sent" | "failed" | null>(null);
   const remote = useRef(false);
+  const watch = useRef<{ timer?: ReturnType<typeof setTimeout>; busy: boolean; again: boolean; at: number }>({ busy: false, again: false, at: 0 });
   /** Rule 1.8 changes from the adjustments log; null until loaded from Supabase (or if it can't be read). */
   const [speedChanges, setSpeedChanges] = useState<SpeedChange[] | null>(null);
   /** Rule 1.23's week 6 trial result, once decided. */
@@ -238,6 +242,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (ready) localStorage.setItem(CACHE_KEY, JSON.stringify({ sessions, gyms, activities }));
   }, [ready, sessions, gyms, activities]);
+
+  // Send the coming runs to the watch (through intervals.icu) shortly after the plan loads or changes. One at a time;
+  // a change made while one is running sends again afterwards. Skipped in a "?date=" preview.
+  const queueWatch = useCallback(() => {
+    if (!remote.current || dateOverridden()) return;
+    const w = watch.current;
+    clearTimeout(w.timer);
+    w.timer = setTimeout(async function run() {
+      if (w.busy) {
+        w.again = true;
+        return;
+      }
+      w.busy = true;
+      w.at = Date.now();
+      try {
+        await sendPlanToWatch();
+        setWatchSync("sent");
+      } catch {
+        setWatchSync("failed");
+      }
+      w.busy = false;
+      if (w.again) {
+        w.again = false;
+        run();
+      }
+    }, 2000);
+  }, []);
 
   const loadRemote = useCallback(async () => {
     const db = supabase();
@@ -269,13 +300,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSessions(rows);
     setGyms(gymRows);
     setActivities((a.data as ActivityRow[]).map(activityFromRow));
+    queueWatch();
     const adj = await db.from("adjustments").select("rule_id, change").in("rule_id", ["1.8", "1.23"]);
     if (!adj.error) {
       const rows = adj.data as { rule_id: string; change: SpeedChange | TrialChange }[];
       setTrial((rows.find((r) => r.rule_id === "1.23")?.change as TrialChange) ?? null);
       setSpeedChanges(rows.filter((r) => r.rule_id === "1.8").map((r) => r.change as SpeedChange));
     }
-  }, []);
+  }, [queueWatch]);
 
   useEffect(() => {
     const cached = readCache();
@@ -336,6 +368,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     refreshGarmin(addDays(today, -14), today).catch(() => {});
   }, [auth, refreshGarmin]);
 
+  // The app can stay open for days on a phone, so send again when it's brought back after an hour or more.
+  useEffect(() => {
+    if (auth !== "signed-in") return;
+    const back = () => {
+      if (document.visibilityState === "visible" && Date.now() - watch.current.at > 3_600_000) queueWatch();
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [auth, queueWatch]);
+
   // Rules 1.8 and 1.23: once the plan and runs are loaded, decide the week 6 trial once it's logged, run any
   // Sunday review that's due, log new changes and give sessions from next week on their new prescriptions.
   // Nothing is shown. Skipped in a "?date=" preview.
@@ -365,15 +407,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (ins.error) return;
       }
       await Promise.all(updates.map((u) => db.from("planned_sessions").update({ adjusted: u.adjusted }).eq("id", u.id)));
+      if (updates.length) queueWatch();
     })().catch(() => {});
-  }, [speedChanges, trial, auth, sessions, activities]);
+  }, [speedChanges, trial, auth, sessions, activities, queueWatch]);
 
   /** Run a database write; on failure keep the change on this phone and say so. */
-  const save = useCallback((write: () => PromiseLike<{ error: unknown }>) => {
+  const save = useCallback((write: () => PromiseLike<{ error: unknown }>, after?: () => void) => {
     if (!remote.current) return;
     write().then(
       ({ error }) => {
         if (error) setError("Couldn’t save that. Check your connection and try again.");
+        else after?.();
       },
       () => setError("Couldn’t save that. Check your connection and try again."),
     );
@@ -382,9 +426,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const patchSession = useCallback(
     (id: string, change: Partial<PlannedSession>, row: Partial<SessionRow>) => {
       setSessions((all) => all.map((s) => (s.id === id ? { ...s, ...change } : s)));
-      save(() => supabase().from("planned_sessions").update(row).eq("id", id));
+      save(() => supabase().from("planned_sessions").update(row).eq("id", id), queueWatch);
     },
-    [save],
+    [save, queueWatch],
   );
 
   const patchGym = useCallback(
@@ -405,6 +449,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       activities,
       garminRuns,
       garminError,
+      watchSync,
       clearError: () => setError(null),
       toggleSession: (id) => {
         const s = sessions.find((x) => x.id === id);
@@ -477,7 +522,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           status: "planned",
         };
         setSessions((all) => [...all, s]);
-        save(() => supabase().from("planned_sessions").insert(toRow(s)));
+        save(() => supabase().from("planned_sessions").insert(toRow(s)), queueWatch);
       },
       deleteSession: (id) => {
         setSessions((all) => all.filter((s) => s.id !== id));
@@ -486,7 +531,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const del = await supabase().from("activities").delete().eq("planned_session_id", id);
           if (del.error) return del;
           return supabase().from("planned_sessions").delete().eq("id", id);
-        });
+        }, queueWatch);
       },
       toggleGym: (id) => {
         const g = gyms.find((x) => x.id === id);
@@ -510,7 +555,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         localStorage.removeItem(CACHE_KEY);
       },
     }),
-    [auth, ready, sessions, gyms, activities, garminRuns, garminError, error, patchSession, patchGym, save, refreshGarmin],
+    [auth, ready, sessions, gyms, activities, garminRuns, garminError, watchSync, error, patchSession, patchGym, save, refreshGarmin, queueWatch],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

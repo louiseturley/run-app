@@ -25,7 +25,7 @@ const PROBLEM: Record<GarminError, { title: string; text: string }> = {
 
 export default function Settings() {
   const router = useRouter();
-  const { auth, signOut, sessions, gyms, activities } = useStore();
+  const { auth, signOut, sessions, gyms, activities, watchSync } = useStore();
   const [status, setStatus] = useState<Status>({ state: "checking" });
 
   const check = useCallback(async () => {
@@ -47,7 +47,9 @@ export default function Settings() {
     status.state === "connected" ? "Connected" : status.state === "checking" ? "Checking…" : PROBLEM[status.error].title;
   const text =
     status.state === "connected"
-      ? `Runs come from your watch through Garmin Connect and intervals.icu${status.name ? ` (signed in as ${status.name})` : ""}.`
+      ? `Runs come from your watch through Garmin Connect and intervals.icu${status.name ? ` (signed in as ${status.name})` : ""}.${
+          watchSync === "sent" ? " Planned runs up to the end of next week are sent to your watch." : watchSync === "failed" ? " Your planned runs couldn’t be sent to your watch. Close the app and open it again to retry." : ""
+        }`
       : status.state === "checking"
         ? "Asking intervals.icu."
         : PROBLEM[status.error].text;

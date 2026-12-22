@@ -10,7 +10,7 @@ export class GarminFetchError extends Error {
   }
 }
 
-async function get<T>(path: string): Promise<T> {
+async function get<T>(path: string, method: "GET" | "POST" = "GET"): Promise<T> {
   const headers: Record<string, string> = {};
   if (supabaseConfigured) {
     const { data } = await supabase().auth.getSession();
@@ -18,7 +18,7 @@ async function get<T>(path: string): Promise<T> {
   }
   let res: Response;
   try {
-    res = await fetch(path, { headers, cache: "no-store" });
+    res = await fetch(path, { method, headers, cache: "no-store" });
   } catch {
     throw new GarminFetchError(typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "unreachable");
   }
@@ -61,4 +61,9 @@ export async function fetchHrTrace(externalId: string): Promise<HrTrace | null> 
 
 export async function fetchStatus(): Promise<{ connected: boolean; name?: string | null; error?: GarminError }> {
   return get(`/api/intervals/status`);
+}
+
+/** Puts the coming runs on the intervals.icu calendar, which sends them to the watch. The server reads the plan itself. */
+export async function sendPlanToWatch(): Promise<{ added: number; removed: number }> {
+  return get(`/api/intervals/plan`, "POST");
 }

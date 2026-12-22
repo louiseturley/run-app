@@ -1,6 +1,8 @@
 // Talks to intervals.icu. Only the routes in src/app/api import this, so the API key never reaches the browser.
 // Docs: https://intervals.icu/api-docs.html. Auth is basic auth, username "API_KEY", password = the key.
-import type { GarminRun, Lap } from "../types";
+import type { GarminRun, Lap, PlannedSession } from "../types";
+import { addDays } from "../dates";
+import { watchChanges, watchWindow, type CalendarEvent } from "../watch";
 
 const BASE = "https://intervals.icu/api/v1";
 
@@ -19,12 +21,14 @@ export class IntervalsError extends Error {
   }
 }
 
-async function call<T>(path: string): Promise<T> {
+async function call<T>(path: string, send?: { method: "POST" | "PUT"; body: unknown }): Promise<T> {
   const cfg = intervalsConfig();
   if (!cfg) throw new IntervalsError(503, "not_configured");
   const auth = Buffer.from(`API_KEY:${cfg.apiKey}`).toString("base64");
   const res = await fetch(`${BASE}${path.replace("{athlete}", encodeURIComponent(cfg.athleteId))}`, {
-    headers: { Authorization: `Basic ${auth}`, Accept: "application/json" },
+    method: send?.method ?? "GET",
+    headers: { Authorization: `Basic ${auth}`, Accept: "application/json", ...(send ? { "Content-Type": "application/json" } : {}) },
+    body: send ? JSON.stringify(send.body) : undefined,
     cache: "no-store",
     signal: AbortSignal.timeout(15_000),
   });
@@ -156,4 +160,19 @@ export async function hrTraceOf(activityId: string): Promise<HrTrace | null> {
 export async function lapsOf(activityId: string): Promise<Lap[]> {
   const raw = await call<{ icu_intervals?: RawInterval[] | null }>(`/activity/${encodeURIComponent(activityId)}/intervals`);
   return (raw.icu_intervals ?? []).map(toLap).filter((l): l is Lap => l !== null);
+}
+
+/**
+ * Makes the intervals.icu calendar match the plan from today to the end of next week. intervals.icu then sends the
+ * next 7 days to Garmin. New copies go on before old ones come off, so a failure never leaves a run missing.
+ */
+export async function sendPlan(sessions: PlannedSession[], today: string): Promise<{ added: number; removed: number }> {
+  const { from, to } = watchWindow(today);
+  if (from > to) return { added: 0, removed: 0 };
+  // Look back two weeks as well, for a missed run that's been moved forward.
+  const calendar = await call<CalendarEvent[]>(`/athlete/{athlete}/events?oldest=${addDays(today, -14)}&newest=${to}&category=WORKOUT`);
+  const { add, remove } = watchChanges(sessions, calendar, today);
+  if (add.length) await call(`/athlete/{athlete}/events/bulk?upsert=true`, { method: "POST", body: add });
+  if (remove.length) await call(`/athlete/{athlete}/events/bulk-delete`, { method: "PUT", body: remove.map((e) => ({ id: e.id })) });
+  return { added: add.length, removed: remove.length };
 }

@@ -20,3 +20,10 @@ export async function refuseUnlessLouise(req: Request): Promise<Response | null>
   if (allowed && data.user.email?.toLowerCase() !== allowed) return Response.json({ error: "not_allowed" }, { status: 403 });
   return null;
 }
+
+/** The database as the caller sees it: her own rows only (row level security). Null when there's no database. */
+export function databaseFor(req: Request) {
+  const authorization = req.headers.get("authorization");
+  if (!url || !anonKey || !authorization) return null;
+  return createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: authorization } } });
+}

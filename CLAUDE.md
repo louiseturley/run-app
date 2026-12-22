@@ -41,6 +41,7 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 ## How syncing works
 
 - Garmin watch, then the Garmin Connect phone app, then intervals.icu (automatic push). The app never talks to Garmin directly.
+- Planned runs go the other way (22 Dec 2026, asked for by Louise, so she doesn't build workouts by hand): app, then the intervals.icu calendar, then Garmin Connect (intervals.icu sends the next 7 days), then the watch. `src/lib/watch.ts` writes the workouts and works out what to add and remove; `POST /api/intervals/plan` does it, reading the plan from Supabase. It covers today to the end of next week, from week 2 on (she built week 1 by hand), and runs when the app opens, when it's brought back after an hour, and after a run is moved, added, deleted, ticked or adjusted by the rules. A changed run is added afresh and the old copy removed. It only touches workouts it made (`external_id` starts with `run-app:`) or a copy with the same name on the same day. Gym isn't sent. Pace targets need the run threshold pace set in intervals.icu (5:00/km, set 22 Dec 2026). Jogs, strides and the time trial have wide pace ranges on purpose. Settings says whether the last send worked.
 - The app checks intervals.icu when it opens and when a run's tick is tapped. A PWA can't sync in the background.
 - Tick a run: show "Finding your run…", then either "Is this your run?" (distance, pace, time, rep check) or "Not on your Garmin yet" (Check again / Enter it myself).
 - Manual entry asks for distance and average pace only; time is worked out.
