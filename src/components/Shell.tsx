@@ -52,8 +52,8 @@ function SharedHeader() {
       <div style={{ maxWidth: 430, margin: "0 auto", padding: "var(--top-gap) 24px 12px" }}>
         <AppHeader onBack={inner ? back : undefined} cog={!settings} />
       </div>
-      {/* On Plan the switch is fixed under this, so the fade goes below that instead. */}
-      {!path.startsWith("/plan") && <Fade whenScrolled />}
+      {/* On Plan the switch is fixed under this, so any fade goes below that instead. */}
+      {!path.startsWith("/plan") && <Fade />}
     </div>
   );
 }

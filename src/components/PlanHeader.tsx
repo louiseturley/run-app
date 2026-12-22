@@ -32,8 +32,8 @@ export function PlanHeader({ view, onChange }: { view: PlanView; onChange?: (v: 
           onChange={(v) => onChange?.(v as PlanView)}
         />
       </div>
-      {/* On the overview the week headings stick under this, and they have the fade instead. */}
-      {view === "week" && <Fade whenScrolled />}
+      {/* On the overview the week headings stick under this, with a line of their own and no fade. */}
+      {view === "week" && <Fade />}
     </div>
   );
 }
