@@ -2,7 +2,7 @@
 // Home (Today tab): today's workout big, then this week as a stack of tickets.
 import Link from "next/link";
 import { GymSummary, gymKindLabel } from "@/components/GymParts";
-import { musclesOf } from "@/lib/gym";
+import { formatClassTime, musclesOf, placeOf } from "@/lib/gym";
 import { useRunTick } from "@/components/LogRunSheet";
 import { HeaderSpace, PageTitle, Num, Pill, SessionScale, TickButton } from "@/components/ui";
 import { formatDay, todayNZ, upNextDay } from "@/lib/dates";
@@ -25,15 +25,19 @@ export default function Home() {
   const heroRun = todayRuns.find((s) => s.status !== "done");
   const doneRuns = todayRuns.filter((s) => s.status === "done");
   const nextRun = sessions.filter((s) => s.date > today && s.status !== "done").sort(byDayOrder)[0];
-  const gymHero = !todayRuns.length && todayGyms.length ? todayGyms[0] : null;
+  // A done gym session shrinks to a "Complete" row, like a done run. While today's run is still to do it stays struck through under it.
+  const openGyms = todayGyms.filter((g) => !g.done);
+  const doneGyms = heroRun ? [] : todayGyms.filter((g) => g.done);
+  const anyDone = doneRuns.length > 0 || doneGyms.length > 0;
+  const gymHero = todayRuns.length ? null : (openGyms[0] ?? null);
   // What's next once today is done: a gym session if it comes before the next run (a run wins on the same day).
   const nextGym = gyms.filter((g) => g.date > today && !g.done).sort((a, b) => a.date.localeCompare(b.date))[0];
   const nextIsGym = nextGym && (!nextRun || nextGym.date < nextRun.date) ? nextGym : null;
 
   // The week's "Next up" pill goes on the next workout, gym included, but only when nothing today still needs doing.
-  const todayOpen = Boolean(heroRun || todayGyms.some((g) => !g.done));
+  const todayOpen = Boolean(heroRun || openGyms.length);
 
-  // On a rest day, or once today's run is done, "Up next · Saturday" is the heading above the next workout, in place of "Today".
+  // On a rest day, or once today's workout is done, "Up next · Saturday" is the heading above the next workout, in place of "Today".
   const next = !heroRun && !gymHero ? (nextIsGym ?? nextRun ?? null) : null;
 
   const counts = weekCounts(week, sessions, gyms);
@@ -41,10 +45,13 @@ export default function Home() {
   return (
     <main className="screen">
       <HeaderSpace />
-      {(heroRun || gymHero || (!next && !doneRuns.length)) && <PageTitle>Today</PageTitle>}
+      {(heroRun || gymHero || (!next && !anyDone)) && <PageTitle>Today</PageTitle>}
 
       {doneRuns.map((s) => (
-        <CompleteRow key={s.id} session={s} />
+        <CompleteRun key={s.id} session={s} />
+      ))}
+      {doneGyms.map((g) => (
+        <CompleteGym key={g.id} gym={g} />
       ))}
 
       {heroRun ? (
@@ -54,19 +61,19 @@ export default function Home() {
           extra={[...todayGyms.map((g) => <AlsoGym key={g.id} gym={g} onTick={() => toggleGym(g.id)} />)]}
         />
       ) : gymHero ? (
-        <GymHero gym={gymHero} onTick={() => toggleGym(gymHero.id)} others={todayGyms.slice(1)} onTickOther={toggleGym} />
+        <GymHero gym={gymHero} onTick={() => toggleGym(gymHero.id)} others={openGyms.slice(1)} onTickOther={toggleGym} />
       ) : (
         <>
-          {todayGyms.length > 0 && (
+          {openGyms.length > 0 && (
             <div style={{ marginTop: 8 }}>
-              {todayGyms.map((g) => (
+              {openGyms.map((g) => (
                 <AlsoGym key={g.id} gym={g} onTick={() => toggleGym(g.id)} />
               ))}
             </div>
           )}
           {next && <UpNext date={next.date} today={today} />}
           {nextIsGym ? <GymHero gym={nextIsGym} /> : nextRun && <RunHero session={nextRun} />}
-          {!nextRun && !nextIsGym && !doneRuns.length && (
+          {!nextRun && !nextIsGym && !anyDone && (
             <p style={{ marginTop: 30, fontSize: 22, fontWeight: "var(--display-weight)", letterSpacing: "-0.03em" }}>That’s the plan done.</p>
           )}
         </>
@@ -214,7 +221,7 @@ function GymHero({
   );
 }
 
-function CompleteRow({ session }: { session: PlannedSession }) {
+function CompleteRun({ session }: { session: PlannedSession }) {
   const { activities } = useStore();
   const look = lookOf(session);
   const h = headline(session);
@@ -223,32 +230,49 @@ function CompleteRow({ session }: { session: PlannedSession }) {
   const went = a ? howItWent(session, a) : null;
   const line = [a?.avg_pace_s_per_km ? `${pace(a.avg_pace_s_per_km)}/km avg` : "", a?.time_s ? clock(a.time_s) : "", went?.short ?? ""].filter(Boolean).join(" · ");
   return (
-    <Link
+    <CompleteRow
       href={`/session/${session.id}`}
-      aria-label={`${title(session)}, complete`}
+      look={look}
+      name={title(session)}
+      detail={`${h.big}${h.unit ?? ""}`}
+      line={line}
+      right={a?.distance_km ? `${formatKm(a.distance_km)}km` : undefined}
+    />
+  );
+}
+
+/** "Pull Gym" with what it worked under it, or for a class its time and place. */
+function CompleteGym({ gym }: { gym: GymSession }) {
+  const t = gym.is_class ? formatClassTime(gym.class_time) : null;
+  const line = (gym.is_class ? [t ? `${t.time} ${t.ampm}` : "", placeOf(gym)] : musclesOf(gym)).filter(Boolean).join(" · ");
+  return <CompleteRow href={`/gym/${gym.id}`} look={LOOKS.gym} name={gym.name} detail="Gym" line={line} />;
+}
+
+/** A finished workout, small, at the top of Home. */
+function CompleteRow({ href, look, name, detail, line, right }: { href: string; look: typeof LOOKS.gym; name: string; detail: string; line: string; right?: string }) {
+  return (
+    <Link
+      href={href}
+      aria-label={`${name}, complete`}
       className="press"
       style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 32, paddingBottom: 30, borderBottom: `1px solid ${DIVIDER}` }}
     >
       <span style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
         <span style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
-        <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: look.color === LOOKS.easy.color ? "#4B57E8" : look.color }}>
-          <span style={{ width: 18, height: 18, borderRadius: 9, background: look.color, color: look.pillText, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M5 12.5l4.5 4.5L19 7.5" />
-            </svg>
+          <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: look.color === LOOKS.easy.color ? "#4B57E8" : look.color }}>
+            <span style={{ width: 18, height: 18, borderRadius: 9, background: look.color, color: look.pillText, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+            Complete
           </span>
-          Complete
-        </span>
-        <span style={{ fontSize: 21, lineHeight: 1.2, fontWeight: "var(--name-weight)", letterSpacing: "-0.03em" }}>
-          {title(session)}{" "}
-          <span style={{ color: GREY }}>
-            {h.big}
-            {h.unit}
+          <span style={{ fontSize: 21, lineHeight: 1.2, fontWeight: "var(--name-weight)", letterSpacing: "-0.03em" }}>
+            {name} <span style={{ color: GREY }}>{detail}</span>
           </span>
+          {line && <span style={{ fontSize: 13, color: GREY }}>{line}</span>}
         </span>
-        {line && <span style={{ fontSize: 13, color: GREY }}>{line}</span>}
-        </span>
-        {a?.distance_km ? <span style={{ fontSize: 16, fontWeight: 500, paddingBottom: 3, flexShrink: 0 }}>{formatKm(a.distance_km)}km</span> : null}
+        {right && <span style={{ fontSize: 16, fontWeight: 500, paddingBottom: 3, flexShrink: 0 }}>{right}</span>}
       </span>
     </Link>
   );
