@@ -37,7 +37,7 @@ export default function Home() {
   // The week's "Next up" pill goes on the next workout, gym included, but only when nothing today still needs doing.
   const todayOpen = Boolean(heroRun || openGyms.length);
 
-  // On a rest day, or once today's workout is done, "Up next · Saturday" is the heading above the next workout, in place of "Today".
+  // On a rest day, or once today's workout is done, "Up next" is the heading above the next workout, in place of "Today". The day starts the line under it.
   const next = !heroRun && !gymHero ? (nextIsGym ?? nextRun ?? null) : null;
 
   const counts = weekCounts(week, sessions, gyms);
@@ -71,8 +71,8 @@ export default function Home() {
               ))}
             </div>
           )}
-          {next && <UpNext date={next.date} today={today} />}
-          {nextIsGym ? <GymHero gym={nextIsGym} /> : nextRun && <RunHero session={nextRun} />}
+          {next && <PageTitle style={{ marginTop: 24 }}>Up next</PageTitle>}
+          {nextIsGym ? <GymHero gym={nextIsGym} day={upNextDay(nextIsGym.date, today)} /> : nextRun && <RunHero session={nextRun} day={upNextDay(nextRun.date, today)} />}
           {!nextRun && !nextIsGym && !anyDone && (
             <p style={{ marginTop: 30, fontSize: 22, fontWeight: "var(--display-weight)", letterSpacing: "-0.03em" }}>That’s the plan done.</p>
           )}
@@ -91,21 +91,25 @@ export default function Home() {
   );
 }
 
-/** "Up next · Saturday", the heading above the next workout. */
-function UpNext({ date, today }: { date: string; today: string }) {
+/** "Saturday: Long run", the line under "Up next": the day regular, the name medium and darker. */
+function DayLine({ day, name, rest }: { day: string; name: string; rest?: string }) {
   return (
-    <PageTitle style={{ marginTop: 24 }}>
-      Up next · <span style={{ color: GREY }}>{upNextDay(date, today)}</span>
-    </PageTitle>
+    <span style={{ fontWeight: 400 }}>
+      {day} <span style={{ color: INK, fontWeight: 500 }}>{name}</span>
+      {rest}
+    </span>
   );
 }
 
+/** Today's run with its tick, or (with a day and no onTick) the next one coming up. */
 function RunHero({
   session,
+  day,
   onTick,
   extra,
 }: {
   session: PlannedSession;
+  day?: string;
   onTick?: () => void;
   extra?: React.ReactNode[];
 }) {
@@ -118,10 +122,14 @@ function RunHero({
     <section aria-label={onTick ? "Today’s session" : "Next session"} style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>
       <Link href={`/session/${session.id}`} style={{ display: "contents" }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 500, color: GREY }}>
-          <span>
-            {title(session)}
-            {session.source === "manual" && " · Manual"}
-          </span>
+          {day ? (
+            <DayLine day={day} name={title(session)} rest={session.source === "manual" ? " · Manual" : undefined} />
+          ) : (
+            <span>
+              {title(session)}
+              {session.source === "manual" && " · Manual"}
+            </span>
+          )}
           <span>{minutes(session)}min</span>
         </div>
       </Link>
@@ -167,21 +175,26 @@ function AlsoGym({ gym, onTick }: { gym: GymSession; onTick: () => void }) {
   );
 }
 
-/** Today's gym session with its tick, or (with no onTick) the next one coming up. */
+/** Today's gym session with its tick, or (with a day and no onTick) the next one coming up. */
 function GymHero({
   gym,
+  day,
   onTick,
   others = [],
   onTickOther,
 }: {
   gym: GymSession;
+  day?: string;
   onTick?: () => void;
   others?: GymSession[];
   onTickOther?: (id: string) => void;
 }) {
-  // Strength sessions with muscles picked: "Gym · strength" goes under the name. For classes and the rest it's above.
-  const plain = !gym.is_class && musclesOf(gym).length > 0;
-  const kindLine = (
+  // Strength sessions with muscles picked: "Gym · strength" goes under the name. For classes and the rest it's above,
+  // and always when it's up next, as the day starts that line.
+  const plain = !day && !gym.is_class && musclesOf(gym).length > 0;
+  const kindLine = day ? (
+    <DayLine day={day} name="Gym" rest={` · ${gymKindLabel(gym)}`} />
+  ) : (
     <span>
       <span style={{ color: INK, fontWeight: 600 }}>Gym</span> · {gymKindLabel(gym)}
     </span>
