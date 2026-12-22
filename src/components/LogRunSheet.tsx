@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Sheet } from "./ui";
 import { addDays, formatDay } from "@/lib/dates";
-import { clock, km, pace } from "@/lib/format";
+import { clock, pace, runKm } from "@/lib/format";
 import { candidates, parseKm, parsePace, repCheck } from "@/lib/garmin";
 import { fetchLaps, GarminFetchError, type GarminError } from "@/lib/intervals";
 import { GREY, INK, LOOKS, headline, title } from "@/lib/session";
@@ -161,7 +161,7 @@ function Found({ session, run, laps, onYes, onNo }: { session: PlannedSession; r
       <h2 style={h2}>Is this your run?</h2>
       <Source color={LOOKS.interval.color}>From your Garmin · {run.start_time}</Source>
       <div style={{ ...box, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginTop: 22, padding: "18px 16px" }}>
-        <Stat value={km(run.distance_km)} unit="km" label="Distance" />
+        <Stat value={runKm(run.distance_km)} unit="km" label="Distance" />
         <Stat value={pace(run.avg_pace_s_per_km)} unit="/km" label="Avg pace" />
         <Stat value={clock(run.time_s)} unit="" label="Time" />
       </div>

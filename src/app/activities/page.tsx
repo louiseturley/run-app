@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { HeaderSpace, Segmented, SessionScale } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
-import { clock, km, pace } from "@/lib/format";
+import { clock, pace, runKm } from "@/lib/format";
 import { gymLine } from "@/lib/gym";
 import { GREY, INK, headline, isQuality, shoeOf, title } from "@/lib/session";
 import { useStore } from "@/lib/store";
@@ -102,7 +102,7 @@ function RunCard({ run, activity }: { run: PlannedSession; activity: Activity | 
   const h = headline(run);
   const stats = activity
     ? [
-        { value: activity.distance_km ? km(activity.distance_km) : "—", unit: activity.distance_km ? "km" : "", label: "Distance" },
+        { value: activity.distance_km ? runKm(activity.distance_km) : "—", unit: activity.distance_km ? "km" : "", label: "Distance" },
         { value: activity.avg_pace_s_per_km ? pace(activity.avg_pace_s_per_km) : "—", unit: activity.avg_pace_s_per_km ? "/km" : "", label: "Avg pace" },
         { value: activity.time_s ? clock(activity.time_s) : "—", unit: "", label: "Time" },
       ]

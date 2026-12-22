@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { TickButton } from "./ui";
 import { useSlow } from "./useGreyBoxes";
 import { addDays } from "@/lib/dates";
-import { clock, km, pace } from "@/lib/format";
+import { clock, pace, runKm } from "@/lib/format";
 import { actualRows, fitLaps, laterFinds, needsSplitsTip, recoveriesRow, splitNote, type ActualRow } from "@/lib/garmin";
 import { howItWent } from "@/lib/howItWent";
 import { fetchHrTrace, fetchLaps, type HrTrace } from "@/lib/intervals";
@@ -38,7 +38,7 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
   };
 
   const stats: { value: string; unit: string; label: string }[] = [];
-  if (activity?.distance_km) stats.push({ value: km(activity.distance_km), unit: "km", label: "Distance" });
+  if (activity?.distance_km) stats.push({ value: runKm(activity.distance_km), unit: "km", label: "Distance" });
   if (activity?.avg_pace_s_per_km) stats.push({ value: pace(activity.avg_pace_s_per_km), unit: "/km", label: "Avg pace" });
   if (activity?.time_s) stats.push({ value: clock(activity.time_s), unit: "", label: "Time" });
   if (activity?.avg_hr) stats.push({ value: String(activity.avg_hr), unit: "bpm", label: "Avg HR" });
@@ -365,7 +365,7 @@ function FoundLater({
         Found on your Garmin · {run.start_time}
       </span>
       <span style={{ fontSize: 20, lineHeight: 1.2, letterSpacing: "-0.02em" }}>
-        {km(run.distance_km)}km at {pace(run.avg_pace_s_per_km)}/km{splitNote(session, laps)}.
+        {runKm(run.distance_km)}km at {pace(run.avg_pace_s_per_km)}/km{splitNote(session, laps)}.
       </span>
       <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
         <button

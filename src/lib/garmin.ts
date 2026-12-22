@@ -81,6 +81,8 @@ export interface LapFit {
   roles: Role[] | null;
   /** The work reps, in order. */
   work: Lap[];
+  /** The laps each rep was joined from: one, or several when Auto Lap cut it at each km. */
+  parts: Lap[][];
   /** The warm up and cool down, each as one lap even when the watch split them (auto laps every km). */
   wu: Lap | null;
   cd: Lap | null;
@@ -125,7 +127,35 @@ function foldBlips(laps: Lap[]): Lap[] {
   return out;
 }
 
-const none = (work: Lap[] = []): LapFit => ({ roles: null, work, wu: null, cd: null, rec: [] });
+const none = (work: Lap[] = [], parts: Lap[][] = []): LapFit => ({ roles: null, work, parts, wu: null, cd: null, rec: [] });
+
+/** A lap the watch started by itself at 1km (Auto Lap), rather than at the end of a step. */
+const isAutoLap = (l: Lap) => Math.abs(l.distance_m - 1000) <= 30;
+
+/**
+ * The reps, in order, each as one lap. Auto Lap cuts a rep longer than 1km into 1km laps and a remainder (an 8min
+ * block is 1km and about 600m), so quick laps in a row are joined when they add up to a rep.
+ */
+function findReps(laps: Lap[], t: NonNullable<ReturnType<typeof repTarget>>, count: number): { lap: Lap; from: number; to: number }[] {
+  const out: { lap: Lap; from: number; to: number }[] = [];
+  const quick = (l: Lap) => l.avg_pace_s_per_km !== null && l.avg_pace_s_per_km <= t.slowest;
+  for (let i = 0; i < laps.length && out.length < count; i++) {
+    let best: { to: number; off: number } | null = null;
+    let total = 0;
+    for (let j = i; j < laps.length && quick(laps[j]); j++) {
+      total += t.by === "distance" ? laps[j].distance_m : laps[j].time_s;
+      const off = Math.abs(total - t.value) / t.value;
+      if (off <= 0.15 && (!best || off < best.off)) best = { to: j, off };
+      // Only a lap the watch cut at 1km carries on into the next one.
+      if (total >= t.value * 1.15 || !isAutoLap(laps[j])) break;
+    }
+    if (best) {
+      out.push({ lap: joinLaps(laps.slice(i, best.to + 1))!, from: i, to: best.to });
+      i = best.to;
+    }
+  }
+  return out;
+}
 
 /** Finds the work reps among the laps, and the warm up, jogs and cool down around them. */
 export function fitLaps(p: Prescription, raw: Lap[] | null | undefined): LapFit {
@@ -138,29 +168,24 @@ export function fitLaps(p: Prescription, raw: Lap[] | null | undefined): LapFit 
     if (layout.length === laps.length) {
       const of = (role: Role) => laps.filter((_, i) => layout[i] === role);
       const n = repCount(p);
-      return { roles: layout, work: of("work"), wu: joinLaps(of("wu")), cd: joinLaps(of("cd")), rec: of("rec").slice(0, Math.max(n - 1, 0)) };
+      return { roles: layout, work: of("work"), parts: of("work").map((l) => [l]), wu: joinLaps(of("wu")), cd: joinLaps(of("cd")), rec: of("rec").slice(0, Math.max(n - 1, 0)) };
     }
   }
 
   // Otherwise spot the reps by distance (or time) and pace.
   const t = repTarget(p);
   if (!t) return none();
-  const at = laps
-    .map((l, i) => ({ l, i }))
-    .filter(({ l }) => {
-      const v = t.by === "distance" ? l.distance_m : l.time_s;
-      return Math.abs(v - t.value) / t.value <= 0.15 && l.avg_pace_s_per_km !== null && l.avg_pace_s_per_km <= t.slowest;
-    })
-    .slice(0, repCount(p));
-  const work = at.map(({ l }) => l);
+  const at = findReps(laps, t, repCount(p));
+  const work = at.map(({ lap }) => lap);
+  const parts = at.map(({ from, to }) => laps.slice(from, to + 1));
   // Only name the laps around the reps when every rep was found; a missing rep would be taken for a jog.
-  if (!at.length || at.length < repCount(p)) return none(work);
+  if (!at.length || at.length < repCount(p)) return none(work, parts);
 
-  const first = at[0].i;
-  const last = at[at.length - 1].i;
+  const first = at[0].from;
+  const last = at[at.length - 1].to;
   const rec: Lap[] = [];
   for (let k = 0; k < at.length - 1; k++) {
-    const between = joinLaps(laps.slice(at[k].i + 1, at[k + 1].i));
+    const between = joinLaps(laps.slice(at[k].to + 1, at[k + 1].from));
     if (between) rec.push(between);
   }
   // A jog straight after the last rep, the same length as the others, isn't part of the cool down.
@@ -171,7 +196,7 @@ export function fitLaps(p: Prescription, raw: Lap[] | null | undefined): LapFit 
     const avgTime = rec.reduce((d, l) => d + l.time_s, 0) / rec.length;
     if (Math.abs(jog.distance_m - avgDist) / avgDist <= 0.25 || Math.abs(jog.time_s - avgTime) / avgTime <= 0.25) after = after.slice(1);
   }
-  return { roles: null, work, wu: joinLaps(laps.slice(0, first)), cd: joinLaps(after), rec };
+  return { roles: null, work, parts, wu: joinLaps(laps.slice(0, first)), cd: joinLaps(after), rec };
 }
 
 // ---------- What the screens show ----------
@@ -263,8 +288,8 @@ export function actualRows(session: PlannedSession, activity: Activity | null): 
   const wholeRun = whole(false);
 
   const easyPlan = (min: number) => `Plan ${clock(min * 60)} · ${band(EASY_BAND)} easy`;
-  const wu: ActualRow = { label: "Warm up", plan: easyPlan(WARMUP_MIN), color: LAVENDER, actual: lapActual(fit.wu ?? undefined) };
-  const cd: ActualRow = { label: "Cool down", plan: easyPlan(COOLDOWN_MIN), color: LAVENDER, actual: lapActual(fit.cd ?? undefined) };
+  const wu: ActualRow = { label: "Warm up", plan: `Plan ${clock(WARMUP_MIN * 60)} · easy`, color: LAVENDER, actual: lapActual(fit.wu ?? undefined) };
+  const cd: ActualRow = { label: "Cool down", plan: `Plan ${clock(COOLDOWN_MIN * 60)} · easy`, color: LAVENDER, actual: lapActual(fit.cd ?? undefined) };
   const rec = fit.rec;
 
   if (session.source === "manual") {

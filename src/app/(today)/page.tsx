@@ -7,7 +7,7 @@ import { useRunTick } from "@/components/LogRunSheet";
 import { HeaderSpace, PageTitle, Num, Pill, SessionScale, TickButton } from "@/components/ui";
 import { formatDay, todayNZ, upNextDay } from "@/lib/dates";
 import { weekOf } from "@/lib/plan";
-import { clock, km as formatKm, pace } from "@/lib/format";
+import { clock, km as formatKm, pace, runKm } from "@/lib/format";
 import { howItWent } from "@/lib/howItWent";
 import { DIVIDER, GREY, INK, LOOKS, cells, headline, lookOf, minutes, ticketTitle, title } from "@/lib/session";
 import { useStore } from "@/lib/store";
@@ -236,7 +236,7 @@ function CompleteRun({ session }: { session: PlannedSession }) {
       name={title(session)}
       detail={`${h.big}${h.unit ?? ""}`}
       line={line}
-      right={a?.distance_km ? `${formatKm(a.distance_km)}km` : undefined}
+      right={a?.distance_km ? `${runKm(a.distance_km)}km` : undefined}
     />
   );
 }

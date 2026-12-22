@@ -43,7 +43,7 @@ describe("export for Claude", () => {
   });
 
   it("lists the run, the change, the gym and a faster session", () => {
-    expect(out.markdown).toContain("Intervals (5×600m at 4:25–4:35/km, 400m easy jog): 8.3km, 50:45, 6:06/km avg, HR 150 avg, 178 max · from Garmin");
+    expect(out.markdown).toContain("Intervals (5×600m at 4:25–4:35/km, 400m easy jog): 8.30km, 50:45, 6:06/km avg, HR 150 avg, 178 max · from Garmin");
     expect(out.markdown).toContain("rule 1.8: Intervals 3secs/km faster from week 4.");
     expect(out.markdown).toContain("Gym: Pull (Back, Biceps, Abs)");
     expect(out.markdown).toContain("at 4:22–4:32/km, 400m easy jog (plan made this faster; was 4×800m at 4:25–4:35/km, 400m easy jog)");

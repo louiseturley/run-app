@@ -1,7 +1,7 @@
 // Export for Claude (stage 6): the plan as it now stands, results so far and the change log,
 // as markdown with the same data as JSON at the end, for Louise's running chat.
 import { formatDay } from "./dates";
-import { band, clock, km, pace } from "./format";
+import { band, clock, pace, runKm } from "./format";
 import { fitLaps } from "./garmin";
 import { musclesOf, placeOf } from "./gym";
 import { howItWent } from "./howItWent";
@@ -100,7 +100,7 @@ export function buildExport({ sessions, gyms, activities, adjustments, today }: 
   if (!results.length) md.push("No runs logged yet.");
   for (const { s, a, reps, how } of results) {
     const bits = [
-      a.distance_km ? `${km(a.distance_km)}km` : null,
+      a.distance_km ? `${runKm(a.distance_km)}km` : null,
       a.time_s ? clock(a.time_s) : null,
       a.avg_pace_s_per_km ? `${pace(a.avg_pace_s_per_km)}/km avg` : null,
       a.avg_hr ? `HR ${a.avg_hr} avg${a.max_hr ? `, ${a.max_hr} max` : ""}` : null,

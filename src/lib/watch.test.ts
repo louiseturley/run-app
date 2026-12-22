@@ -17,27 +17,27 @@ describe("workout text", () => {
     expect(watchName(get("w02-quality_a"))).toBe("W2 R1 - Intervals 6x600m");
     expect(watchText(rx(get("w02-quality_a")))).toBe(
       [
-        "- Warm up 12m 6:30-6:00/km Pace intensity=warmup",
+        "- Warm up 12m intensity=warmup",
         "",
         "6x",
         "- Fast run 0.6km 4:35-4:25/km Pace intensity=interval",
-        "- Easy jog 0.4km 8:30-6:00/km Pace intensity=recovery",
+        "- Easy jog 0.4km intensity=recovery",
         "",
-        "- Cool down 10m 6:30-6:00/km Pace intensity=cooldown",
+        "- Cool down 10m intensity=cooldown",
       ].join("\n"),
     );
   });
 
   it("writes the rest of week 2", () => {
-    expect(watchText(rx(get("w02-quality_b")))).toContain("3x\n- Threshold 8m 5:05-4:58/km Pace intensity=interval\n- Easy jog 2m 8:30-6:00/km");
+    expect(watchText(rx(get("w02-quality_b")))).toContain("3x\n- Threshold 8m 5:05-4:58/km Pace intensity=interval\n- Easy jog 2m intensity=recovery");
     expect(watchText(rx(get("w02-easy")))).toContain("- Easy run 35m 6:30-6:00/km Pace\n\n4x\n- Stride 20s ");
     expect(watchText(rx(get("w02-long")))).toBe("- Long run 60m 6:35-6:05/km Pace");
   });
 
-  it("gives every step in all 16 weeks a length and a pace", () => {
+  it("gives every step in all 16 weeks a length, and a pace unless it is a warm up, jog or cool down", () => {
     for (const s of all) {
       for (const line of watchText(rx(s)).split("\n")) {
-        expect(line, `${s.id}: ${line}`).toMatch(/^$|^\d+x$|^- [A-Z][a-z ]+ [\d.]+(km|m|s) \d+:\d\d-\d+:\d\d\/km Pace( intensity=\w+)?$/);
+        expect(line, `${s.id}: ${line}`).toMatch(/^$|^\d+x$|^- [A-Z][a-z ]+ [\d.]+(km|m|s) (\d+:\d\d-\d+:\d\d\/km Pace( intensity=interval)?|intensity=(warmup|recovery|cooldown))$/);
       }
       expect(watchName(s)).not.toContain("undefined");
     }

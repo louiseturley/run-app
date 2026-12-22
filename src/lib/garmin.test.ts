@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { actualRows, candidates, fitLaps, laterFinds, needsSplitsTip, parseKm, parsePace, recoveriesRow, repCheck, splitNote } from "./garmin";
+import { seedSessions } from "./plan";
 import { toHrTrace, toLap, toRun } from "./server/intervals";
 import type { Activity, GarminRun, Lap, PlannedSession } from "./types";
 
@@ -139,6 +140,47 @@ describe("fitLaps", () => {
     expect(recoveriesRow(intervals, real)).toMatchObject({ label: "Recoveries", plan: "4 × 400m jog", actual: { main: "7:46/km", sub: "3:06" } });
   });
 
+  // Louise's real week 1 threshold (23 Dec 2026): Auto Lap cut each 8min block in two at 1km. Times, paces and heart
+  // rates are as intervals.icu shows them; distances are worked out from time and pace.
+  const realThreshold: Lap[] = [
+    [1005, 431, 429, 121], [661, 289, 437, 127],
+    [1000, 301, 301, 158], [611, 179, 293, 171], [238, 121, 509, 154],
+    [993, 289, 291, 168], [642, 190, 296, 177], [293, 121, 413, 167],
+    [995, 390, 392, 159], [508, 209, 411, 162], [24, 10, 411, 165],
+  ].map(([distance_m, time_s, avg_pace_s_per_km, avg_hr]) => ({ distance_m, time_s, avg_pace_s_per_km, avg_hr, max_hr: null }));
+
+  it("joins threshold blocks that Auto Lap cut at 1km", () => {
+    const fit = fitLaps(threshold.prescription, realThreshold);
+    expect(fit.work.map((l) => l.time_s)).toEqual([480, 479]);
+    expect(fit.work.map((l) => l.avg_pace_s_per_km)).toEqual([298, 293]);
+    expect(fit.wu?.time_s).toBe(720);
+    expect(fit.rec.map((l) => l.time_s)).toEqual([121]);
+    expect(fit.cd?.time_s).toBe(609);
+    const real = activity({ source: "garmin", laps: realThreshold });
+    expect(actualRows(threshold, real).every((r) => r.actual !== null)).toBe(true);
+    expect(needsSplitsTip(threshold, real)).toBe(false);
+  });
+
+  it("finds every longer rep in the plan with Auto Lap on", () => {
+    // What the watch records for a step: 1km laps, then what's left.
+    const cut = (metres: number, sPerKm: number): Lap[] => {
+      const out: Lap[] = [];
+      for (let left = metres; left > 0; left -= 1000) out.push(lap(Math.min(left, 1000), Math.round((Math.min(left, 1000) * sPerKm) / 1000)));
+      return out;
+    };
+    const long = seedSessions().filter((s) => ["interval", "threshold", "tempo", "goal_pace", "time_trial"].includes(s.prescription.type));
+    for (const s of long) {
+      const p = s.prescription;
+      const n = p.reps ?? p.blocks ?? 1;
+      const sPerKm = p.band_s_per_km?.[1] ?? p.goal_s_per_km ?? 280;
+      const metres = p.rep_m ?? (p.block_km ?? p.distance_km ?? 0) * 1000;
+      const rep = Math.round(metres || (p.block_min! * 60_000) / sPerKm);
+      const laps = [...cut(1850, 390), ...Array.from({ length: n }, () => [...cut(rep, sPerKm), ...cut(350, 450)]).flat(), ...cut(1540, 390)];
+      const work = fitLaps(p, laps).work;
+      expect(work.map((l) => Math.abs(l.distance_m - rep) < 5), s.id).toEqual(Array(n).fill(true));
+    }
+  });
+
   it("finds nothing in a run with no laps", () => {
     expect(fitLaps(threshold.prescription, null).work).toEqual([]);
     expect(fitLaps(threshold.prescription, [lap(7100, 2300)]).work).toEqual([]);
@@ -159,7 +201,7 @@ describe("what the screens show", () => {
   it("plan against actual, with laps", () => {
     const rows = actualRows(threshold, activity({ source: "garmin", laps: thresholdLaps }));
     expect(rows.map((r) => r.label)).toEqual(["Warm up", "Block 1", "Recovery", "Block 2", "Cool down"]);
-    expect(rows[0].plan).toBe("Plan 12:00 · 6:00–6:30 easy");
+    expect(rows[0].plan).toBe("Plan 12:00 · easy");
     expect(rows[1]).toMatchObject({ plan: "Plan 8:00 · 4:58–5:05", actual: { main: "5:02/km", sub: "8:00" } });
   });
 

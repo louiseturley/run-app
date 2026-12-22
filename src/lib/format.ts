@@ -28,6 +28,11 @@ export function km(n: number): string {
   return (Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, "");
 }
 
+/** 6.968 -> "6.97": a finished run's distance, always to 2 decimal places like Garmin. Estimates and weekly totals use km(). */
+export function runKm(n: number): string {
+  return n.toFixed(2);
+}
+
 const WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 export function word(n: number): string {
   return WORDS[n] ?? String(n);

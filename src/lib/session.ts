@@ -156,9 +156,13 @@ export function headline(s: PlannedSession): { big: string; unit: string } {
   }
 }
 
-const JOG_400M_MIN = 2.5; // about 6:15/km
+// Louise's own easy paces, from the laps of her first two runs (21 and 23 Dec 2026). For estimates only, never targets:
+// warm ups, jogs and cool downs have no pace to hit.
+const WARMUP_PACE = 410; // 6:50/km, warm ups and cool downs
+const JOG_PACE = 465; // 7:45/km, jogs between reps
+const JOG_400M_MIN = (0.4 * JOG_PACE) / 60; // about 3:05
 const STRIDE_MIN = (20 + 60) / 60; // 20 secs fast, 60 secs walk or jog
-const EASY_PACE = 375; // for distance estimates only
+const EASY_PACE = 375; // easy and long runs, for distance estimates only
 const TRIAL_PACE = 285;
 
 function repMinutes(p: Prescription): number {
@@ -204,17 +208,19 @@ export function minutes(s: PlannedSession): number {
 export function estimateKm(s: PlannedSession): number {
   const p = rx(s);
   const easyKm = (min: number) => (min * 60) / EASY_PACE;
-  const wucd = easyKm(WARMUP_MIN + COOLDOWN_MIN);
+  const jogKm = (min: number) => (min * 60) / JOG_PACE;
+  const wucd = ((WARMUP_MIN + COOLDOWN_MIN) * 60) / WARMUP_PACE;
+  // A jog after every rep, the last one too, as in the watch workouts and in minutes().
   const n = repCount(p);
   switch (p.type) {
     case "interval":
-      return wucd + (n * p.rep_m!) / 1000 + (n - 1) * 0.4;
+      return wucd + (n * p.rep_m!) / 1000 + n * 0.4;
     case "threshold":
-      return wucd + (n * p.block_min! * 60) / mid(p.band_s_per_km!) + easyKm((n - 1) * recoveryMinutes(p));
+      return wucd + (n * p.block_min! * 60) / mid(p.band_s_per_km!) + jogKm(n * recoveryMinutes(p));
     case "tempo":
       return wucd + (p.block_min! * 60) / mid(p.band_s_per_km!);
     case "goal_pace":
-      return wucd + n * p.block_km! + easyKm((n - 1) * recoveryMinutes(p));
+      return wucd + n * p.block_km! + jogKm(n * recoveryMinutes(p));
     case "time_trial":
       return wucd + p.distance_km!;
     case "race":
@@ -384,8 +390,8 @@ export function steps(s: PlannedSession): StepItem[] {
   const p = rx(s);
   const color = lookOf(s).color;
   const easyBand = `${band(EASY_BAND)}/km, easy`;
-  const wu: Step = { label: "Warm up", sub: easyBand, right: clock(WARMUP_MIN * 60), color: LAVENDER };
-  const cd: Step = { label: "Cool down", sub: easyBand, right: clock(COOLDOWN_MIN * 60), color: LAVENDER };
+  const wu: Step = { label: "Warm up", sub: "Easy, any pace", right: clock(WARMUP_MIN * 60), color: LAVENDER };
+  const cd: Step = { label: "Cool down", sub: "Easy, any pace", right: clock(COOLDOWN_MIN * 60), color: LAVENDER };
   const strides = (count: number): StepItem => ({
     repeat: count,
     steps: [
@@ -403,7 +409,7 @@ export function steps(s: PlannedSession): StepItem[] {
           repeat: p.reps!,
           steps: [
             { label: "Fast run", sub: `${band(p.band_s_per_km!)}/km`, right: `${p.rep_m}m`, color, work: true },
-            { label: "Easy jog", sub: "About 2:30, keep moving", right: "400m", color: LAVENDER },
+            { label: "Easy jog", sub: "About 3min, any pace", right: "400m", color: LAVENDER },
           ],
         },
         cd,

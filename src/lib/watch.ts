@@ -1,9 +1,9 @@
 // Planned runs as watch workouts. The server puts these on the intervals.icu calendar, and intervals.icu
 // sends the next 7 days on to Garmin Connect and the watch. Plain functions, tested in watch.test.ts.
 //
-// Workout text notes: "m" means minutes in intervals.icu, so distances are always in km. Every step has a pace,
-// because one step without a target can drop the targets from the rest. Where the plan doesn't care about pace
-// (jogs, strides, the time trial) the range is wide, so the watch doesn't nag.
+// Workout text notes: "m" means minutes in intervals.icu, so distances are always in km. Warm ups, jogs and
+// cool downs are open steps with no pace, so the watch never nags (tested on Louise's watch, 23 Dec 2026: the fast
+// runs keep their paces). Strides and the time trial have a wide range.
 import { addDays, mondayOf } from "./dates";
 import { pace } from "./format";
 import { COOLDOWN_MIN, EASY_BAND, RACE_GOAL_S, WARMUP_MIN } from "./plan";
@@ -14,13 +14,14 @@ import type { PlannedSession, Prescription } from "./types";
 export const WATCH_FROM = "2026-12-28";
 
 const PREFIX = "run-app:";
-const JOG: [number, number] = [360, 510]; // 6:00 to 8:30/km
-const WALK_OR_JOG: [number, number] = [360, 900];
 const STRIDE: [number, number] = [180, 300];
 const TRIAL: [number, number] = [255, 315]; // hard and even: wide enough to run by feel
 const GOAL_WINDOW = 3; // docs/rules.md section 2: goal pace minus 3 to plus 3
 
 type Intensity = "warmup" | "interval" | "recovery" | "cooldown";
+
+/** "- Warm up 12m intensity=warmup": a length and nothing to hit. */
+const open = (label: string, length: string, intensity: Intensity) => `- ${label} ${length} intensity=${intensity}`;
 
 /** "- Fast run 0.6km 4:35-4:25/km Pace intensity=interval" */
 function step(label: string, length: string, [fast, slow]: [number, number], intensity?: Intensity): string {
@@ -32,9 +33,9 @@ const goalBand = (g: number): [number, number] => [g - GOAL_WINDOW, g + GOAL_WIN
 
 /** The workout in intervals.icu's text format. Same steps as "Step by step" in the app (session.ts). */
 export function watchText(p: Prescription): string {
-  const wu = step("Warm up", `${WARMUP_MIN}m`, EASY_BAND, "warmup");
-  const cd = step("Cool down", `${COOLDOWN_MIN}m`, EASY_BAND, "cooldown");
-  const jog = (length: string) => step("Easy jog", length, JOG, "recovery");
+  const wu = open("Warm up", `${WARMUP_MIN}m`, "warmup");
+  const cd = open("Cool down", `${COOLDOWN_MIN}m`, "cooldown");
+  const jog = (length: string) => open("Easy jog", length, "recovery");
   // A blank line goes around every repeat, or intervals.icu reads the steps after it as part of the repeat.
   const join = (...parts: string[]) => parts.join("\n\n");
 
@@ -60,7 +61,7 @@ export function watchText(p: Prescription): string {
     default: {
       const easy = step("Easy run", `${p.minutes}m`, EASY_BAND);
       if (!p.strides) return easy;
-      return join(easy, repeat(p.strides, [step("Stride", "20s", STRIDE, "interval"), step("Walk or jog", "1m", WALK_OR_JOG, "recovery")]));
+      return join(easy, repeat(p.strides, [step("Stride", "20s", STRIDE, "interval"), open("Walk or jog", "1m", "recovery")]));
     }
   }
 }

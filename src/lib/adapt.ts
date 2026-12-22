@@ -97,9 +97,9 @@ export function adjustedFor(s: PlannedSession, changes: SpeedChange[], trial: Tr
 export function trialReading(p: Prescription, laps: Lap[] | null): { time_s: number; split: number | null } | null {
   if (!laps?.length || !p.distance_km) return null;
   const target = p.distance_km * 1000;
-  const one = fitLaps(p, laps).work[0];
-  let parts: Lap[] = one ? [one] : [];
-  if (!one) {
+  // Kept as separate laps when Auto Lap cut the trial at each km, so the split can be worked out.
+  let parts: Lap[] = fitLaps(p, laps).parts[0] ?? [];
+  if (!parts.length) {
     // Consecutive quick laps that add up to the trial distance.
     for (let i = 0; i < laps.length && !parts.length; i++) {
       let d = 0;
