@@ -13,6 +13,10 @@ import { byDayOrder } from "@/lib/week";
 /** Space above a week's heading: at rest, and once it's stuck under the switch. */
 const HEAD_GAP = 32;
 const STUCK_GAP = 8;
+/** The days fade out over this height as they pass under a stuck heading. At rest it only covers
+    the empty space above the first day's bar and text (LIST_GAP plus the row's own 12px). */
+const FADE = 20;
+const LIST_GAP = 8;
 
 export default function AllWeeks() {
   const { sessions, gyms } = useStore();
@@ -87,17 +91,29 @@ export default function AllWeeks() {
                   display: "flex",
                   alignItems: "center",
                   gap: 8,
-                  padding: `${HEAD_GAP}px 0 12px`,
+                  padding: `${HEAD_GAP}px 0 4px`,
                   background: "#FFFFFF",
-                  borderBottom: `1px solid ${DIVIDER}`,
                 }}
               >
                 <span style={{ fontSize: 13, fontWeight: 600 }}>Week {w.week}</span>
                 <span style={{ fontSize: 13, color: GREY }}>
                   {formatRange(start, end)} · {PHASE_LABEL[w.phase]}
                 </span>
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: "absolute",
+                    top: "100%",
+                    left: 0,
+                    right: 0,
+                    height: FADE,
+                    // White at 0, not "transparent", which can look grey part-way in Safari.
+                    background: "linear-gradient(to bottom, #FFFFFF, rgba(255, 255, 255, 0))",
+                    pointerEvents: "none",
+                  }}
+                />
               </div>
-              <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
+              <ol style={{ listStyle: "none", margin: 0, padding: `${LIST_GAP}px 0 0` }}>
                 {rows.map((r, i) => {
                   const dateLabel = `${dayName(r.date)} ${dayOfMonth(r.date)}`;
                   if (r.gym) {
@@ -190,7 +206,7 @@ function Row({
   right?: React.ReactNode;
   race?: boolean;
   href?: string;
-  /** The divider above a week's first row belongs to its heading, so it stays when the heading sticks. */
+  /** A week's first row has no divider above it: the heading's fade is there instead. */
   first?: boolean;
 }) {
   const body = (
@@ -218,7 +234,7 @@ function Row({
     display: "flex",
     alignItems: "center",
     gap: 14,
-    minHeight: (race ? 68 : 64) - (first ? 1 : 0),
+    minHeight: race ? 68 : 64,
     borderTop: first ? 0 : `1px solid ${DIVIDER}`,
     opacity: done ? 0.5 : 1,
     color: INK,

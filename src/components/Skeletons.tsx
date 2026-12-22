@@ -44,7 +44,7 @@ export function PlanAllBody() {
       <Box w={180} h={14} style={{ marginTop: 32 }} />
       <div style={{ display: "flex", flexDirection: "column", marginTop: 12 }}>
         {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-          <div key={i} style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 64, borderTop: `1px solid ${DIVIDER}` }}>
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 64, borderTop: i === 0 ? 0 : `1px solid ${DIVIDER}` }}>
             <Box w={i % 2 ? 110 : 140} h={15} />
             <Box w={44} h={15} style={{ marginLeft: "auto" }} />
           </div>
