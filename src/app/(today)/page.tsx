@@ -193,7 +193,7 @@ function GymHero({
   // and always when it's up next, as the day starts that line.
   const plain = !day && !gym.is_class && musclesOf(gym).length > 0;
   const kindLine = day ? (
-    <DayLine day={day} name="Gym" rest={` · ${gymKindLabel(gym)}`} />
+    <DayLine day={day} name={gym.is_class ? "Gym class" : "Gym"} />
   ) : (
     <span>
       <span style={{ color: INK, fontWeight: 600 }}>Gym</span> · {gymKindLabel(gym)}
