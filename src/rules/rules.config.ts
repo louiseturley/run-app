@@ -60,6 +60,24 @@ export const JUDGING = {
   } as Record<number, { beat: number; onTarget: number; slightlyOff: number }>,
 } as const;
 
+export const FEEDBACK = {
+  /** 2, feedback: the last rep within 4 s/km of the start is steady. */
+  steadyWithin: 4,
+  /** 2, feedback: steady start to finish, but reps more than 10 s/km apart, is uneven. */
+  unevenSpread: 10,
+  /** 2, feedback: quicker than the band by 8 s/km or more is well over target. */
+  wellOver: 8,
+  /** 2, feedback: heart rate rising up to 10 bpm across the reps is normal; 15 or more without speeding up is a climb. */
+  hrNormalRise: 10,
+  hrClimb: 15,
+  /** 2, feedback: threshold blocks 10 bpm or more under the limit are comfortable. */
+  hrComfortableUnder: 10,
+  /** 2, feedback: heart rate is left out for reps under 2 minutes, or readings outside these (4.13: over 196 is a sensor error). */
+  hrMinRepSecs: 120,
+  hrLowest: 100,
+  hrSensorError: 196,
+} as const;
+
 export const IMPROVEMENT = {
   /** 3: metrics compare the last 4 weeks with the 4 weeks before. */
   windowDays: 28,

@@ -18,7 +18,7 @@ import type { GarminRun, Lap, PlannedSession } from "@/lib/types";
 type FindState = "idle" | "checking" | "nothing" | "failed";
 
 export function CompleteDetails({ session: s, onTick }: { session: PlannedSession; onTick: () => void }) {
-  const { activities, garminRuns, refreshGarmin, saveGarminRun, setAsideGarminRun } = useStore();
+  const { sessions, activities, garminRuns, refreshGarmin, saveGarminRun, setAsideGarminRun } = useStore();
   const activity = activities.find((a) => a.planned_session_id === s.id) ?? null;
   const look = lookOf(s);
   const h = headline(s);
@@ -70,7 +70,7 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
   const hidden = average !== null && !(canSwitch && showRecoveries);
   const rows = hidden ? [...allRows.slice(0, -1).filter((r) => !r.recovery), average, allRows[allRows.length - 1]] : allRows;
   const what = rx(s).type === "interval" ? "rep" : "block";
-  const went = activity ? howItWent(s, activity, hrTrace?.hr ?? null) : null;
+  const went = activity ? howItWent(s, activity, hrTrace?.hr ?? null, sessions) : null;
 
   return (
     <>

@@ -149,6 +149,20 @@ Use the time at the exact distance from cumulative laps. If measured distance is
 
 Race day (10 or 11 Apr): target 23:00 (1380 s), or the goal set by rule 1.24. Verdict is not scored.
 
+What the feedback says ("How it went", added 23 Dec 2026)
+
+The headline says how many reps were on target. Under it come up to three short sentences: how it was paced, how hard it was, and what it means for next time. These only choose the words; they never change a verdict or the plan.
+
+| Part | Rule |
+|---|---|
+| Pacing | The last rep against the start (the first rep of two, or the average of the first two when there are more). Within 4 s/km is steady; more than 4 slower is slowing; more than 4 faster is finishing faster. Steady by that measure but with reps more than 10 s/km apart is uneven. |
+| Heart rate is used only if | every rep has it, reps are 2 minutes or longer, every rep is above the warm-up's average and at least 100 bpm, and nothing reads over 196 (4.13). Otherwise it's left out. Reps are compared only with each other, because a wrist sensor lags equally in each. |
+| How hard it was | Up to 10 bpm higher in the last rep than at the start is normal (said only when the pace was steady). 15 or more without speeding up is a climb. Threshold blocks averaging 175 or lower are comfortable, and over 185 is above the limit. In between, nothing is said. |
+| A change next time, only if | (1) the start was quicker than lo minus 3 and the last rep slowed by more than 5; (2) threshold averaged over 185 bpm, or heart rate climbed and the pace averaged 8 s/km or more quicker than lo; (3) the last rep slowed by more than 10; (4) fewer than half the reps run were on target. Finishing faster is never a reason. |
+| Otherwise | the next session of the same type in the plan (more blocks, a longer rep, or a new pace). Left out if there isn't one; the week 16 sharpener doesn't count. |
+| Easy and long runs | A change is suggested only for a miss: pace quicker than 5:35 (easy) or 5:45 (long), heart rate 161 or more, or long-run drift over 12 bpm. |
+| Tempo and time trials | Pacing compares the second half with the first, from the 1 km laps: 4 s/km for tempo (a change only over 10), 8 s/km for trials. |
+
 What each week prescribes
 
 Bands from the tables above. Quality A is the interval session, Quality B the threshold, tempo, goal-pace or time-trial session. Strides: 4 per easy run in weeks 1 to 4, then 6 (20 s each, 60 s walk or jog recovery).

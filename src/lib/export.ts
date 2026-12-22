@@ -80,7 +80,7 @@ export function buildExport({ sessions, gyms, activities, adjustments, today }: 
     .map((a) => {
       const s = byId.get(a.planned_session_id!)!;
       const reps = repPaces(s, a);
-      const how = howItWent(s, a);
+      const how = howItWent(s, a, null, sessions);
       return { s, a, reps, how };
     });
 
