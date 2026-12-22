@@ -37,6 +37,13 @@ export function formatClassTime(t: string | null | undefined): { time: string; a
 /** "Howick · Studio 1". */
 export const placeOf = (g: Pick<GymSession, "gym" | "room">) => [g.gym, g.room].filter(Boolean).join(" · ");
 
+/** One line about a gym session: "Back · Biceps · Abs", or for a class "6:30 pm · Howick · Studio 1". Empty when there's nothing to say. */
+export function gymLine(g: GymSession): string {
+  if (!g.is_class) return musclesOf(g).join(" · ");
+  const t = formatClassTime(g.class_time);
+  return [t ? `${t.time} ${t.ampm}` : "", placeOf(g)].filter(Boolean).join(" · ");
+}
+
 /** The listed options, then any others she has used before (rooms she added, muscles of her own). */
 export function withUsed(base: string[], used: (string | null | undefined)[]): string[] {
   const out = [...base];

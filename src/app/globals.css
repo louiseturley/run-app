@@ -39,7 +39,7 @@ button {
 :root {
   /* Session colours (LOOKS in src/lib/session.ts). Phones get them a touch stronger, below. */
   --interval: #00c9b7;
-  --interval-tint: #a6f2e7;
+  --interval-tint: #b0ece3;
   --quality: #4b57e8;
   --quality-tint: #c3c9ff;
   --easy: #8f98ff;
@@ -223,7 +223,7 @@ button:not(:disabled):active,
 @media (hover: none) and (pointer: coarse) {
   :root {
     --interval: #00c5b4;
-    --interval-tint: #9cf5e8;
+    --interval-tint: #a6efe4;
     --quality: #3e4bee;
     --quality-tint: #b4bbff;
     --easy: #8791ff;

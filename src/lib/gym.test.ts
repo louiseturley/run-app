@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultRoom, formatClassTime, isClassName, musclesOf, placeOf, withUsed } from "./gym";
+import { defaultRoom, formatClassTime, gymLine, isClassName, musclesOf, placeOf, withUsed } from "./gym";
 
 describe("gym sessions", () => {
   it.each([
@@ -14,6 +14,13 @@ describe("gym sessions", () => {
   it("keeps what she changed, even when she removed them all", () => {
     expect(musclesOf({ name: "Pull", muscles: ["Back"] })).toEqual(["Back"]);
     expect(musclesOf({ name: "Pull", muscles: [] })).toEqual([]);
+  });
+
+  it("sums a session up in one line", () => {
+    const g = { id: "g", date: "2026-12-22", done: true, legs_heavy: false };
+    expect(gymLine({ ...g, name: "Pull" })).toBe("Back · Biceps · Abs");
+    expect(gymLine({ ...g, name: "Boxing" })).toBe("");
+    expect(gymLine({ ...g, name: "BodyPump", is_class: true, class_time: "18:30", gym: "Howick", room: "Studio 1" })).toBe("6:30 pm · Howick · Studio 1");
   });
 
   it("knows the classes and their rooms", () => {

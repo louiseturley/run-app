@@ -2,7 +2,7 @@
 // Home (Today tab): today's workout big, then this week as a stack of tickets.
 import Link from "next/link";
 import { GymSummary, gymKindLabel } from "@/components/GymParts";
-import { formatClassTime, musclesOf, placeOf } from "@/lib/gym";
+import { gymLine, musclesOf } from "@/lib/gym";
 import { useRunTick } from "@/components/LogRunSheet";
 import { HeaderSpace, PageTitle, Num, Pill, SessionScale, TickButton } from "@/components/ui";
 import { formatDay, todayNZ, upNextDay } from "@/lib/dates";
@@ -243,9 +243,7 @@ function CompleteRun({ session }: { session: PlannedSession }) {
 
 /** "Pull Gym" with what it worked under it, or for a class its time and place. */
 function CompleteGym({ gym }: { gym: GymSession }) {
-  const t = gym.is_class ? formatClassTime(gym.class_time) : null;
-  const line = (gym.is_class ? [t ? `${t.time} ${t.ampm}` : "", placeOf(gym)] : musclesOf(gym)).filter(Boolean).join(" · ");
-  return <CompleteRow href={`/gym/${gym.id}`} look={LOOKS.gym} name={gym.name} detail="Gym" line={line} />;
+  return <CompleteRow href={`/gym/${gym.id}`} look={LOOKS.gym} name={gym.name} detail="Gym" line={gymLine(gym)} />;
 }
 
 /** A finished workout, small, at the top of Home. */

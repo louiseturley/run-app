@@ -5,6 +5,7 @@ import { useState } from "react";
 import { HeaderSpace, Segmented, SessionScale } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
 import { clock, km, pace } from "@/lib/format";
+import { gymLine } from "@/lib/gym";
 import { GREY, INK, headline, isQuality, shoeOf, title } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { Activity, GymSession, PlannedSession } from "@/lib/types";
@@ -131,11 +132,13 @@ function RunCard({ run, activity }: { run: PlannedSession; activity: Activity | 
 }
 
 function GymCard({ gym }: { gym: GymSession }) {
+  const line = gymLine(gym);
   return (
     <li>
       <div style={card}>
         <CardTop label="Gym" date={gym.date} />
         <span style={{ fontSize: 22, lineHeight: 1.05, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em", marginTop: 10 }}>{gym.name}</span>
+        {line && <span style={{ fontSize: 13, color: GREY, marginTop: 8 }}>{line}</span>}
       </div>
     </li>
   );
