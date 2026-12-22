@@ -8,7 +8,7 @@ import { TickButton } from "./ui";
 import { useSlow } from "./useGreyBoxes";
 import { addDays } from "@/lib/dates";
 import { clock, km, pace } from "@/lib/format";
-import { actualRows, fitLaps, laterFinds, needsSplitsTip, splitNote, type ActualRow } from "@/lib/garmin";
+import { actualRows, fitLaps, laterFinds, needsSplitsTip, recoveriesRow, splitNote, type ActualRow } from "@/lib/garmin";
 import { howItWent } from "@/lib/howItWent";
 import { fetchHrTrace, fetchLaps, type HrTrace } from "@/lib/intervals";
 import { DIVIDER, GREY, INK, LOOKS, headline, isQuality, lookOf, rx, shoeOf, title } from "@/lib/session";
@@ -61,7 +61,14 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
   const hrTrace = trace && trace !== "loading" ? trace : null;
   const slowTrace = useSlow(trace === "loading");
 
-  const rows = actualRows(s, activity);
+  // The recoveries are hidden to start with, so the reps read at a glance: one average row stands in for them, before the cool down.
+  // A single recovery has nothing to average, so it always shows. With no laps there's nothing to switch on.
+  const [showRecoveries, setShowRecoveries] = useState(false);
+  const allRows = actualRows(s, activity);
+  const average = recoveriesRow(s, activity);
+  const canSwitch = Boolean(average?.actual);
+  const hidden = average !== null && !(canSwitch && showRecoveries);
+  const rows = hidden ? [...allRows.slice(0, -1).filter((r) => !r.recovery), average, allRows[allRows.length - 1]] : allRows;
   const what = rx(s).type === "interval" ? "rep" : "block";
   const went = activity ? howItWent(s, activity, hrTrace?.hr ?? null) : null;
 
@@ -166,13 +173,14 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
       )}
 
       <section aria-label="Planned and actual" style={{ marginTop: 32 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
+        {/* The switch is taller than the text, so it's pulled up to keep the heading where it was. */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13, fontWeight: 600, ...(canSwitch ? { marginTop: -8 } : { marginBottom: 6 }) }}>
           <span>Step by step</span>
-          <span style={{ color: GREY, fontWeight: 500 }}>You ran</span>
+          {canSwitch ? <RecoverySwitch on={showRecoveries} onToggle={() => setShowRecoveries((v) => !v)} /> : <span style={{ color: GREY, fontWeight: 500 }}>You ran</span>}
         </div>
         <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
           {rows.map((r, i) => (
-            <ActualStep key={i} row={r} />
+            <ActualStep key={i} row={r} avg={r === average} />
           ))}
         </ol>
         <div style={{ borderTop: `1px solid ${DIVIDER}` }} />
@@ -208,23 +216,40 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
   );
 }
 
-function ActualStep({ row }: { row: ActualRow }) {
-  // Jogs between reps are smaller and greyer, so the reps stand out.
-  const minor = row.minor;
+function ActualStep({ row, avg }: { row: ActualRow; avg?: boolean }) {
   return (
-    <li style={{ display: "flex", gap: 14, padding: minor ? "8px 0 8px 14px" : "13px 0", borderTop: `1px solid ${DIVIDER}` }}>
-      <span aria-hidden="true" style={{ width: minor ? 2 : 3, borderRadius: 2, background: row.color, flexShrink: 0, opacity: minor ? 0.7 : 1 }} />
-      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: minor ? 2 : 4 }}>
-        <span style={minor ? { fontSize: 14, fontWeight: 500, color: GREY } : { fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{row.label}</span>
-        <span style={{ fontSize: minor ? 12 : 14, color: GREY }}>{row.plan}</span>
+    <li style={{ display: "flex", gap: 14, padding: "13px 0", borderTop: `1px solid ${DIVIDER}` }}>
+      <span aria-hidden="true" style={{ width: 3, borderRadius: 2, background: row.color, flexShrink: 0 }} />
+      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+        <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{row.label}</span>
+        <span style={{ fontSize: 14, color: GREY }}>{row.plan}</span>
       </span>
-      <span style={{ flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: minor ? 2 : 5 }}>
-        <span style={{ fontSize: minor ? 14 : 16, fontWeight: row.work ? 700 : 500, color: minor ? GREY : INK, fontVariantNumeric: "tabular-nums" }}>
+      <span style={{ flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 5 }}>
+        <span style={{ fontSize: 16, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
           {row.actual ? row.actual.main : <span style={{ color: "rgba(14, 42, 44, 0.35)" }}>—</span>}
+          {avg && row.actual && <span style={{ fontSize: 13 }}> avg</span>}
         </span>
-        {row.actual?.sub && <span style={{ fontSize: minor ? 12 : 14, color: GREY, fontVariantNumeric: "tabular-nums" }}>{row.actual.sub}</span>}
+        {row.actual?.sub && <span style={{ fontSize: 14, color: GREY, fontVariantNumeric: "tabular-nums" }}>{row.actual.sub}</span>}
       </span>
     </li>
+  );
+}
+
+/** "Show recoveries", beside the Step by step heading. The whole label is tappable. */
+function RecoverySwitch({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={onToggle}
+      style={{ height: 44, display: "flex", alignItems: "center", gap: 10, padding: 0, border: 0, background: "transparent", color: GREY, fontSize: 13, fontWeight: 500 }}
+    >
+      Show recoveries
+      <span aria-hidden="true" style={{ width: 44, height: 26, boxSizing: "border-box", padding: 3, borderRadius: 13, background: on ? INK : "#C9CFCB", transition: "background 0.2s" }}>
+        <span className="seg-pill" style={{ display: "block", width: 20, height: 20, borderRadius: 10, background: "#FFFFFF", transform: `translateX(${on ? 18 : 0}px)` }} />
+      </span>
+    </button>
   );
 }
 

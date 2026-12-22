@@ -215,8 +215,8 @@ export interface ActualRow {
   plan: string;
   color: string;
   work?: boolean;
-  /** A jog between reps: shown smaller and quieter than the reps. */
-  minor?: boolean;
+  /** A jog between reps: hidden on the finished workout until "Show recoveries" is on. */
+  recovery?: boolean;
   /** Null shows a dash. main is the pace (the target), sub the time taken; time trials and the race lead with the time. */
   actual: { main: string; sub: string } | null;
 }
@@ -229,10 +229,27 @@ const timeFirst = (time_s: number, paceS: number | null | undefined): ActualRow[
 const lapActual = (l: Lap | undefined, byTime = false): ActualRow["actual"] =>
   l ? (byTime ? timeFirst : paceFirst)(l.time_s, l.avg_pace_s_per_km) : null;
 
-/** The planned jog between reps, from the plan's "400 m easy jog". No "Plan": the watch sets it, so it's always what was run. */
-function jogDistance(p: Prescription): string {
+/** The planned recovery between reps, from the plan's "400 m easy jog". No "Plan": the watch sets it, so it's always what was run. */
+function recoveryPlan(p: Prescription): string {
+  if (p.type !== "interval") return `${recoveryMinutes(p)}min jog`;
   const m = p.recovery?.match(/(\d+)\s*m\b/);
-  return m ? `${m[1]}m` : "easy jog";
+  return m ? `${m[1]}m jog` : "easy jog";
+}
+
+/** All the recoveries as one row, with their average pace and time. Null when there are fewer than two, as there's nothing to average. */
+export function recoveriesRow(session: PlannedSession, activity: Activity | null): ActualRow | null {
+  const p = rx(session);
+  const planned = actualRows(session, activity).filter((r) => r.recovery).length;
+  if (planned < 2) return null;
+  const laps = fitLaps(p, activity?.source === "garmin" ? activity.laps : null).rec.filter(Boolean);
+  const time = laps.reduce((sum, l) => sum + l.time_s, 0);
+  const metres = laps.reduce((sum, l) => sum + l.distance_m, 0);
+  return {
+    label: "Recoveries",
+    plan: `${planned} × ${recoveryPlan(p)}`,
+    color: LAVENDER,
+    actual: laps.length ? paceFirst(Math.round(time / laps.length), metres ? time / (metres / 1000) : null) : null,
+  };
 }
 
 /** Step by step, plan against actual, for a completed session. */
@@ -262,7 +279,7 @@ export function actualRows(session: PlannedSession, activity: Activity | null): 
       const rows: ActualRow[] = [wu];
       for (let i = 0; i < n; i++) {
         rows.push({ label: `Rep ${i + 1}`, plan: `Plan ${band([lo, hi])}/km`, color, work: true, actual: lapActual(fit.work[i]) });
-        if (i < n - 1) rows.push({ label: "Jog", plan: jogDistance(p), color: LAVENDER, minor: true, actual: lapActual(rec[i]) });
+        if (i < n - 1) rows.push({ label: "Recovery", plan: recoveryPlan(p), color: LAVENDER, recovery: true, actual: lapActual(rec[i]) });
       }
       return [...rows, cd];
     }
@@ -274,7 +291,7 @@ export function actualRows(session: PlannedSession, activity: Activity | null): 
       const rows: ActualRow[] = [wu];
       for (let i = 0; i < n; i++) {
         rows.push({ label: `Block ${i + 1}`, plan, color, work: true, actual: lapActual(fit.work[i]) });
-        if (i < n - 1) rows.push({ label: "Jog", plan: `${recoveryMinutes(p)}min`, color: LAVENDER, minor: true, actual: lapActual(rec[i]) });
+        if (i < n - 1) rows.push({ label: "Recovery", plan: recoveryPlan(p), color: LAVENDER, recovery: true, actual: lapActual(rec[i]) });
       }
       return [...rows, cd];
     }

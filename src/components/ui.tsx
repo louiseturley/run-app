@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { GREY, INK, ticks as buildTicks } from "@/lib/session";
+import { GREY, INK, LOOKS, ticks as buildTicks } from "@/lib/session";
 import type { PlannedSession } from "@/lib/types";
 
 export function CheckIcon({ size = 22 }: { size?: number }) {
@@ -77,6 +77,8 @@ export function TickButton({
   label: string;
   style?: CSSProperties;
 }) {
+  // Once done, the tick is the colour pills use on that session colour: white on threshold's dark blue, gym and race, dark on the rest.
+  const onColor = Object.values(LOOKS).find((l) => l.color === color)?.pillText ?? INK;
   return (
     <button
       type="button"
@@ -92,7 +94,7 @@ export function TickButton({
         borderRadius: 26,
         border: 0,
         background: done ? color : "#FFFFFF",
-        color: done && color === INK ? "#FFFFFF" : INK,
+        color: done ? onColor : INK,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
