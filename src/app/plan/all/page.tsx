@@ -1,17 +1,17 @@
 "use client";
-// Plan tab, all 16 weeks. The top (week count, days to go and the 16 pieces) stays put; the weeks scroll under it.
+// Plan tab, all 16 weeks. The top (week count, days to go and the 16 pieces) stays put; the weeks scroll under it. Runs only: gym sessions are in the week view.
 // Opens with this week just below the top; earlier weeks are above, later weeks below.
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { dayName, dayOfMonth, daysBetween, formatRange, todayNZ } from "@/lib/dates";
 import { PHASE_LABEL, RACE_DATE, TOTAL_WEEKS, WEEKS, weekEnd, weekOf, weekStart } from "@/lib/plan";
-import { DIVIDER, GREY, INK, LOOKS, lookOf, minutes, summary, title, type Look } from "@/lib/session";
+import { DIVIDER, GREY, INK, lookOf, minutes, summary, title, type Look } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { byDayOrder } from "@/lib/week";
 
 
 export default function AllWeeks() {
-  const { sessions, gyms } = useStore();
+  const { sessions } = useStore();
   const today = todayNZ();
   const current = weekOf(today);
   const anchor = useRef<HTMLLIElement>(null);
@@ -85,11 +85,6 @@ export default function AllWeeks() {
           const start = weekStart(w.week);
           const end = weekEnd(w.week);
           const runs = sessions.filter((s) => s.date >= start && s.date <= end).sort(byDayOrder);
-          const gym = gyms.filter((g) => g.date >= start && g.date <= end);
-          const rows = [
-            ...runs.map((s) => ({ date: s.date, order: 0, key: s.id, run: s, gym: null })),
-            ...gym.map((g) => ({ date: g.date, order: 1, key: g.id, run: null, gym: g })),
-          ].sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order);
           return [
             <li
               key={`h${w.week}`}
@@ -103,21 +98,14 @@ export default function AllWeeks() {
                 </span>
               </span>
             </li>,
-            ...rows.map((r) => {
-              const dateLabel = `${dayName(r.date)} ${dayOfMonth(r.date)}`;
-              if (r.gym) {
-                return (
-                  <Row key={r.key} date={dateLabel} look={LOOKS.gym} name={r.gym.name} sub="Gym" done={r.gym.done} />
-                );
-              }
-              const s = r.run!;
+            ...runs.map((s) => {
               const look = lookOf(s);
               const isRace = s.slot === "race";
               return (
                 <Row
-                  key={r.key}
+                  key={s.id}
                   href={`/session/${s.id}`}
-                  date={dateLabel}
+                  date={`${dayName(s.date)} ${dayOfMonth(s.date)}`}
                   look={look}
                   name={title(s)}
                   sub={summary(s)}
