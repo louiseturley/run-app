@@ -41,19 +41,12 @@ export function PlanWeekBody() {
 export function PlanAllBody() {
   return (
     <div aria-busy="true" aria-label="Loading" style={{ display: "contents" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 32 }}>
-        <Box w={110} h={22} />
-        <Box w={120} h={22} />
-      </div>
-      <Box w="100%" h={6} r={3} style={{ marginTop: 22 }} />
-      <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 28, paddingTop: 32, borderTop: `1px solid ${DIVIDER}` }}>
-        <Box w={180} h={16} style={{ marginBottom: 12 }} />
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div key={i} style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <Box w={44} h={12} />
-            <span style={{ flex: 1 }}>
-              <Box w="100%" h={72} r={12} />
-            </span>
+      <Box w={180} h={14} style={{ marginTop: 32 }} />
+      <div style={{ display: "flex", flexDirection: "column", marginTop: 12 }}>
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 64, borderTop: `1px solid ${DIVIDER}` }}>
+            <Box w={i % 2 ? 110 : 140} h={15} />
+            <Box w={44} h={15} style={{ marginLeft: "auto" }} />
           </div>
         ))}
       </div>

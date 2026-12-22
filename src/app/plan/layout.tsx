@@ -25,25 +25,11 @@ export default function PlanLayout({ children }: { children: ReactNode }) {
     if (view === "week") window.scrollTo(0, 0);
   }, [view]);
 
-  // How tall the pinned top is, so the overview can pin its week count just under it.
-  const main = useRef<HTMLElement>(null);
-  const head = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = head.current;
-    if (!el || !main.current) return;
-    const set = () => main.current?.style.setProperty("--plan-head", `${el.getBoundingClientRect().height}px`);
-    set();
-    const ro = new ResizeObserver(set);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
   const showBoxes = boxes === "boxes";
   return (
-    <main ref={main} className="screen" style={view === "all" ? { paddingBottom: 0 } : { touchAction: "pan-y" }}>
+    <main className="screen" style={view === "all" ? { paddingBottom: 0 } : { touchAction: "pan-y" }}>
       <PlanHeader
         view={want}
-        headRef={head}
         onChange={(v) => {
           if (v === want) return;
           setWant(v);

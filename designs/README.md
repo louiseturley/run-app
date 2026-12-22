@@ -15,7 +15,7 @@ Final screens from Claude Design. Each file is one screen at 390px wide (iPhone)
 | 26 | Workout details for a manual run (with Delete) |
 | 30–34 | Plan: this week, dragging a workout, add gym, add run, next week |
 | canvas | Gym details, "Add to working", and classes (on Home, details, adding one, the room list): rows "Gym day" and "Classes" on the design canvas, https://claude.ai/artifact/W3jkapLQahYJKPjdvHrdSz (21 Dec 2026). The add-gym sheet there adds the "It's a class" tickbox, time, gym and room to design 32 |
-| 40–44 | Replaced on 22 Dec 2026 by the canvas board "J2 · Day outside the tiles copy" (see CLAUDE.md). All 16 weeks, with the phase strip: week 1, mid-plan opened on this week, scrolled up, race week, plan complete |
+| 40–44 | The rows are in use again (23 Dec 2026), but not the top: no week count, strip or key (see CLAUDE.md). All 16 weeks, with the phase strip: week 1, mid-plan opened on this week, scrolled up, race week, plan complete |
 | 45–49 | All 16 weeks, without the strip (alternative; Louise to pick one) |
 | 50–52 | Activities: all, runs only, empty |
 | 60 | Progress: how you're going and km per week at a glance, then the details (shown mid-plan, week 6) |

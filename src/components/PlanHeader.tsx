@@ -2,16 +2,14 @@
 // The top of the Plan tab: the top bar and the Week / 16 week overview switch.
 // It lives in the Plan layout, so switching views only changes what's below it.
 // It stays pinned to the top while the page scrolls.
-import type { Ref } from "react";
 import { HeaderSpace, Segmented } from "./ui";
 import { TOTAL_WEEKS } from "@/lib/plan";
 
 export type PlanView = "week" | "all";
 
-export function PlanHeader({ view, onChange, headRef }: { view: PlanView; onChange?: (v: PlanView) => void; headRef?: Ref<HTMLDivElement> }) {
+export function PlanHeader({ view, onChange }: { view: PlanView; onChange?: (v: PlanView) => void }) {
   return (
     <div
-      ref={headRef}
       style={{
         position: "sticky",
         top: 0,
