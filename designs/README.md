@@ -8,6 +8,7 @@ Final screens from Claude Design. Each file is one screen at 390px wide (iPhone)
 |---|---|
 | 01–07 | Home: today's workout (intervals, threshold, easy, long run, gym only, easy + gym), rest day showing what's next |
 | 08 | Home: today's workout complete, next one shown big |
+| Figma | 07 and 08 were changed on 22 Dec 2026 in Louise's Figma file (Activity-planning-app, Screens page): the "Up next · Saturday" heading replaces "Today" and the pill, and the finished run's name is 21px. Figma wins over the HTML for these two |
 | 10–14 | Log a run sheet (after the tick): checking Garmin, found, not synced yet, manual empty, manual filled |
 | 20–21 | Workout details, upcoming (intervals, threshold) |
 | 22–25 | Workout details, complete: with splits, without splits, Garmin run found later |
@@ -22,7 +23,7 @@ Final screens from Claude Design. Each file is one screen at 390px wide (iPhone)
 ## Design rules
 
 - Font: Inter Tight. Page background white. Ink #0E2A2C, grey text #4F5B57, dividers rgba(14, 42, 44, 0.1).
-- Type weights (22 Dec 2026): screen headings ("Today", "Settings", a workout's day) 28px at 600. Anything 22px and up (headlines, big numbers, card titles, stat values, sheet titles) at 500, set once as `--display-weight` in `globals.css`. List rows (Home tickets, Plan tiles) use `--name-weight` (400, 460 on phones). Smaller text and sentences at 400, labels at 500 or 600 as now.
+- Type weights (22 Dec 2026): screen headings ("Today", "Up next · Saturday", "Settings", a workout's day) 28px at 600. Anything 22px and up (headlines, big numbers, card titles, stat values, sheet titles) at 500, set once as `--display-weight` in `globals.css`. List rows (Home tickets, Plan tiles) use `--name-weight` (400, 460 on phones). Smaller text and sentences at 400, labels at 500 or 600 as now.
 - Header: every screen starts with the same row: LT (14px) in a 40px grey (#EEF0EC) circle, or a round back button of the same size and grey, on the left, and a 24px cog on the right (not on Settings).
 - Session colours: intervals #00C9B7, threshold/quality B #4B57E8, easy #8F98FF, long #A4EC3F, gym #0E2A2C (grey #8A938F as a dot).
 - Ticket tints: intervals #A6F2E7, gym #E4E8DC, threshold #C3C9FF, easy #E0E2FF, long #D6F99E.

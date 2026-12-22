@@ -4,8 +4,8 @@ import Link from "next/link";
 import { GymSummary, gymKindLabel } from "@/components/GymParts";
 import { musclesOf } from "@/lib/gym";
 import { useRunTick } from "@/components/LogRunSheet";
-import { HeaderSpace, HeadPill, PageTitle, Num, Pill, SessionScale, TickButton } from "@/components/ui";
-import { formatDay, todayNZ } from "@/lib/dates";
+import { HeaderSpace, PageTitle, Num, Pill, SessionScale, TickButton } from "@/components/ui";
+import { formatDay, todayNZ, upNextDay } from "@/lib/dates";
 import { weekOf } from "@/lib/plan";
 import { clock, km as formatKm, pace } from "@/lib/format";
 import { howItWent } from "@/lib/howItWent";
@@ -33,12 +33,15 @@ export default function Home() {
   // The week's "Next up" pill goes on the next workout, gym included, but only when nothing today still needs doing.
   const todayOpen = Boolean(heroRun || todayGyms.some((g) => !g.done));
 
+  // On a rest day, or once today's run is done, "Up next · Saturday" is the heading above the next workout, in place of "Today".
+  const next = !heroRun && !gymHero ? (nextIsGym ?? nextRun ?? null) : null;
+
   const counts = weekCounts(week, sessions, gyms);
 
   return (
     <main className="screen">
       <HeaderSpace />
-      <PageTitle>Today</PageTitle>
+      {(heroRun || gymHero || (!next && !doneRuns.length)) && <PageTitle>Today</PageTitle>}
 
       {doneRuns.map((s) => (
         <CompleteRow key={s.id} session={s} />
@@ -47,7 +50,6 @@ export default function Home() {
       {heroRun ? (
         <RunHero
           session={heroRun}
-          pill="Today"
           onTick={() => tick(heroRun)}
           extra={[...todayGyms.map((g) => <AlsoGym key={g.id} gym={g} onTick={() => toggleGym(g.id)} />)]}
         />
@@ -62,11 +64,8 @@ export default function Home() {
               ))}
             </div>
           )}
-          {nextIsGym ? (
-            <GymHero gym={nextIsGym} pill={`Next up · ${formatDay(nextIsGym.date)}`} />
-          ) : (
-            nextRun && <RunHero session={nextRun} pill={`Next up · ${formatDay(nextRun.date)}`} />
-          )}
+          {next && <UpNext date={next.date} today={today} />}
+          {nextIsGym ? <GymHero gym={nextIsGym} /> : nextRun && <RunHero session={nextRun} />}
           {!nextRun && !nextIsGym && !doneRuns.length && (
             <p style={{ marginTop: 30, fontSize: 22, fontWeight: "var(--display-weight)", letterSpacing: "-0.03em" }}>That’s the plan done.</p>
           )}
@@ -85,14 +84,21 @@ export default function Home() {
   );
 }
 
+/** "Up next · Saturday", the heading above the next workout. */
+function UpNext({ date, today }: { date: string; today: string }) {
+  return (
+    <PageTitle style={{ marginTop: 24 }}>
+      Up next · <span style={{ color: GREY }}>{upNextDay(date, today)}</span>
+    </PageTitle>
+  );
+}
+
 function RunHero({
   session,
-  pill,
   onTick,
   extra,
 }: {
   session: PlannedSession;
-  pill: string;
   onTick?: () => void;
   extra?: React.ReactNode[];
 }) {
@@ -103,7 +109,6 @@ function RunHero({
   const big = h.big.length >= 6 ? 70 : 84;
   return (
     <section aria-label={onTick ? "Today’s session" : "Next session"} style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>
-      {pill !== "Today" && <HeadPill>{pill}</HeadPill>}
       <Link href={`/session/${session.id}`} style={{ display: "contents" }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 500, color: GREY }}>
           <span>
@@ -158,30 +163,24 @@ function AlsoGym({ gym, onTick }: { gym: GymSession; onTick: () => void }) {
 /** Today's gym session with its tick, or (with no onTick) the next one coming up. */
 function GymHero({
   gym,
-  pill = "Today",
   onTick,
   others = [],
   onTickOther,
 }: {
   gym: GymSession;
-  pill?: string;
   onTick?: () => void;
   others?: GymSession[];
   onTickOther?: (id: string) => void;
 }) {
-  // Strength sessions with muscles picked: no pill (it clashed with the muscle chips). "Next up · Tue 22 Dec" or
-  // "Today" sits in a line above the name, and "Gym · strength" goes under it. Classes and the rest keep the pill.
+  // Strength sessions with muscles picked: "Gym · strength" goes under the name. For classes and the rest it's above.
   const plain = !gym.is_class && musclesOf(gym).length > 0;
-  const [word, ...rest] = pill.split(" · ");
-  // The page heading already says "Today", so today's session has no pill or "Today" line.
-  const isToday = pill === "Today";
   const kindLine = (
     <span>
       <span style={{ color: INK, fontWeight: 600 }}>Gym</span> · {gymKindLabel(gym)}
     </span>
   );
   const name = (
-    <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginTop: plain ? (isToday ? 0 : 10) : 8 }}>
+    <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginTop: plain ? 0 : 8 }}>
       <Link href={`/gym/${gym.id}`} className="press" style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
         <h2 style={{ margin: 0, minWidth: 0, fontSize: 54, lineHeight: 0.95, fontWeight: "var(--display-weight)", letterSpacing: "-0.055em" }}>{gym.name}</h2>
       </Link>
@@ -192,18 +191,11 @@ function GymHero({
     <section aria-label={onTick ? "Today’s session" : "Next session"} style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>
       {plain ? (
         <>
-          {!isToday && (
-            <div style={{ fontSize: 13, fontWeight: 500, color: GREY, marginBottom: -2 }}>
-              <span style={{ color: INK, fontWeight: 600 }}>{word}</span>
-              {rest.length > 0 && ` · ${rest.join(" · ")}`}
-            </div>
-          )}
           {name}
           <div style={{ fontSize: 13, fontWeight: 500, color: GREY, marginTop: 10 }}>{kindLine}</div>
         </>
       ) : (
         <>
-          {!isToday && <HeadPill>{pill}</HeadPill>}
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 500, color: GREY }}>
             {kindLine}
             {onTick && <span>No run today</span>}
@@ -247,7 +239,7 @@ function CompleteRow({ session }: { session: PlannedSession }) {
           </span>
           Complete
         </span>
-        <span style={{ fontSize: 28, lineHeight: 1.05, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em" }}>
+        <span style={{ fontSize: 21, lineHeight: 1.2, fontWeight: "var(--name-weight)", letterSpacing: "-0.03em" }}>
           {title(session)}{" "}
           <span style={{ color: GREY }}>
             {h.big}
