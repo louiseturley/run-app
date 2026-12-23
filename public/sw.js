@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of the app's pages and files so the plan can be viewed without signal.
 // Pages: try the network first, fall back to the saved copy. Files (scripts, fonts, images): saved copy first.
-const CACHE = "run-app-v2";
+const CACHE = "run-app-v3";
 const SHELL = ["/", "/plan", "/plan/all", "/activities", "/manifest.webmanifest", "/icon-192.png"];
 
 self.addEventListener("install", (event) => {

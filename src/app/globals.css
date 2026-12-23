@@ -50,9 +50,9 @@ button {
   --grey-2: #909090; /* lighter: tabs that aren't open */
   --line: rgba(var(--ink-rgb), 0.1);
   --chip-bg: #efefef; /* LT circle, back button, loading boxes */
-  --field-bg: #f2f3f0; /* switches and boxes to fill in */
-  --card-bg: #f4f5f2; /* Activities and Settings cards */
-  --switch-off: #c9cfcb;
+  --field-bg: #f2f2f2; /* switches and boxes to fill in */
+  --card-bg: #f4f4f4; /* Activities and Settings cards */
+  --switch-off: #cccccc;
   /* Words are Inter Tight. Numbers at 22px and up are Inter (.num, below). */
   --font-text: var(--font-inter-tight), "Inter Tight", system-ui, sans-serif;
   --font-display: var(--font-inter), "Inter", system-ui, sans-serif;
