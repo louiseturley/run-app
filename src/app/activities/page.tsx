@@ -2,6 +2,7 @@
 // Activities tab: everything ticked off, newest first, with distance, pace and time for logged runs.
 import Link from "next/link";
 import { useState } from "react";
+import { PinnedTabs } from "@/components/PinnedTabs";
 import { BigNumber, HeaderSpace, Numbers, Segmented, SessionScale } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
 import { clock, pace, runKm } from "@/lib/format";
@@ -52,8 +53,7 @@ export default function Activities() {
 
   return (
     <main className="screen">
-      <HeaderSpace />
-      <div style={{ marginTop: 18 }}>
+      <PinnedTabs>
         <Segmented
           options={[
             { value: "all", label: "All" },
@@ -61,10 +61,14 @@ export default function Activities() {
             { value: "gym", label: "Gym" },
           ]}
           value={filter}
-          onChange={setFilter}
+          onChange={(f) => {
+            if (f === filter) return;
+            setFilter(f);
+            window.scrollTo(0, 0); // a different list, so start at its newest
+          }}
         />
-      </div>
-      <ol style={{ listStyle: "none", margin: "14px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+      </PinnedTabs>
+      <ol style={{ listStyle: "none", margin: "2px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 12 }}>
         {items.map((it) => (it.gym ? <GymCard key={it.gym.id} gym={it.gym} /> : <RunCard key={it.run!.id} run={it.run!} activity={activities.find((a) => a.planned_session_id === it.run!.id) ?? null} />))}
       </ol>
       {items.length === 0 && (
