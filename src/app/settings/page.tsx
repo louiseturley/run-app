@@ -7,7 +7,7 @@ import { todayNZ } from "@/lib/dates";
 import { buildExport, type AdjustmentRow } from "@/lib/export";
 import { fetchStatus, GarminFetchError, type GarminError } from "@/lib/intervals";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
-import { DIVIDER, GREY, INK } from "@/lib/session";
+import { DIVIDER, GREY, INK, CARD_BG } from "@/lib/session";
 import { useStore } from "@/lib/store";
 
 type Status = { state: "checking" } | { state: "connected"; name?: string | null } | { state: "problem"; error: GarminError };
@@ -59,7 +59,7 @@ export default function Settings() {
       <HeaderSpace />
       <PageTitle>Settings</PageTitle>
 
-      <section aria-label="Garmin" style={{ marginTop: 24, padding: 18, borderRadius: 22, background: "#F4F5F2", display: "flex", flexDirection: "column", gap: 6 }}>
+      <section aria-label="Garmin" style={{ marginTop: 24, padding: 18, borderRadius: 22, background: CARD_BG, display: "flex", flexDirection: "column", gap: 6 }}>
         <span style={{ fontSize: 13, color: GREY }}>Garmin</span>
         <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 24, lineHeight: 1.15, fontWeight: "var(--display-weight)", letterSpacing: "-0.03em" }}>
           <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 5, background: dot, flexShrink: 0 }} />
@@ -177,7 +177,7 @@ function ExportCard({ sessions, gyms, activities, signedIn }: ExportProps) {
   });
 
   return (
-    <section aria-label="Export for Claude" style={{ marginTop: 12, padding: 18, borderRadius: 22, background: "#F4F5F2", display: "flex", flexDirection: "column", gap: 6 }}>
+    <section aria-label="Export for Claude" style={{ marginTop: 12, padding: 18, borderRadius: 22, background: CARD_BG, display: "flex", flexDirection: "column", gap: 6 }}>
       <span style={{ fontSize: 13, color: GREY }}>Export for Claude</span>
       <span style={{ fontSize: 24, lineHeight: 1.15, fontWeight: "var(--display-weight)", letterSpacing: "-0.03em" }}>Your plan and results</span>
       <span style={{ fontSize: 14, lineHeight: 1.4, color: GREY }}>The plan as it stands now, every run so far and any changes the plan has made, to paste into your running chat.</span>

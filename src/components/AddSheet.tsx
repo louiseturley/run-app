@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChoiceSheet, ClassTimeField, DropField } from "./GymParts";
 import { CheckIcon, Segmented, Sheet } from "./ui";
 import { dayName, dayOfMonth } from "@/lib/dates";
-import { GREY, INK } from "@/lib/session";
+import { GREY, INK, DIVIDER, FIELD_BG, inkAlpha } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { DEFAULT_CLASS_TIME, DEFAULT_GYM, GYMS, ROOMS, defaultRoom, isClassName, withUsed } from "@/lib/gym";
 import { GYM_PRESETS } from "@/lib/types";
@@ -40,7 +40,7 @@ export function AddSheet({ days, today, initialDate, onClose }: { days: string[]
       height: 40,
       padding: "0 14px",
       borderRadius: 999,
-      border: on ? 0 : "1.5px solid rgba(14, 42, 44, 0.2)",
+      border: on ? 0 : `1.5px solid ${inkAlpha(0.2)}`,
       background: on ? INK : "#FFFFFF",
       color: on ? "#FFFFFF" : INK,
       fontSize: 14,
@@ -66,7 +66,7 @@ export function AddSheet({ days, today, initialDate, onClose }: { days: string[]
                 minWidth: 0,
                 height: 52,
                 borderRadius: 14,
-                border: on ? 0 : "1.5px solid rgba(14, 42, 44, 0.15)",
+                border: on ? 0 : `1.5px solid ${inkAlpha(0.15)}`,
                 background: on ? INK : "#FFFFFF",
                 color: on ? "#FFFFFF" : INK,
                 display: "flex",
@@ -143,11 +143,11 @@ export function AddSheet({ days, today, initialDate, onClose }: { days: string[]
             role="checkbox"
             aria-checked={isClass}
             onClick={() => setIsClass((c) => !c)}
-            style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 16, padding: "14px 0 0", border: 0, borderTop: "1px solid rgba(14, 42, 44, 0.1)", background: "transparent", color: INK, textAlign: "left" }}
+            style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 16, padding: "14px 0 0", border: 0, borderTop: `1px solid ${DIVIDER}`, background: "transparent", color: INK, textAlign: "left" }}
           >
             <span
               aria-hidden="true"
-              style={{ width: 24, height: 24, borderRadius: 7, flexShrink: 0, boxSizing: "border-box", border: isClass ? 0 : "1.5px solid rgba(14, 42, 44, 0.3)", background: isClass ? INK : "#FFFFFF", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}
+              style={{ width: 24, height: 24, borderRadius: 7, flexShrink: 0, boxSizing: "border-box", border: isClass ? 0 : `1.5px solid ${inkAlpha(0.3)}`, background: isClass ? INK : "#FFFFFF", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}
             >
               {isClass && <CheckIcon size={14} />}
             </span>
@@ -183,11 +183,12 @@ export function AddSheet({ days, today, initialDate, onClose }: { days: string[]
         </>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, marginTop: 18 }}>
-          <label style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0, padding: "14px 16px 12px", borderRadius: 18, background: "#F2F3F0" }}>
+          <label style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0, padding: "14px 16px 12px", borderRadius: 18, background: FIELD_BG }}>
             <span style={{ fontSize: 13, color: GREY }}>Aim for</span>
             <span style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
               <input
                 inputMode="numeric"
+                className="num"
                 value={mins}
                 onChange={(e) => setMins(e.target.value.replace(/[^\d]/g, "").slice(0, 3))}
                 style={{ width: "100%", minWidth: 0, border: 0, padding: 0, background: "transparent", fontSize: 40, lineHeight: 1, fontWeight: "var(--display-weight)", letterSpacing: "-0.05em", color: INK, outline: "none" }}
@@ -195,7 +196,7 @@ export function AddSheet({ days, today, initialDate, onClose }: { days: string[]
               <span style={{ fontSize: 14, color: GREY, flexShrink: 0 }}>min</span>
             </span>
           </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 8, padding: "14px 16px 12px", borderRadius: 18, background: "#F2F3F0", minWidth: 0 }}>
+          <label style={{ display: "flex", flexDirection: "column", gap: 8, padding: "14px 16px 12px", borderRadius: 18, background: FIELD_BG, minWidth: 0 }}>
             <span style={{ fontSize: 13, color: GREY }}>Name</span>
             <input
               value={name}

@@ -1,12 +1,12 @@
 "use client";
 // The sheet after ticking a run (designs 10–14): find it on Garmin, confirm it, or type it in.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Sheet } from "./ui";
+import { BigNumber, Sheet } from "./ui";
 import { addDays, formatDay } from "@/lib/dates";
 import { clock, pace, runKm } from "@/lib/format";
 import { candidates, parseKm, parsePace, repCheck } from "@/lib/garmin";
 import { fetchLaps, GarminFetchError, type GarminError } from "@/lib/intervals";
-import { GREY, INK, LOOKS, headline, title } from "@/lib/session";
+import { GREY, INK, LOOKS, headline, title, FIELD_BG, inkAlpha } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { GarminRun, Lap, PlannedSession } from "@/lib/types";
 
@@ -20,7 +20,7 @@ type View =
 const primary = { marginTop: 24, height: 54, border: 0, borderRadius: 999, background: INK, color: "#FFFFFF", fontSize: 16, fontWeight: 600 } as const;
 const quiet = { marginTop: 6, height: 44, border: 0, background: "transparent", color: GREY, fontSize: 15, fontWeight: 500 } as const;
 const h2 = { margin: "6px 0 0", fontSize: 30, lineHeight: 1.05, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em" } as const;
-const box = { borderRadius: 18, background: "#F2F3F0" } as const;
+const box = { borderRadius: 18, background: FIELD_BG } as const;
 
 export function LogRunSheet({ session, onClose }: { session: PlannedSession; onClose: () => void }) {
   const { activities, refreshGarmin, saveGarminRun, saveManualRun } = useStore();
@@ -145,10 +145,7 @@ function Source({ color, children }: { color: string; children: ReactNode }) {
 function Stat({ value, unit, label }: { value: string; unit: string; label: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
-      <span style={{ fontSize: 30, lineHeight: 1, fontWeight: "var(--display-weight)", letterSpacing: "-0.05em", whiteSpace: "nowrap" }}>
-        {value}
-        {unit && <span style={{ fontSize: 13, letterSpacing: 0, marginLeft: 2 }}>{unit}</span>}
-      </span>
+      <BigNumber value={value} unit={unit} size={30} spacing="-0.05em" />
       <span style={{ fontSize: 13, color: GREY }}>{label}</span>
     </div>
   );
@@ -248,6 +245,7 @@ function Manual({ onSave, onBack }: { onSave: (distanceKm: number, paceS: number
           placeholder={placeholder}
           onChange={(e) => set(e.target.value)}
           onBlur={opts.tidy}
+          className="num"
           style={{
             width: "100%",
             minWidth: 0,
@@ -282,7 +280,7 @@ function Manual({ onSave, onBack }: { onSave: (distanceKm: number, paceS: number
         type="button"
         disabled={!ready}
         onClick={() => ready && onSave(d, p)}
-        style={ready ? primary : { ...primary, background: "rgba(14, 42, 44, 0.12)", color: "rgba(14, 42, 44, 0.45)" }}
+        style={ready ? primary : { ...primary, background: inkAlpha(0.12), color: inkAlpha(0.45) }}
       >
         Save run
       </button>

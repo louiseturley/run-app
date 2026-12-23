@@ -2,8 +2,8 @@
 // Loading screens for each tab: the screen's real heading, with grey boxes standing in for the rest.
 // Shown only when a tapped screen is slow to arrive (useGreyBoxes), so a slow tap never looks like a missed one.
 import { PlanHeader } from "./PlanHeader";
-import { HeaderSpace } from "./ui";
-import { DIVIDER } from "@/lib/session";
+import { HeaderSpace, ROW } from "./ui";
+import { DIVIDER, CARD_BG } from "@/lib/session";
 
 export function Box({ w, h, r = 6, style }: { w: number | string; h: number; r?: number; style?: React.CSSProperties }) {
   return <span className="skeleton" style={{ display: "block", width: w, height: h, borderRadius: r, flexShrink: 0, ...style }} />;
@@ -28,7 +28,7 @@ export function PlanWeekBody() {
               <Box w={28} h={12} />
               <Box w={18} h={10} />
             </div>
-            <Box w="100%" h={52} r={16} style={{ flex: 1 }} />
+            <Box w="100%" h={ROW.height} r={ROW.borderRadius} style={{ flex: 1 }} />
           </div>
         ))}
         <div style={{ borderTop: `1px solid ${DIVIDER}` }} />
@@ -71,7 +71,7 @@ export function ActivitiesLoading() {
       <Box w="100%" h={36} r={999} style={{ marginTop: 18 }} />
       <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 14 }}>
         {[0, 1, 2].map((i) => (
-          <div key={i} style={{ display: "flex", flexDirection: "column", padding: 18, borderRadius: 22, background: "#F4F5F2" }}>
+          <div key={i} style={{ display: "flex", flexDirection: "column", padding: 18, borderRadius: 22, background: CARD_BG }}>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
               <Box w={130} h={12} />
               <Box w={60} h={12} />

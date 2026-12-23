@@ -1,6 +1,6 @@
 // Shown when the app first opens, while it checks the sign-in and loads the plan:
 // the Today layout with grey boxes for words. The header itself is real (drawn by the Shell).
-import { HeaderSpace } from "./ui";
+import { HeaderSpace, ROW } from "./ui";
 
 function Box({ w, h, r = 6, style }: { w: number | string; h: number; r?: number; style?: React.CSSProperties }) {
   return <span className="skeleton" style={{ display: "block", width: w, height: h, borderRadius: r, flexShrink: 0, ...style }} />;
@@ -36,9 +36,9 @@ export function AppLoading() {
         <Box w={70} h={13} />
         <Box w={64} h={13} />
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 14 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: ROW.gap, marginTop: 14 }}>
         {[0, 1, 2, 3].map((i) => (
-          <Box key={i} w="100%" h={52} r={20} />
+          <Box key={i} w="100%" h={ROW.height} r={ROW.borderRadius} />
         ))}
       </div>
     </main>

@@ -4,14 +4,14 @@
 // For Garmin runs, "How it went" and the rep pills come from the section 2 rules (src/rules/judging.ts),
 // and a small heart rate graph sits under the heart rate line.
 import { useEffect, useRef, useState } from "react";
-import { TickButton } from "./ui";
+import { BigNumber, HeroNumber, Numbers, TickButton } from "./ui";
 import { useSlow } from "./useGreyBoxes";
 import { addDays } from "@/lib/dates";
 import { clock, pace, runKm } from "@/lib/format";
 import { actualRows, fitLaps, laterFinds, needsSplitsTip, recoveriesRow, splitNote, type ActualRow } from "@/lib/garmin";
 import { howItWent } from "@/lib/howItWent";
 import { fetchHrTrace, fetchLaps, type HrTrace } from "@/lib/intervals";
-import { DIVIDER, GREY, INK, LOOKS, headline, isQuality, lookOf, rx, shoeOf, title } from "@/lib/session";
+import { DIVIDER, GREY, INK, LOOKS, headline, isQuality, lookOf, rx, shoeOf, title, inkAlpha } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { GarminRun, Lap, PlannedSession } from "@/lib/types";
 
@@ -84,10 +84,7 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
           </span>
         </div>
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginTop: 8 }}>
-          <h2 style={{ margin: 0, fontSize: h.big.length >= 6 ? 70 : 84, lineHeight: 0.95, fontWeight: "var(--display-weight)", letterSpacing: "-0.065em" }}>
-            {h.big}
-            <span style={{ fontSize: 24, letterSpacing: "-0.02em", marginLeft: 4 }}>{h.unit}</span>
-          </h2>
+          <HeroNumber value={h.big} unit={h.unit} />
           <TickButton done color={look.color} onClick={onTick} label={title(s).toLowerCase()} style={{ marginBottom: 6 }} />
         </div>
         {stats.length > 0 && (
@@ -103,10 +100,7 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
           >
             {stats.map((c) => (
               <div key={c.label} style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
-                <span style={{ fontSize: 26, lineHeight: 1, fontWeight: "var(--display-weight)", letterSpacing: "-0.05em", whiteSpace: "nowrap" }}>
-                  {c.value}
-                  {c.unit && <span style={{ fontSize: 12, letterSpacing: 0, marginLeft: 2 }}>{c.unit}</span>}
-                </span>
+                <BigNumber value={c.value} unit={c.unit} size={stats.length > 3 ? 23 : 26} spacing="-0.05em" unitSize={12} />
                 <span style={{ fontSize: 12, color: GREY }}>{c.label}</span>
               </div>
             ))}
@@ -117,7 +111,9 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
       {went && (
         <section aria-label="How it went" style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 6 }}>
           <span style={{ fontSize: 13, color: GREY }}>How it went</span>
-          <span style={{ fontSize: 24, lineHeight: 1.15, fontWeight: "var(--display-weight)", letterSpacing: "-0.03em" }}>{went.headline}</span>
+          <span style={{ fontSize: 24, lineHeight: 1.15, fontWeight: "var(--display-weight)", letterSpacing: "-0.03em" }}>
+            <Numbers>{went.headline}</Numbers>
+          </span>
           {went.detail && <span style={{ fontSize: 14, lineHeight: 1.4, color: GREY }}>{went.detail}</span>}
         </section>
       )}
@@ -226,7 +222,7 @@ function ActualStep({ row, avg }: { row: ActualRow; avg?: boolean }) {
       </span>
       <span style={{ flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 5 }}>
         <span style={{ fontSize: 16, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
-          {row.actual ? row.actual.main : <span style={{ color: "rgba(14, 42, 44, 0.35)" }}>—</span>}
+          {row.actual ? row.actual.main : <span style={{ color: inkAlpha(0.35) }}>—</span>}
           {avg && row.actual && <span style={{ fontSize: 13 }}> avg</span>}
         </span>
         {row.actual?.sub && <span style={{ fontSize: 14, color: GREY, fontVariantNumeric: "tabular-nums" }}>{row.actual.sub}</span>}
@@ -246,7 +242,7 @@ function RecoverySwitch({ on, onToggle }: { on: boolean; onToggle: () => void })
       style={{ height: 44, display: "flex", alignItems: "center", gap: 10, padding: 0, border: 0, background: "transparent", color: GREY, fontSize: 13, fontWeight: 500 }}
     >
       Show recoveries
-      <span aria-hidden="true" style={{ width: 44, height: 26, boxSizing: "border-box", padding: 3, borderRadius: 13, background: on ? INK : "#C9CFCB", transition: "background 0.2s" }}>
+      <span aria-hidden="true" style={{ width: 44, height: 26, boxSizing: "border-box", padding: 3, borderRadius: 13, background: on ? INK : "var(--switch-off)", transition: "background 0.2s" }}>
         <span className="seg-pill" style={{ display: "block", width: 20, height: 20, borderRadius: 10, background: "#FFFFFF", transform: `translateX(${on ? 18 : 0}px)` }} />
       </span>
     </button>
@@ -314,8 +310,8 @@ function HrGraph({ trace, work, tint }: { trace: HrTrace; work: [number, number]
               {work.map(([a, b], i) => (
                 <rect key={i} x={x(a)} y={0} width={Math.max(x(b) - x(a), 2)} height={GRAPH_H} rx={5} style={{ fill: tint }} opacity={0.45} />
               ))}
-              <line x1={0} x2={w} y1={GRAPH_H - 0.5} y2={GRAPH_H - 0.5} stroke={DIVIDER} />
-              <path d={hrLine} fill="none" stroke={INK} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+              <line x1={0} x2={w} y1={GRAPH_H - 0.5} y2={GRAPH_H - 0.5} style={{ stroke: DIVIDER }} />
+              <path d={hrLine} fill="none" style={{ stroke: INK }} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
             </svg>
           )}
         </div>

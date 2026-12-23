@@ -1,10 +1,10 @@
 "use client";
-// Home (Today tab): today's workout big, then this week as a stack of tickets.
+// Home (Today tab): today's workout big, then this week as a list of rows.
 import Link from "next/link";
 import { GymSummary, gymKindLabel } from "@/components/GymParts";
 import { gymLine, musclesOf } from "@/lib/gym";
 import { useRunTick } from "@/components/LogRunSheet";
-import { HeaderSpace, PageTitle, Num, Pill, SessionScale, TickButton } from "@/components/ui";
+import { BigNumber, HeaderSpace, HeroNumber, PageTitle, ROW, SessionScale, TickButton, WorkoutRow } from "@/components/ui";
 import { formatDay, todayNZ, upNextDay } from "@/lib/dates";
 import { weekOf } from "@/lib/plan";
 import { clock, km as formatKm, pace, runKm } from "@/lib/format";
@@ -117,7 +117,6 @@ function RunHero({
   const h = headline(session);
   const c = cells(session);
   const isLong = session.prescription.type === "long" || (session.prescription.type === "easy" && !session.prescription.strides);
-  const big = h.big.length >= 6 ? 70 : 84;
   return (
     <section aria-label={onTick ? "Today’s session" : "Next session"} style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>
       <Link href={`/session/${session.id}`} style={{ display: "contents" }}>
@@ -135,10 +134,7 @@ function RunHero({
       </Link>
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginTop: 8 }}>
         <Link href={`/session/${session.id}`}>
-          <h2 style={{ margin: 0, fontSize: big, lineHeight: 0.95, fontWeight: "var(--display-weight)", letterSpacing: "-0.065em" }}>
-            {h.big}
-            <span style={{ fontSize: 24, letterSpacing: "-0.02em", marginLeft: 4 }}>{h.unit}</span>
-          </h2>
+          <HeroNumber value={h.big} unit={h.unit} />
         </Link>
         {onTick && <TickButton done={session.status === "done"} color={look.color} onClick={onTick} label={title(session).toLowerCase()} style={{ marginBottom: 6 }} />}
       </div>
@@ -146,10 +142,7 @@ function RunHero({
       <div style={{ display: "grid", gridTemplateColumns: c.columns, columnGap: 8, marginTop: 18, paddingBottom: 26, borderBottom: `1px solid ${DIVIDER}` }}>
         {c.cells.map((cell, i) => (
           <div key={i} style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
-            <span style={{ fontSize: 28, lineHeight: 1, fontWeight: "var(--display-weight)", letterSpacing: "-0.045em", whiteSpace: "nowrap" }}>
-              {cell.value}
-              {cell.unit && <span style={{ fontSize: 13, letterSpacing: 0, marginLeft: 2 }}>{cell.unit}</span>}
-            </span>
+            <BigNumber value={cell.value} unit={cell.unit} size={28} />
             <span style={{ fontSize: 13, color: GREY }}>{cell.label}</span>
           </div>
         ))}
@@ -278,7 +271,7 @@ function CompleteRow({ href, look, name, detail, line, right }: { href: string; 
             </span>
             Complete
           </span>
-          <span style={{ fontSize: 21, lineHeight: 1.2, fontWeight: "var(--name-weight)", letterSpacing: "-0.03em" }}>
+          <span style={{ fontSize: 20, lineHeight: 1.2, fontWeight: "var(--name-weight)", letterSpacing: "-0.02em" }}>
             {name} <span style={{ color: GREY }}>{detail}</span>
           </span>
           {line && <span style={{ fontSize: 13, color: GREY }}>{line}</span>}
@@ -289,25 +282,24 @@ function CompleteRow({ href, look, name, detail, line, right }: { href: string; 
   );
 }
 
-/** This week as overlapping tickets, one per run; a gym on the same day rides along as "+ name". */
+/** This week as rows, one per run; a gym on the same day rides along as "+ name". */
 function WeekStack({ week, today, showNext }: { week: number; today: string; showNext: boolean }) {
   const { sessions, gyms } = useStore();
   const days = daysOfWeek(week, sessions, gyms);
-  type T = { key: string; date: string; title: string; extra?: string; extraDone?: boolean; done: boolean; look: typeof LOOKS.gym; right: React.ReactNode; href?: string; id?: string; isToday: boolean };
+  type T = { key: string; date: string; title: string; extra?: string; extraDone?: boolean; done: boolean; look: typeof LOOKS.gym; right: number | string; href: string; isToday: boolean };
   const tickets: T[] = [];
   for (const d of days) {
     d.runs.forEach((s, i) => {
       const g = i === 0 ? d.gyms : [];
       tickets.push({
         key: s.id,
-        id: s.id,
         date: d.date,
         title: ticketTitle(s),
         extra: g.length ? `+ ${g.map((x) => x.name).join(", ")}` : undefined,
         extraDone: g.length ? g.every((x) => x.done) : undefined,
         done: s.status === "done",
         look: lookOf(s),
-        right: s.slot === "race" ? <span style={{ fontSize: 14 }}>5K</span> : <Num value={minutes(s)} unit="min" size={20} unitSize={12} />,
+        right: s.slot === "race" ? "5K" : minutes(s),
         href: `/session/${s.id}`,
         isToday: d.date === today,
       });
@@ -320,7 +312,7 @@ function WeekStack({ week, today, showNext }: { week: number; today: string; sho
           title: g.name,
           done: g.done,
           look: LOOKS.gym,
-          right: <span style={{ fontSize: 14 }}>Gym</span>,
+          right: "Gym",
           href: `/gym/${g.id}`,
           isToday: d.date === today,
         }),
@@ -336,77 +328,24 @@ function WeekStack({ week, today, showNext }: { week: number; today: string; sho
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", marginTop: 14 }}>
-      {tickets.map((t, i) => {
-        const pill = t.isToday && !t.done ? "Today" : t.key === nextKey ? "Next up" : null;
-        const faded = t.done ? 0.5 : 1;
-        const body = (
-          <>
-            <span style={{ display: "flex", alignItems: "baseline", gap: 10, minWidth: 0, overflow: "hidden", paddingRight: 10, opacity: faded }}>
-              <span style={{ fontSize: 12, fontWeight: 500, width: 28, flexShrink: 0 }}>{formatDay(t.date).slice(0, 3)}</span>
-              <span
-                style={{
-                  fontSize: 21,
-                  fontWeight: "var(--name-weight)",
-                  letterSpacing: "-0.03em",
-                  whiteSpace: "nowrap",
-                  textDecorationLine: t.done ? "line-through" : "none",
-                  textDecorationThickness: "1.5px",
-                }}
-              >
-                {t.title}
-              </span>
-              {t.extra && (
-                <span
-                  style={{
-                    fontSize: 12,
-                    opacity: 0.75,
-                    marginLeft: -5,
-                    whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    minWidth: 0,
-                    fontWeight: 500,
-                    textDecoration: t.extraDone ? "line-through" : undefined,
-                  }}
-                >
-                  {t.extra}
-                </span>
-              )}
-            </span>
-            <span style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0, opacity: faded }}>
-              {pill && (
-                <Pill bg={t.look.color} color={t.look.pillText}>
-                  {pill}
-                </Pill>
-              )}
-              <span style={{ minWidth: 60, textAlign: "right", fontSize: 20, fontWeight: 500, letterSpacing: "-0.03em" }}>{t.right}</span>
-            </span>
-          </>
-        );
-        const style: React.CSSProperties = {
-          height: 64,
-          marginTop: i === 0 ? 0 : -16,
-          borderRadius: "20px 20px 0 0",
-          // Done: the tint half way to white, as the Plan week view's half-faded tiles look. Solid, because the tickets overlap.
-          background: t.done ? `color-mix(in srgb, ${t.look.tint} 50%, #ffffff)` : t.look.tint,
-          padding: "14px 16px 0",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          color: INK,
-          animationDelay: `${(0.15 + i * 0.06).toFixed(2)}s`,
-        };
-        return t.href ? (
-          <Link key={t.key} href={t.href} className="strip press" style={style}>
-            {body}
-          </Link>
-        ) : (
-          <div key={t.key} className="strip" style={style}>
-            {body}
-          </div>
-        );
-      })}
+    <div style={{ display: "flex", flexDirection: "column", gap: ROW.gap, marginTop: 14 }}>
+      {tickets.map((t, i) => (
+        <WorkoutRow
+          key={t.key}
+          href={t.href}
+          className="strip press"
+          look={t.look}
+          title={t.title}
+          done={t.done}
+          right={t.right}
+          note={t.extra}
+          noteDone={t.extraDone}
+          pill={t.isToday && !t.done ? "Today" : t.key === nextKey ? "Next up" : null}
+          valueWidth={60}
+          before={<span style={{ fontSize: 12, fontWeight: 500, width: 28, flexShrink: 0 }}>{formatDay(t.date).slice(0, 3)}</span>}
+          style={{ animationDelay: `${(0.15 + i * 0.06).toFixed(2)}s` }}
+        />
+      ))}
     </div>
   );
 }

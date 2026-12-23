@@ -2,8 +2,8 @@
 // Small shared pieces, styled to match designs/screens.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { GREY, INK, LOOKS, ticks as buildTicks } from "@/lib/session";
+import { useEffect, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
+import { GREY, INK, LOOKS, ticks as buildTicks, type Look, CHIP_BG, FIELD_BG, GREY_2, inkAlpha } from "@/lib/session";
 import type { PlannedSession } from "@/lib/types";
 
 export function CheckIcon({ size = 22 }: { size?: number }) {
@@ -119,13 +119,140 @@ export function Pill({ children, bg, color, style }: { children: ReactNode; bg: 
   );
 }
 
-/** 48 + "min" with the unit small. */
-export function Num({ value, unit, size, unitSize, spacing }: { value: string | number; unit: string; size: number; unitSize: number; spacing?: string }) {
+/** A big number with its unit small: "48min", "5:24/km". Every number at 22px or bigger goes through this, so they're all Inter at 500. */
+export function BigNumber({
+  value,
+  unit,
+  size,
+  spacing = "-0.045em",
+  lineHeight = 1,
+  unitSize = 13,
+  unitSpacing = 0,
+  unitGap = 2,
+  style,
+}: {
+  value: ReactNode;
+  unit?: string;
+  size: number;
+  spacing?: string;
+  lineHeight?: number;
+  unitSize?: number;
+  unitSpacing?: number | string;
+  unitGap?: number;
+  style?: CSSProperties;
+}) {
   return (
-    <span style={{ fontSize: size, letterSpacing: spacing }}>
+    <span className="num" style={{ display: "block", fontSize: size, lineHeight, fontWeight: "var(--display-weight)", letterSpacing: spacing, whiteSpace: "nowrap", ...style }}>
       {value}
-      {unit && <span style={{ fontSize: unitSize, letterSpacing: 0, marginLeft: 2 }}>{unit}</span>}
+      {unit && <span style={{ fontSize: unitSize, letterSpacing: unitSpacing, marginLeft: unitGap }}>{unit}</span>}
     </span>
+  );
+}
+
+/** The workout's headline on Home and its details: "5×600m", as big as fits. */
+export function HeroNumber({ value, unit }: { value: string; unit: string }) {
+  return (
+    <h2 style={{ margin: 0 }}>
+      <BigNumber value={value} unit={unit} size={value.length >= 6 ? 70 : 84} lineHeight={0.95} spacing="-0.065em" unitSize={24} unitSpacing="-0.02em" unitGap={4} />
+    </h2>
+  );
+}
+
+/** Words at 22px or bigger with numbers in them ("22:58 for 5km.", "Week 5"): the numbers are Inter, the words stay Inter Tight. */
+export function Numbers({ children }: { children: string }) {
+  return children.split(/(\d[\d:.,×–/]*)/).map((part, i) =>
+    i % 2 ? (
+      <span key={i} className="num">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
+/** The size and shape of a week row, for the gaps and boxes that stand in for one. */
+export const ROW = { height: 52, borderRadius: 14, gap: 4, padding: "0 16px" } as const;
+
+/**
+ * A workout in a week: the one row Home and Plan share, so they always look the same.
+ * Each screen adds its own extras: Home the day (before) and the gym note; Plan the Manual tag and the drag handle (after).
+ */
+export function WorkoutRow({
+  look,
+  title,
+  done,
+  right,
+  before,
+  note,
+  noteDone,
+  tag,
+  pill,
+  after,
+  valueWidth,
+  href,
+  style,
+  ...rest
+}: {
+  look: Look;
+  title: string;
+  done: boolean;
+  /** Minutes, or a short word ("Gym", "5K"). */
+  right: number | string;
+  before?: ReactNode;
+  note?: string;
+  noteDone?: boolean;
+  tag?: ReactNode;
+  pill?: string | null;
+  after?: ReactNode;
+  /** Room kept for the value, so pills line up down the list. */
+  valueWidth?: number;
+  href?: string;
+} & Omit<HTMLAttributes<HTMLElement>, "title">) {
+  const strike: CSSProperties = { textDecorationLine: done ? "line-through" : "none", textDecorationThickness: "1.5px" };
+  const clip: CSSProperties = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 };
+  const body = (
+    <>
+      <span style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "baseline", gap: 10 }}>
+        {before}
+        <span style={{ ...clip, ...strike, flexShrink: note ? 0 : 1, fontSize: 20, fontWeight: "var(--name-weight)", letterSpacing: "-0.02em" }}>{title}</span>
+        {note && <span style={{ ...clip, marginLeft: -5, fontSize: 12, fontWeight: 500, opacity: 0.75, textDecoration: noteDone ? "line-through" : undefined }}>{note}</span>}
+      </span>
+      <span style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+        {tag}
+        {pill && (
+          <Pill bg={look.color} color={look.pillText}>
+            {pill}
+          </Pill>
+        )}
+        <span style={{ minWidth: valueWidth, textAlign: "right", fontSize: typeof right === "number" ? 20 : 14, fontWeight: "var(--name-weight)", letterSpacing: "-0.02em" }}>
+          {right}
+          {typeof right === "number" && <span style={{ fontSize: 12, marginLeft: 2 }}>min</span>}
+        </span>
+      </span>
+      {after}
+    </>
+  );
+  const box: CSSProperties = {
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+    height: ROW.height,
+    padding: ROW.padding,
+    borderRadius: ROW.borderRadius,
+    background: look.tint,
+    color: INK,
+    opacity: done ? 0.5 : 1,
+    ...style,
+  };
+  return href ? (
+    <Link href={href} {...rest} style={box}>
+      {body}
+    </Link>
+  ) : (
+    <div {...rest} style={box}>
+      {body}
+    </div>
   );
 }
 
@@ -164,7 +291,7 @@ export function Segmented<T extends string>({
 }) {
   const index = Math.max(0, options.findIndex((o) => o.value === value));
   return (
-    <div style={{ position: "relative", display: "flex", padding: 3, borderRadius: 999, background: "#F2F3F0" }}>
+    <div style={{ position: "relative", display: "flex", padding: 3, borderRadius: 999, background: FIELD_BG }}>
       {/* The white pill slides to the chosen option. */}
       <span
         aria-hidden="true"
@@ -239,7 +366,7 @@ const CIRCLE: CSSProperties = {
   borderRadius: 20,
   border: 0,
   padding: 0,
-  background: "#EEF0EC",
+  background: CHIP_BG,
   color: GREY,
   display: "flex",
   alignItems: "center",
@@ -256,7 +383,7 @@ export function HeaderSpace() {
 export function PageTitle({ children, right, style }: { children: ReactNode; right?: ReactNode; style?: CSSProperties }) {
   return (
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginTop: 16, ...style }}>
-      <h1 style={{ margin: 0, fontSize: 28, lineHeight: 1.1, fontWeight: 600, letterSpacing: "-0.035em" }}>{children}</h1>
+      <h1 style={{ margin: 0, fontSize: 28, lineHeight: 1.1, fontWeight: 600, letterSpacing: "-0.035em" }}>{typeof children === "string" ? <Numbers>{children}</Numbers> : children}</h1>
       {right && <span style={{ fontSize: 13, fontWeight: 500, color: GREY, whiteSpace: "nowrap" }}>{right}</span>}
     </div>
   );
@@ -329,8 +456,8 @@ export function TabBar({ onTap }: { onTap?: (href: string) => void }) {
         background: "rgba(255, 255, 255, 0.7)",
         WebkitBackdropFilter: "blur(20px) saturate(180%)",
         backdropFilter: "blur(20px) saturate(180%)",
-        border: "1px solid rgba(14, 42, 44, 0.08)",
-        boxShadow: "0 10px 30px rgba(14, 42, 44, 0.12)",
+        border: `1px solid ${inkAlpha(0.08)}`,
+        boxShadow: `0 10px 30px ${inkAlpha(0.12)}`,
       }}
     >
       {TABS.map((t) => {
@@ -350,7 +477,7 @@ export function TabBar({ onTap }: { onTap?: (href: string) => void }) {
               alignItems: "center",
               gap: 3,
               padding: "6px 0",
-              color: on ? INK : "#879595", // solid, so crossing lines in an icon don't show darker
+              color: on ? INK : GREY_2, // solid, so crossing lines in an icon don't show darker
               fontSize: 11,
               fontWeight: on ? 600 : 500,
             }}
@@ -367,7 +494,7 @@ export function TabBar({ onTap }: { onTap?: (href: string) => void }) {
 export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 50 }}>
-      <div className="fade-in" aria-hidden="true" onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(14, 42, 44, 0.42)" }} />
+      <div className="fade-in" aria-hidden="true" onClick={onClose} style={{ position: "absolute", inset: 0, background: inkAlpha(0.42) }} />
       <section
         role="dialog"
         aria-modal="true"
@@ -390,7 +517,7 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
           overflowY: "auto",
         }}
       >
-        <span aria-hidden="true" style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, background: "rgba(14, 42, 44, 0.15)" }} />
+        <span aria-hidden="true" style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, background: inkAlpha(0.15) }} />
         {children}
       </section>
     </div>

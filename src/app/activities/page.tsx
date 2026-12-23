@@ -2,11 +2,11 @@
 // Activities tab: everything ticked off, newest first, with distance, pace and time for logged runs.
 import Link from "next/link";
 import { useState } from "react";
-import { HeaderSpace, Segmented, SessionScale } from "@/components/ui";
+import { BigNumber, HeaderSpace, Numbers, Segmented, SessionScale } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
 import { clock, pace, runKm } from "@/lib/format";
 import { gymLine } from "@/lib/gym";
-import { GREY, INK, headline, isQuality, shoeOf, title } from "@/lib/session";
+import { GREY, INK, headline, isQuality, shoeOf, title, CARD_BG } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { Activity, GymSession, PlannedSession } from "@/lib/types";
 import { byDayOrder } from "@/lib/week";
@@ -79,7 +79,7 @@ const card: React.CSSProperties = {
   flexDirection: "column",
   padding: 18,
   borderRadius: 22,
-  background: "#F4F5F2",
+  background: CARD_BG,
   color: INK,
 };
 
@@ -111,15 +111,14 @@ function RunCard({ run, activity }: { run: PlannedSession; activity: Activity | 
     <li>
       <Link href={`/session/${run.id}`} className="press" style={card}>
         <CardTop label={`${kindLabel(run)} · ${shoeOf(run).short}`} date={run.date} />
-        <span style={{ fontSize: 26, lineHeight: 1.05, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em", marginTop: 10 }}>{isQuality(run) ? `${h.big}${h.unit}` : title(run)}</span>
+        <span style={{ fontSize: 26, lineHeight: 1.05, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em", marginTop: 10 }}>
+          {isQuality(run) ? <Numbers>{`${h.big}${h.unit}`}</Numbers> : title(run)}
+        </span>
         {stats && (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginTop: 16 }}>
             {stats.map((c) => (
               <div key={c.label} style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-                <span style={{ fontSize: 22, lineHeight: 1, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em", whiteSpace: "nowrap" }}>
-                  {c.value}
-                  {c.unit && <span style={{ fontSize: 12, letterSpacing: 0, marginLeft: 1 }}>{c.unit}</span>}
-                </span>
+                <BigNumber value={c.value} unit={c.unit} size={22} spacing="-0.04em" unitSize={12} unitGap={1} />
                 <span style={{ fontSize: 12, color: GREY }}>{c.label}</span>
               </div>
             ))}

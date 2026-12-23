@@ -3,9 +3,16 @@ import { COOLDOWN_MIN, EASY_BAND, RACE_GOAL_S, WARMUP_MIN, type Phase } from "./
 import { band, clock, km, pace, round5, word } from "./format";
 import type { PlannedSession, Prescription, RunKind } from "./types";
 
-export const INK = "#0E2A2C";
-export const GREY = "#4F5B57";
-export const DIVIDER = "rgba(14, 42, 44, 0.1)";
+// The values live in globals.css. As CSS variables they only work in styles, not in SVG attributes like stroke="…".
+export const INK = "var(--ink)";
+export const GREY = "var(--grey)";
+export const GREY_2 = "var(--grey-2)";
+export const DIVIDER = "var(--line)";
+export const CHIP_BG = "var(--chip-bg)";
+export const FIELD_BG = "var(--field-bg)";
+export const CARD_BG = "var(--card-bg)";
+/** See-through ink, for borders, shadows and faint marks. */
+export const inkAlpha = (alpha: number) => `rgba(var(--ink-rgb), ${alpha})`;
 const LAVENDER = "#8F98FF";
 
 /** Phase colours: the 16-week strip and the Progress distance bars. */
@@ -31,8 +38,8 @@ export const LOOKS: Record<"interval" | "qualityB" | "easy" | "long" | "race" | 
   qualityB: { color: "var(--quality)", tint: "var(--quality-tint)", pillText: "#FFFFFF", dot: "var(--quality)" },
   easy: { color: "var(--easy)", tint: "var(--easy-tint)", pillText: INK, dot: "var(--easy)" },
   long: { color: "var(--long)", tint: "var(--long-tint)", pillText: INK, dot: "var(--long)" },
-  race: { color: INK, tint: "#E4E8DC", pillText: "#FFFFFF", dot: INK },
-  gym: { color: INK, tint: "#E4E8DC", pillText: "#FFFFFF", dot: "#8A938F" },
+  race: { color: INK, tint: "var(--gym-tint)", pillText: "#FFFFFF", dot: INK },
+  gym: { color: INK, tint: "var(--gym-tint)", pillText: "#FFFFFF", dot: "var(--gym-dot)" },
 };
 
 export const SHOES = {

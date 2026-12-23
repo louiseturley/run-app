@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { StoreProvider, useStore } from "@/lib/store";
 import { ALLOWED_EMAIL, supabase } from "@/lib/supabase";
-import { GREY, INK } from "@/lib/session";
+import { GREY, INK, FIELD_BG } from "@/lib/session";
 import { AppLoading } from "./AppLoading";
 import { Fade } from "./Fade";
 import { ActivitiesLoading, PlanWeekLoading, ProgressLoading } from "./Skeletons";
@@ -154,7 +154,7 @@ const field = {
   border: 0,
   borderRadius: 16,
   padding: "0 16px",
-  background: "#F2F3F0",
+  background: FIELD_BG,
   fontSize: 17,
   color: INK,
   outline: "none",

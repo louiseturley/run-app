@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { CompleteDetails } from "@/components/CompleteDetails";
 import { useRunTick } from "@/components/LogRunSheet";
-import { HeaderSpace, PageTitle, SessionScale, TickButton } from "@/components/ui";
+import { HeaderSpace, HeroNumber, PageTitle, SessionScale, TickButton } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
 import {
   DIVIDER,
@@ -81,10 +81,7 @@ export default function SessionDetails() {
           {s.slot !== "race" && <span>{minutes(s)}min</span>}
         </div>
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginTop: 8 }}>
-          <h2 style={{ margin: 0, fontSize: h.big.length >= 6 ? 70 : 84, lineHeight: 0.95, fontWeight: "var(--display-weight)", letterSpacing: "-0.065em" }}>
-            {h.big}
-            <span style={{ fontSize: 24, letterSpacing: "-0.02em", marginLeft: 4 }}>{h.unit}</span>
-          </h2>
+          <HeroNumber value={h.big} unit={h.unit} />
           <TickButton done={done} color={look.color} onClick={() => tick(s)} label={title(s).toLowerCase()} style={{ marginBottom: 6 }} />
         </div>
         <SessionScale session={s} marginTop={28} />

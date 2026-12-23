@@ -22,13 +22,19 @@ Final screens from Claude Design. Each file is one screen at 390px wide (iPhone)
 
 ## Design rules
 
-- Font: Inter Tight. Page background white. Ink #0E2A2C, grey text #4F5B57, dividers rgba(14, 42, 44, 0.1).
-- Type weights (22 Dec 2026): screen headings ("Today", "Up next", "Settings", a workout's day) 28px at 600. Anything 22px and up (headlines, big numbers, card titles, stat values, sheet titles) at 500, set once as `--display-weight` in `globals.css`. List rows (Home tickets, Plan tiles) use `--name-weight` (400, 460 on phones). Smaller text and sentences at 400, labels at 500 or 600 as now.
-- Header: every screen starts with the same row: LT (14px) in a 40px grey (#EEF0EC) circle, or a round back button of the same size and grey, on the left, and a 24px cog on the right (not on Settings).
-- Session colours: intervals #00C9B7, threshold/quality B #4B57E8, easy #8F98FF, long #A4EC3F, gym #0E2A2C (grey #8A938F as a dot).
-- Ticket tints: intervals #B0ECE3 (softened from #A6F2E7 on 22 Dec 2026; the screens still show the old one), gym #E4E8DC, threshold #C3C9FF, easy #E0E2FF, long #D6F99E.
+The look changed on 23 Dec 2026 (Louise's pick: the board "Clean · tints between current and pale copy" on https://claude.ai/artifact/KABoW4Uj7yz9me5yQYk7Te). The HTML screens predate it: they still show green text, stronger tints, overlapping tickets and Inter Tight numbers. Where they differ, these rules win.
+
+- Set once: colours and fonts live in `src/app/globals.css`, and screens use them through `src/lib/session.ts` (`INK`, `GREY`, `GREY_2`, `DIVIDER`, `inkAlpha()`, `LOOKS`…). Never put a colour or font straight into a screen. `src/lib/look.test.ts` fails if one is; its short list of exceptions (white, delete red, shoe cards, fixed session colours) is there too.
+
+- Colour: page background white. Ink #161616, grey text #5E5E5E, lighter grey #909090 (tabs that aren't open), dividers rgba(22, 22, 22, 0.1). No green text.
+- Fonts: words (headings, workout names, sentences) are Inter Tight. Any number at 22px or bigger is Inter at 500 (in a 600 heading it keeps the heading's weight), and its unit follows it. Use `BigNumber`, `HeroNumber` or, for words with numbers in them, `Numbers` (`src/components/ui.tsx`). Smaller numbers stay Inter Tight.
+- Week rows: Home and Plan share one row, `WorkoutRow` in `src/components/ui.tsx`: 52px high, 14px corners, 4px between rows, 16px side padding, the session's tint behind, name and minutes 20px at 500 with -0.02em spacing, "min" 12px, "Gym" and "5K" 14px. Done rows are struck through and half faded. Home adds the day and "+ Push"; Plan adds the Manual tag, drag handle and the tilt while dragging. Change the look in `WorkoutRow`, never in one screen.
+- Type weights (22 Dec 2026): screen headings ("Today", "Up next", "Settings", a workout's day) 28px at 600. Anything 22px and up (headlines, big numbers, card titles, stat values, sheet titles) at 500, set once as `--display-weight` in `globals.css`. Week rows use `--name-weight` (500). Smaller text and sentences at 400, labels at 500 or 600 as now.
+- Header: every screen starts with the same row: LT (14px) in a 40px grey (#EFEFEF) circle, or a round back button of the same size and grey, on the left, and a 24px cog on the right (not on Settings).
+- Session colours: intervals #00C9B7, threshold/quality B #4B57E8, easy #8F98FF, long #A4EC3F, gym and race ink #161616 (gym is grey #8A938F as a dot).
+- Row tints: intervals #BEF5ED, gym and race #EBEEE5, threshold #D3D8FF, easy #E8EAFF, long #E1FAB9. Phones get them a touch stronger (`globals.css`).
 - Shoe cards: Evo SL on #F4F0E6, Superblast on #ECEAF8, with the drawings in `assets/`.
 - Session scale: thin vertical ticks, warm-up and cool-down in lavender, work reps taller in the session colour.
-- Complete: tick circle beside the headline (one per workout on two-workout days). Done tickets are struck through, faded, lighter weight.
+- Complete: tick circle beside the headline (one per workout on two-workout days). Done rows are struck through and faded.
 - Bottom nav: four items (Home, Plan, Activities, Progress) with icons, a floating frosted bar 22px from the bottom.
 - Units have no space (600m, 42min, 5:24/km). Seconds are "secs".

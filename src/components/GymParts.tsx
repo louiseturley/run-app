@@ -2,13 +2,12 @@
 // Pieces for gym sessions and classes: the chips on Home, the class time and place fields, and the pickers.
 import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { CheckIcon, Sheet } from "./ui";
+import { BigNumber, CheckIcon, Sheet } from "./ui";
 import { formatClassTime, musclesOf, placeOf } from "@/lib/gym";
-import { GREY, INK, LOOKS } from "@/lib/session";
+import { GREY, INK, LOOKS, DIVIDER, FIELD_BG, inkAlpha } from "@/lib/session";
 import type { GymSession } from "@/lib/types";
 
 const TINT = LOOKS.gym.tint;
-const FIELD_BG = "#F2F3F0";
 
 export function ClockIcon({ size = 18 }: { size?: number }) {
   return (
@@ -98,7 +97,7 @@ export function ClassTimeField({ label, value, onChange, size = 40, marginTop = 
     <label style={{ position: "relative", display: "flex", flexDirection: "column", gap: 8, marginTop, padding: size >= 40 ? "14px 16px 12px" : "12px 16px 10px", borderRadius: 18, background: FIELD_BG, cursor: "pointer" }}>
       <span style={{ fontSize: 13, color: GREY }}>{label}</span>
       <span style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-        <span style={{ fontSize: size, lineHeight: 1, fontWeight: "var(--display-weight)", letterSpacing: "-0.05em" }}>{t.time}</span>
+        <BigNumber value={t.time} size={size} spacing="-0.05em" />
         <span style={{ fontSize: 14, color: GREY }}>{t.ampm}</span>
       </span>
       <input
@@ -216,7 +215,7 @@ export function ChoiceSheet({
               setPicked(o);
               setTyped("");
             }}
-            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 54, border: 0, borderBottom: "1px solid rgba(14, 42, 44, 0.1)", background: "transparent", color: INK, fontSize: 17, letterSpacing: "-0.01em", fontWeight: on ? 600 : 400, padding: 0, textAlign: "left" }}
+            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 54, border: 0, borderBottom: `1px solid ${DIVIDER}`, background: "transparent", color: INK, fontSize: 17, letterSpacing: "-0.01em", fontWeight: on ? 600 : 400, padding: 0, textAlign: "left" }}
           >
             <span>{o}</span>
             {on && <CheckIcon size={14} />}
@@ -274,7 +273,7 @@ export function MuscleSheet({
                 fontSize: 14,
                 fontWeight: 500,
                 background: on ? TINT : "#FFFFFF",
-                border: `1.5px solid ${on ? TINT : "rgba(14, 42, 44, 0.18)"}`,
+                border: `1.5px solid ${on ? TINT : inkAlpha(0.18)}`,
                 color: on ? INK : GREY,
               }}
             >

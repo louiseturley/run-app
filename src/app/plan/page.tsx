@@ -4,11 +4,11 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AddSheet } from "@/components/AddSheet";
-import { ChevronLeft, ChevronRight, GripIcon, Pill, PlusIcon } from "@/components/ui";
+import { ChevronLeft, ChevronRight, GripIcon, PlusIcon, Numbers, ROW, WorkoutRow } from "@/components/ui";
 import { dayName, dayOfMonth, formatRange, todayNZ } from "@/lib/dates";
 import { km as formatKm } from "@/lib/format";
 import { PHASE_LABEL, TOTAL_WEEKS, WEEKS, phaseOf, weekEnd, weekOf, weekStart } from "@/lib/plan";
-import { DIVIDER, GREY, INK, LOOKS, lookOf, minutes, ticketTitle, type Look } from "@/lib/session";
+import { DIVIDER, GREY, INK, LOOKS, lookOf, minutes, ticketTitle, type Look, inkAlpha } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { daysOfWeek, weekCounts, weekKm } from "@/lib/week";
 
@@ -24,7 +24,7 @@ interface Tile {
   date: string;
   title: string;
   look: Look;
-  right: React.ReactNode;
+  right: number | string;
   done: boolean;
   manual: boolean;
 }
@@ -105,12 +105,7 @@ export default function PlanWeek() {
       date: d.date,
       title: ticketTitle(s),
       look: lookOf(s),
-      right: s.slot === "race" ? "5K" : (
-        <>
-          {minutes(s)}
-          <span style={{ fontSize: 12, marginLeft: 2 }}>min</span>
-        </>
-      ),
+      right: s.slot === "race" ? "5K" : minutes(s),
       done: s.status === "done",
       manual: s.source === "manual",
     })),
@@ -279,7 +274,9 @@ export default function PlanWeek() {
     return (
       <>
         <div style={{ height: 44, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4 }}>
-          <span style={{ fontSize: 26, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em" }}>{titleOf(w)}</span>
+          <span style={{ fontSize: 26, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em" }}>
+            <Numbers>{titleOf(w)}</Numbers>
+          </span>
           <span style={{ fontSize: 13, color: GREY }}>{lineOf(w)}</span>
         </div>
 
@@ -301,7 +298,7 @@ export default function PlanWeek() {
                   <span style={{ fontSize: 13, fontWeight: isToday ? 700 : 500 }}>{dayName(d.date)}</span>
                   <span style={{ fontSize: 12, color: GREY }}>{dayOfMonth(d.date)}</span>
                 </div>
-                <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+                <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: ROW.gap }}>
                   {tiles.map((t) =>
                     live ? (
                       // The tile being moved stays on the page as a dashed gap: on iPhone, removing the
@@ -324,13 +321,13 @@ export default function PlanWeek() {
                   {isTarget && drag && (
                     <div
                       style={{
-                        height: 52,
-                        borderRadius: 16,
+                        height: ROW.height,
+                        borderRadius: ROW.borderRadius,
                         border: `1.5px dashed ${drag.tile.look.color}`,
                         background: `color-mix(in srgb, ${drag.tile.look.color} 8%, transparent)`,
                         display: "flex",
                         alignItems: "center",
-                        padding: "0 16px",
+                        padding: ROW.padding,
                         fontSize: 14,
                         fontWeight: 500,
                         color: drag.tile.look.color,
@@ -345,12 +342,12 @@ export default function PlanWeek() {
                       aria-label="Add a workout"
                       tabIndex={live ? undefined : -1}
                       onClick={live ? () => setAdding(d.date) : undefined}
-                      style={{ display: "flex", alignItems: "center", gap: 8, height: 52, padding: "0 16px", borderRadius: 16, border: "1.5px dashed rgba(14, 42, 44, 0.2)", background: "transparent", color: GREY, fontSize: 14 }}
+                      style={{ display: "flex", alignItems: "center", gap: 8, height: ROW.height, padding: ROW.padding, borderRadius: ROW.borderRadius, border: `1.5px dashed ${inkAlpha(0.2)}`, background: "transparent", color: GREY, fontSize: 14 }}
                     >
                       <PlusIcon /> Add
                     </button>
                   )}
-                  {!tiles.length && !isTarget && !(wEditable && d.date >= today) && <div style={{ height: 52 }} />}
+                  {!tiles.length && !isTarget && !(wEditable && d.date >= today) && <div style={{ height: ROW.height }} />}
                 </div>
               </div>
             );
@@ -402,7 +399,7 @@ export default function PlanWeek() {
         <button
           type="button"
           onClick={() => setAdding(firstOpenDay)}
-          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 48, marginTop: 14, borderRadius: 16, border: "1.5px dashed rgba(14, 42, 44, 0.2)", background: "transparent", color: INK, fontSize: 14, fontWeight: 500 }}
+          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 48, marginTop: 14, borderRadius: ROW.borderRadius, border: `1.5px dashed ${inkAlpha(0.2)}`, background: "transparent", color: INK, fontSize: 14, fontWeight: 500 }}
         >
           <PlusIcon /> Add a workout
         </button>
@@ -445,7 +442,18 @@ function TileView({
   onClick?: () => void;
 }) {
   return (
-    <div
+    <WorkoutRow
+      look={tile.look}
+      title={tile.title}
+      done={tile.done}
+      right={tile.right}
+      pill={isToday && !tile.done ? "Today" : null}
+      tag={tile.manual && <span style={{ fontSize: 11, fontWeight: 600, padding: "2px 7px", borderRadius: 999, border: `1.2px solid ${inkAlpha(0.4)}` }}>Manual</span>}
+      after={
+        <span style={{ width: 24, marginRight: -6, flexShrink: 0, display: "flex", justifyContent: "center", color: inkAlpha(movable ? 0.45 : 0) }}>
+          <GripIcon />
+        </span>
+      }
       role="button"
       tabIndex={0}
       aria-roledescription={movable ? "draggable" : undefined}
@@ -460,51 +468,11 @@ function TileView({
       onKeyDown={(e) => e.key === "Enter" && onClick?.()}
       onContextMenu={(e) => e.preventDefault()}
       style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 10,
-        height: 52,
-        padding: "0 10px 0 16px",
-        borderRadius: 16,
-        background: ghost ? "transparent" : tile.look.tint,
-        border: ghost ? "1.5px dashed rgba(14, 42, 44, 0.25)" : undefined,
-        color: INK,
-        opacity: tile.done ? 0.5 : 1,
         cursor: "pointer",
         touchAction: "pan-y",
-        transform: lifted ? "rotate(-1.5deg) scale(1.03)" : undefined,
-        boxShadow: lifted ? "0 14px 30px rgba(14, 42, 44, 0.18)" : undefined,
+        ...(ghost && { background: "transparent", border: `1.5px dashed ${inkAlpha(0.25)}` }),
+        ...(lifted && { transform: "rotate(-1.5deg) scale(1.03)", boxShadow: `0 14px 30px ${inkAlpha(0.18)}` }),
       }}
-    >
-      <span style={{ flex: 1, minWidth: 0, display: "flex" }}>
-        <span
-          style={{
-            fontSize: 19,
-            fontWeight: "var(--name-weight)",
-            letterSpacing: "-0.03em",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            textDecorationLine: tile.done ? "line-through" : "none",
-            textDecorationThickness: "1.5px",
-          }}
-        >
-          {tile.title}
-        </span>
-      </span>
-      <span style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-        {tile.manual && <span style={{ fontSize: 11, fontWeight: 600, padding: "2px 7px", borderRadius: 999, border: "1.2px solid rgba(14, 42, 44, 0.4)" }}>Manual</span>}
-        {isToday && !tile.done && (
-          <Pill bg={tile.look.color} color={tile.look.pillText}>
-            Today
-          </Pill>
-        )}
-        <span style={{ fontSize: 17, fontWeight: 500, letterSpacing: "-0.03em" }}>{tile.right}</span>
-      </span>
-      <span style={{ width: 24, display: "flex", justifyContent: "center", color: movable ? "rgba(14, 42, 44, 0.45)" : "rgba(14, 42, 44, 0)" }}>
-        <GripIcon />
-      </span>
-    </div>
+    />
   );
 }
-

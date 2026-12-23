@@ -1,13 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Inter_Tight } from "next/font/google";
+import { Inter, Inter_Tight } from "next/font/google";
 import { Shell } from "@/components/Shell";
 import "./globals.css";
 
 const interTight = Inter_Tight({
   subsets: ["latin"],
-  // Variable font: any weight, so phones can use 460 for workout names (globals.css).
   variable: "--font-inter-tight",
 });
+
+// Big numbers only (--font-display in globals.css).
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: "Run",
@@ -26,7 +28,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-NZ" className={interTight.variable}>
+    <html lang="en-NZ" className={`${interTight.variable} ${inter.variable}`}>
       <body>
         <Shell>{children}</Shell>
       </body>
