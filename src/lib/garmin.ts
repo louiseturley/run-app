@@ -1,7 +1,7 @@
 // Matching Garmin runs to planned sessions, and lining laps up with the planned steps.
 // Plain functions with no screens, so they can be tested (garmin.test.ts).
 import { COOLDOWN_MIN, EASY_BAND, RACE_GOAL_S, WARMUP_MIN } from "./plan";
-import { band, clock, km, pace } from "./format";
+import { band, clock, km, pace, runKm } from "./format";
 import { estimateKm, isQuality, lookOf, recoveryMinutes, repCount, rx } from "./session";
 import type { Activity, GarminRun, Lap, PlannedSession, Prescription } from "./types";
 
@@ -159,6 +159,15 @@ function findReps(laps: Lap[], t: NonNullable<ReturnType<typeof repTarget>>, cou
   return out;
 }
 
+/** Within 15% of the planned rep, by distance or time, as in findReps. */
+function aboutRepSize(p: Prescription, l: Lap): boolean {
+  const t = repTarget(p);
+  return !t || Math.abs((t.by === "distance" ? l.distance_m : l.time_s) - t.value) / t.value <= 0.15;
+}
+
+/** How much slower than usual a rep can be and still count, when the usual limit doesn't find them all. Still quicker than a warm up or jog. */
+const HARD_DAY_SLACK = 30;
+
 /** Finds the work reps among the laps, and the warm up, jogs and cool down around them. */
 export function fitLaps(p: Prescription, raw: Lap[] | null | undefined): LapFit {
   if (!raw || raw.length < 2) return none();
@@ -169,6 +178,8 @@ export function fitLaps(p: Prescription, raw: Lap[] | null | undefined): LapFit 
   for (const layout of layouts(p)) {
     if (layout.length === laps.length) {
       const of = (role: Role) => laps.filter((_, i) => layout[i] === role);
+      // The same number of laps can be chance (a plain run of 6km), so the reps have to be about the right size too.
+      if (!of("work").every((l) => aboutRepSize(p, l))) continue;
       const n = repCount(p);
       return { roles: layout, work: of("work"), parts: of("work").map((l) => [l]), wu: joinLaps(of("wu")), cd: joinLaps(of("cd")), rec: of("rec").slice(0, Math.max(n - 1, 0)), lastRec: of("rec")[n - 1] ?? null };
     }
@@ -177,7 +188,11 @@ export function fitLaps(p: Prescription, raw: Lap[] | null | undefined): LapFit 
   // Otherwise spot the reps by distance (or time) and pace.
   const t = repTarget(p);
   if (!t) return none();
-  const at = findReps(laps, t, repCount(p));
+  let at = findReps(laps, t, repCount(p));
+  if (at.length < repCount(p)) {
+    const slower = findReps(laps, { ...t, slowest: t.slowest + HARD_DAY_SLACK }, repCount(p));
+    if (slower.length === repCount(p)) at = slower;
+  }
   const work = at.map(({ lap }) => lap);
   const parts = at.map(({ from, to }) => laps.slice(from, to + 1));
   // Only name the laps around the reps when every rep was found; a missing rep would be taken for a jog.
@@ -203,6 +218,57 @@ export function fitLaps(p: Prescription, raw: Lap[] | null | undefined): LapFit 
     }
   }
   return { roles: null, work, parts, wu: joinLaps(laps.slice(0, first)), cd: joinLaps(after), rec, lastRec };
+}
+
+// ---------- Easy and long runs ----------
+
+export interface EasyFit {
+  /** The easy running, as the watch split it: Auto Lap's 1km laps, then what's left. */
+  easy: Lap[];
+  /** The strides, in order. */
+  strides: Lap[];
+  /** The walk or jog after each stride, each as one lap. */
+  rec: Lap[];
+  /** Any running after the last walk or jog, as one lap. */
+  after: Lap | null;
+}
+
+/** A stride is 20secs. The pace limit is loose: it only has to tell one from an easy lap, as GPS is rough over 80m. */
+const isStride = (l: Lap) => l.time_s >= 14 && l.time_s <= 28 && l.avg_pace_s_per_km !== null && l.avg_pace_s_per_km <= 330;
+/** The most a walk or jog between strides can take (the plan has 60secs), in seconds. */
+const STRIDE_REST_MAX = 150;
+
+/** The easy running, and the strides after it if there were any. */
+export function fitEasy(p: Prescription, raw: Lap[] | null | undefined): EasyFit {
+  const laps = foldBlips(raw ?? []);
+  if (!p.strides) return { easy: laps, strides: [], rec: [], after: null };
+  // Back from the last stride, so a short quick lap earlier in the run isn't taken for one.
+  const at: number[] = [];
+  let rest = 0;
+  for (let i = laps.length - 1; i >= 0; i--) {
+    if (isStride(laps[i])) {
+      at.unshift(i);
+      rest = 0;
+    } else if (at.length && (rest += laps[i].time_s) > STRIDE_REST_MAX) break;
+  }
+  if (!at.length) return { easy: laps, strides: [], rec: [], after: null };
+  const last = at[at.length - 1];
+  const rec: Lap[] = [];
+  for (let k = 0; k < at.length - 1; k++) {
+    const between = joinLaps(laps.slice(at[k] + 1, at[k + 1]));
+    if (between) rec.push(between);
+  }
+  let after = laps.slice(last + 1);
+  if (after.length && after[0].time_s <= STRIDE_REST_MAX) {
+    rec.push(after[0]);
+    after = after.slice(1);
+  }
+  return { easy: laps.slice(0, at[0]), strides: at.map((i) => laps[i]), rec, after: joinLaps(after) };
+}
+
+/** The watch's own laps for the hard parts of a run (reps, blocks or strides), to shade on the heart rate graph. */
+export function hardLaps(p: Prescription, laps: Lap[] | null | undefined): Lap[] {
+  return p.type === "easy" ? fitEasy(p, laps).strides : fitLaps(p, laps).parts.flat();
 }
 
 // ---------- What the screens show ----------
@@ -262,6 +328,7 @@ const lapActual = (l: Lap | undefined, byTime = false): ActualRow["actual"] =>
 
 /** The planned recovery between reps, from the plan's "400 m easy jog". No "Plan": the watch sets it, so it's always what was run. */
 function recoveryPlan(p: Prescription): string {
+  if (p.strides) return "1min walk or jog";
   if (p.type !== "interval") return `${recoveryMinutes(p)}min jog`;
   const m = p.recovery?.match(/(\d+)\s*m\b/);
   return m ? `${m[1]}m jog` : "easy jog";
@@ -272,8 +339,9 @@ export function recoveriesRow(session: PlannedSession, activity: Activity | null
   const p = rx(session);
   const planned = actualRows(session, activity).filter((r) => r.recovery).length;
   if (planned < 2) return null;
-  const fit = fitLaps(p, activity?.source === "garmin" ? activity.laps : null);
-  const laps = fit.lastRec ? [...fit.rec, fit.lastRec] : fit.rec;
+  const raw = activity?.source === "garmin" ? activity.laps : null;
+  const fit = fitLaps(p, raw);
+  const laps = p.strides ? fitEasy(p, raw).rec : fit.lastRec ? [...fit.rec, fit.lastRec] : fit.rec;
   const time = laps.reduce((sum, l) => sum + l.time_s, 0);
   const metres = laps.reduce((sum, l) => sum + l.distance_m, 0);
   return {
@@ -282,6 +350,16 @@ export function recoveriesRow(session: PlannedSession, activity: Activity | null
     color: LAVENDER,
     actual: laps.length ? paceFirst(Math.round(time / laps.length), metres ? time / (metres / 1000) : null) : null,
   };
+}
+
+/** Easy running km by km, from Auto Lap: "Km 1", "Km 2", then "Last 0.91km". Null when the watch didn't split it. */
+function kmRows(laps: Lap[], paces: [number, number]): ActualRow[] | null {
+  if (laps.length < 2) return null;
+  let n = 0;
+  return laps.map((l, i) => {
+    const label = isAutoLap(l) ? `Km ${++n}` : `${i === laps.length - 1 ? "Last " : ""}${runKm(l.distance_m / 1000)}km`;
+    return { label, plan: `Plan ${band(paces)}/km`, color: LAVENDER, actual: lapActual(l) };
+  });
 }
 
 /** Step by step, plan against actual, for a completed session. */
@@ -302,7 +380,7 @@ export function actualRows(session: PlannedSession, activity: Activity | null): 
   const jogs = repCount(p) - (fit.work.length && !fit.lastRec ? 1 : 0);
 
   if (session.source === "manual") {
-    return [{ label: "Easy run", plan: easyPlan(p.minutes ?? 0), color: LAVENDER, actual: wholeRun }];
+    return kmRows(fitEasy(p, laps).easy, EASY_BAND) ?? [{ label: "Easy run", plan: easyPlan(p.minutes ?? 0), color: LAVENDER, actual: wholeRun }];
   }
 
   switch (p.type) {
@@ -338,10 +416,19 @@ export function actualRows(session: PlannedSession, activity: Activity | null): 
       return [{ label: "Race", plan: `Plan ${clock(g)} · ${pace(g / 5)}/km`, color, work: true, actual: whole(true) }];
     }
     case "long":
-      return [{ label: "Long run", plan: `Plan ${clock(p.minutes! * 60)} · ${band(p.band_s_per_km!)}`, color: LAVENDER, actual: wholeRun }];
+      return kmRows(fitEasy(p, laps).easy, p.band_s_per_km ?? EASY_BAND) ?? [{ label: "Long run", plan: `Plan ${clock(p.minutes! * 60)} · ${band(p.band_s_per_km!)}`, color: LAVENDER, actual: wholeRun }];
     default: {
-      const rows: ActualRow[] = [{ label: "Easy run", plan: easyPlan(p.minutes ?? 0), color: LAVENDER, actual: wholeRun }];
-      if (p.strides) rows.push({ label: "Strides", plan: `Plan ${p.strides} × 20secs`, color: "#00C9B7", work: true, actual: null });
+      const { easy, strides, rec: rests, after } = fitEasy(p, laps);
+      // With the strides split off, the easy part's own pace is known.
+      const easyPart = strides.length && easy.length ? lapActual(joinLaps(easy)!) : wholeRun;
+      const rows: ActualRow[] = kmRows(easy, EASY_BAND) ?? [{ label: "Easy run", plan: easyPlan(p.minutes ?? 0), color: LAVENDER, actual: easyPart }];
+      if (!p.strides) return rows;
+      if (!strides.length) return [...rows, { label: "Strides", plan: `Plan ${p.strides} × 20secs`, color: "#00C9B7", work: true, actual: null }];
+      for (let i = 0; i < Math.max(p.strides, strides.length); i++) {
+        rows.push({ label: `Stride ${i + 1}`, plan: "Plan 20secs", color: "#00C9B7", work: true, actual: lapActual(strides[i]) });
+        if (rests[i]) rows.push({ label: "Recovery", plan: recoveryPlan(p), color: LAVENDER, recovery: true, actual: lapActual(rests[i]) });
+      }
+      if (after) rows.push({ label: "Easy jog", plan: "After the strides", color: LAVENDER, actual: lapActual(after) });
       return rows;
     }
   }

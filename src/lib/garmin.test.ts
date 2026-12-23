@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actualRows, candidates, fitLaps, laterFinds, needsSplitsTip, parseKm, parsePace, recoveriesRow, repCheck, splitNote } from "./garmin";
+import { actualRows, candidates, fitEasy, fitLaps, hardLaps, laterFinds, needsSplitsTip, parseKm, parsePace, recoveriesRow, repCheck, splitNote } from "./garmin";
 import { seedSessions } from "./plan";
 import { toHrTrace, toLap, toRun } from "./server/intervals";
 import type { Activity, GarminRun, Lap, PlannedSession } from "./types";
@@ -187,6 +187,15 @@ describe("fitLaps", () => {
     }
   });
 
+  it("doesn't take a plain run for a workout because it has the same number of laps", () => {
+    expect(fitLaps(threshold.prescription, Array.from({ length: 5 }, () => lap(1000, 370))).work).toEqual([]);
+  });
+
+  it("still finds the reps on a hard day, well outside the target", () => {
+    const laps = [lap(1000, 410), lap(750, 310), lap(1000, 350), lap(371, 130), lap(260, 120), lap(1000, 352), lap(360, 128), lap(260, 120), lap(1000, 400), lap(480, 200)];
+    expect(fitLaps(threshold.prescription, laps).work.map((l) => l.time_s)).toEqual([480, 480]);
+  });
+
   it("finds nothing in a run with no laps", () => {
     expect(fitLaps(threshold.prescription, null).work).toEqual([]);
     expect(fitLaps(threshold.prescription, [lap(7100, 2300)]).work).toEqual([]);
@@ -232,7 +241,48 @@ describe("what the screens show", () => {
     expect(recoveriesRow(easy, null)).toBeNull();
   });
 
-  it("easy runs use the whole run", () => {
+  // Louise's real week 1 easy + strides (24 Dec 2026): Auto Lap's km splits, then 4 strides with a walk or jog after
+  // each. Times, paces and heart rates are as intervals.icu shows them; distances are worked out from time and pace.
+  const realStrides: Lap[] = [
+    [1005, 363, 361, 132], [1003, 363, 362, 147], [997, 364, 365, 147], [1000, 369, 369, 155], [907, 342, 377, 158],
+    [82, 20, 245, 161], [162, 59, 365, 165], [81, 20, 247, 165], [152, 60, 396, 167],
+    [79, 20, 252, 167], [146, 60, 412, 168], [81, 20, 246, 172], [139, 67, 482, 173],
+  ].map(([distance_m, time_s, avg_pace_s_per_km, avg_hr]) => ({ distance_m, time_s, avg_pace_s_per_km, avg_hr, max_hr: null }));
+  const realEasy = activity({ source: "garmin", laps: realStrides, planned_session_id: easy.id, time_s: 2124, avg_pace_s_per_km: 364 });
+
+  it("easy + strides: km by km, then each stride with its recovery", () => {
+    const rows = actualRows(easy, realEasy);
+    expect(rows.filter((r) => !r.recovery).map((r) => r.label)).toEqual(["Km 1", "Km 2", "Km 3", "Km 4", "Last 0.91km", "Stride 1", "Stride 2", "Stride 3", "Stride 4"]);
+    expect(rows[0]).toMatchObject({ plan: "Plan 6:00–6:30/km", actual: { main: "6:01/km", sub: "6:03" } });
+    expect(rows[5]).toMatchObject({ plan: "Plan 20secs", work: true, actual: { main: "4:05/km", sub: "0:20" } });
+    expect(rows[6]).toMatchObject({ label: "Recovery", recovery: true, actual: { main: "6:05/km", sub: "0:59" } });
+    expect(rows).toHaveLength(13);
+    expect(recoveriesRow(easy, realEasy)).toMatchObject({ plan: "4 × 1min walk or jog", actual: { sub: "1:02" } });
+    expect(hardLaps(easy.prescription, realStrides)).toHaveLength(4);
+  });
+
+  it("strides: a short quick lap early on isn't one, and a jog home comes after them", () => {
+    const fit = fitEasy(easy.prescription, [lap(1000, 365), lap(70, 20), ...realStrides, lap(1000, 380)]);
+    expect(fit.strides).toHaveLength(4);
+    expect(fit.easy).toHaveLength(7);
+    expect(fit.rec).toHaveLength(4);
+    expect(fit.after?.time_s).toBe(380);
+  });
+
+  it("strides the watch didn't split show as one row with a dash", () => {
+    const rows = actualRows(easy, { ...realEasy, laps: realStrides.slice(0, 5) });
+    expect(rows[rows.length - 1]).toMatchObject({ label: "Strides", actual: null });
+  });
+
+  it("long runs go km by km too", () => {
+    const long: PlannedSession = { ...threshold, id: "w01-long", slot: "long", prescription: { type: "long", minutes: 50, band_s_per_km: [365, 395] } };
+    const laps = [lap(1000, 380), lap(1000, 382), lap(500, 190)];
+    const rows = actualRows(long, activity({ source: "garmin", laps, planned_session_id: long.id }));
+    expect(rows.map((r) => r.label)).toEqual(["Km 1", "Km 2", "Last 0.50km"]);
+    expect(rows[0].plan).toBe("Plan 6:05–6:35/km");
+  });
+
+  it("easy runs with no laps use the whole run", () => {
     const rows = actualRows(easy, activity({ planned_session_id: easy.id, time_s: 1900, avg_pace_s_per_km: 372 }));
     expect(rows[0].actual).toEqual({ main: "6:12/km", sub: "31:40" });
   });

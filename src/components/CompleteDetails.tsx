@@ -8,7 +8,7 @@ import { BigNumber, HeroNumber, Numbers, TickButton } from "./ui";
 import { useSlow } from "./useGreyBoxes";
 import { addDays } from "@/lib/dates";
 import { clock, pace, runKm } from "@/lib/format";
-import { actualRows, fitLaps, laterFinds, needsSplitsTip, recoveriesRow, splitNote, type ActualRow } from "@/lib/garmin";
+import { actualRows, hardLaps, laterFinds, needsSplitsTip, recoveriesRow, splitNote, type ActualRow } from "@/lib/garmin";
 import { howItWent } from "@/lib/howItWent";
 import { fetchHrTrace, fetchLaps, type HrTrace } from "@/lib/intervals";
 import { DIVIDER, GREY, INK, LOOKS, headline, isQuality, lookOf, rx, shoeOf, title, inkAlpha } from "@/lib/session";
@@ -58,17 +58,44 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
       live = false;
     };
   }, [externalId]);
+
+  // Saved before its laps were ready (or while offline): get them now, so the splits aren't lost for good.
+  const noLaps = externalId !== null && !activity?.laps?.length;
+  useEffect(() => {
+    if (!noLaps || !activity) return;
+    let live = true;
+    const run: GarminRun = {
+      external_id: externalId,
+      date: activity.date,
+      start_time: "",
+      distance_km: activity.distance_km ?? 0,
+      time_s: activity.time_s ?? 0,
+      avg_pace_s_per_km: activity.avg_pace_s_per_km ?? 0,
+      avg_hr: activity.avg_hr,
+      max_hr: activity.max_hr,
+    };
+    fetchLaps(externalId).then(
+      (laps) => live && laps.length && saveGarminRun(s.id, run, laps),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+    // Once per run: saving the laps changes the activity, which mustn't start it again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [externalId, noLaps]);
   const hrTrace = trace && trace !== "loading" ? trace : null;
   const slowTrace = useSlow(trace === "loading");
 
-  // The recoveries are hidden to start with, so the reps read at a glance: one average row stands in for them, before the cool down.
+  // The recoveries are hidden to start with, so the reps read at a glance: one average row stands in for them, after the last rep.
   // A single recovery has nothing to average, so it always shows. With no laps there's nothing to switch on.
   const [showRecoveries, setShowRecoveries] = useState(false);
   const allRows = actualRows(s, activity);
   const average = recoveriesRow(s, activity);
   const canSwitch = Boolean(average?.actual);
   const hidden = average !== null && !(canSwitch && showRecoveries);
-  const rows = hidden ? [...allRows.slice(0, -1).filter((r) => !r.recovery), average, allRows[allRows.length - 1]] : allRows;
+  const afterReps = allRows.findLastIndex((r) => r.work || r.recovery) + 1;
+  const rows = hidden ? [...allRows.slice(0, afterReps).filter((r) => !r.recovery), average, ...allRows.slice(afterReps)] : allRows;
   const what = rx(s).type === "interval" ? "rep" : "block";
   const went = activity ? howItWent(s, activity, hrTrace?.hr ?? null, sessions) : null;
 
@@ -204,7 +231,7 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
           )}
           {/* Its room is held while it loads (white), and only turns into a grey box if it takes more than a second. */}
           {trace === "loading" && <span className={slowTrace ? "skeleton fade-in" : undefined} style={{ display: "block", height: GRAPH_H + 24, borderRadius: 8, marginTop: 8 }} />}
-          {hrTrace && <HrGraph trace={hrTrace} work={workSpans(activity.laps, fitLaps(rx(s), activity.laps).work)} tint={look.tint} />}
+          {hrTrace && <HrGraph trace={hrTrace} work={workSpans(activity.laps, hardLaps(rx(s), activity.laps))} tint={look.tint} />}
           <span style={{ fontSize: 13, color: GREY }}>From your Garmin</span>
         </section>
       )}
