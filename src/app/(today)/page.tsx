@@ -6,14 +6,14 @@ import type { ReactNode } from "react";
 import { GymSummary, gymKindLabel } from "@/components/GymParts";
 import { DoneMark, HeroName, HeroNumber, RowText, Section, SessionGraph, Stat, TYPE, Tile, TitleBlock, WorkoutRow } from "@/components/ui";
 import { dayName, todayNZ, upNextDay } from "@/lib/dates";
-import { clock, pace, runKm } from "@/lib/format";
+import { clock, km as formatKm, pace, runKm } from "@/lib/format";
 import { gymLine } from "@/lib/gym";
 import { howItWent } from "@/lib/howItWent";
 import { weekOf } from "@/lib/plan";
 import { GREY, INK, LOOKS, cells, headline, lookOf, minutes, tileOf, title, type Look, type TileName } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { Activity, GymSession, PlannedSession } from "@/lib/types";
-import { byDayOrder, daysOfWeek, weekCounts } from "@/lib/week";
+import { byDayOrder, daysOfWeek, weekCounts, weekKm } from "@/lib/week";
 
 export default function Home() {
   const { sessions, gyms, activities } = useStore();
@@ -78,9 +78,12 @@ export default function Home() {
       ))}
       <Section label="This week">
         <h2 style={{ margin: 0, ...TYPE.h20 }}>This week</h2>
-        <span style={{ ...TYPE.small, color: GREY, marginTop: 8 }}>
-          Workouts done: {counts.done} of {counts.total}
-        </span>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, ...TYPE.small, color: GREY, marginTop: 8 }}>
+          <span>
+            Workouts done: {counts.done} of {counts.total}
+          </span>
+          <span>{formatKm(weekKm(week, activities))}km</span>
+        </div>
         <WeekList week={week} today={today} showNext={!todayOpen} />
       </Section>
     </main>
@@ -194,15 +197,16 @@ function CompleteLine({ href, name, detail, line }: { href: string; name: string
   );
 }
 
-/** This week, one row per run; a gym session on the same day rides along as "then Push at the gym". */
+/** This week, one row per run; a gym session on the same day rides along as "then Push at the gym", or "Push done" once ticked. */
 function WeekList({ week, today, showNext }: { week: number; today: string; showNext: boolean }) {
   const { sessions, gyms } = useStore();
   const rows: { key: string; date: string; title: string; sub: string; done: boolean; tile: TileName; href: string }[] = [];
   for (const d of daysOfWeek(week, sessions, gyms)) {
     d.runs.forEach((s, i) => {
       const time = s.slot === "race" ? "5K" : `${minutes(s)}min`;
-      const g = i === 0 ? d.gyms.map((x) => x.name).join(" and ") : "";
-      rows.push({ key: s.id, date: d.date, title: title(s), sub: g ? `${time}, then ${g} at the gym` : time, done: s.status === "done", tile: tileOf(s), href: `/session/${s.id}` });
+      const names = (done: boolean) => (i === 0 ? d.gyms.filter((x) => x.done === done).map((x) => x.name).join(" and ") : "");
+      const sub = `${time}${names(true) && ` · ${names(true)} done`}${names(false) && `, then ${names(false)} at the gym`}`;
+      rows.push({ key: s.id, date: d.date, title: title(s), sub, done: s.status === "done", tile: tileOf(s), href: `/session/${s.id}` });
     });
     if (!d.runs.length) d.gyms.forEach((g) => rows.push({ key: g.id, date: d.date, title: g.name, sub: "Gym", done: g.done, tile: "gym", href: `/gym/${g.id}` }));
   }
