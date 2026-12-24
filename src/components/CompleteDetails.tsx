@@ -58,8 +58,9 @@ export function CompleteDetails({ session: s, day, onUndo }: { session: PlannedS
     };
   }, [externalId]);
 
-  // Saved before its laps were ready (or while offline): get them now, so the splits aren't lost for good.
-  const noLaps = externalId !== null && !activity?.laps?.length;
+  // Saved before its laps were ready (or while offline): get them now, so the splits aren't lost for good. The same for
+  // laps that aren't the watch's own (all of them before 24 Dec 2026), so the paces match Garmin Connect.
+  const noLaps = externalId !== null && !activity?.laps?.some((l) => l.from_watch);
   useEffect(() => {
     if (!noLaps || !activity) return;
     let live = true;
@@ -74,7 +75,7 @@ export function CompleteDetails({ session: s, day, onUndo }: { session: PlannedS
       max_hr: activity.max_hr,
     };
     fetchLaps(externalId).then(
-      (laps) => live && laps.length && saveGarminRun(s.id, run, laps),
+      (laps) => live && laps.length && (laps[0].from_watch || !activity.laps?.length) && saveGarminRun(s.id, run, laps),
       () => {},
     );
     return () => {

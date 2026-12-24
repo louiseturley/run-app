@@ -1,7 +1,9 @@
 // Talks to intervals.icu. Only the routes in src/app/api import this, so the API key never reaches the browser.
 // Docs: https://intervals.icu/api-docs.html. Auth is basic auth, username "API_KEY", password = the key.
+import { gunzipSync } from "node:zlib";
 import type { GarminRun, Lap, PlannedSession } from "../types";
 import { addDays } from "../dates";
+import { lapsFromFit } from "./fit";
 import { watchChanges, watchWindow, type CalendarEvent } from "../watch";
 
 const BASE = "https://intervals.icu/api/v1";
@@ -21,19 +23,23 @@ export class IntervalsError extends Error {
   }
 }
 
-async function call<T>(path: string, send?: { method: "POST" | "PUT"; body: unknown }): Promise<T> {
+async function request(path: string, send?: { method: "POST" | "PUT"; body: unknown }): Promise<Response> {
   const cfg = intervalsConfig();
   if (!cfg) throw new IntervalsError(503, "not_configured");
   const auth = Buffer.from(`API_KEY:${cfg.apiKey}`).toString("base64");
   const res = await fetch(`${BASE}${path.replace("{athlete}", encodeURIComponent(cfg.athleteId))}`, {
     method: send?.method ?? "GET",
-    headers: { Authorization: `Basic ${auth}`, Accept: "application/json", ...(send ? { "Content-Type": "application/json" } : {}) },
+    headers: { Authorization: `Basic ${auth}`, Accept: "*/*", ...(send ? { "Content-Type": "application/json" } : {}) },
     body: send ? JSON.stringify(send.body) : undefined,
     cache: "no-store",
     signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new IntervalsError(res.status, res.status === 401 || res.status === 403 ? "bad_key" : `http_${res.status}`);
-  return (await res.json()) as T;
+  return res;
+}
+
+async function call<T>(path: string, send?: { method: "POST" | "PUT"; body: unknown }): Promise<T> {
+  return (await (await request(path, send)).json()) as T;
 }
 
 // ---- The bits of intervals.icu's replies we use ----
@@ -156,8 +162,25 @@ export async function hrTraceOf(activityId: string): Promise<HrTrace | null> {
   return toHrTrace(raw);
 }
 
-/** The laps of one activity, in order. Empty when the run wasn't split. */
+/** The laps in the file the watch recorded. Empty when intervals.icu can't give us the file. */
+async function watchLapsOf(activityId: string): Promise<Lap[]> {
+  try {
+    const res = await request(`/activity/${encodeURIComponent(activityId)}/file`);
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    const zipped = bytes[0] === 0x1f && bytes[1] === 0x8b;
+    return lapsFromFit(zipped ? new Uint8Array(gunzipSync(bytes)) : bytes);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The laps of one activity, in order. Empty when the run wasn't split. The watch's own laps come first, as they match
+ * Garmin Connect; intervals.icu's are close, but too far out for something as short as a stride.
+ */
 export async function lapsOf(activityId: string): Promise<Lap[]> {
+  const own = await watchLapsOf(activityId);
+  if (own.length) return own;
   const raw = await call<{ icu_intervals?: RawInterval[] | null }>(`/activity/${encodeURIComponent(activityId)}/intervals`);
   return (raw.icu_intervals ?? []).map(toLap).filter((l): l is Lap => l !== null);
 }

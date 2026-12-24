@@ -73,6 +73,8 @@ export interface Lap {
   avg_pace_s_per_km: number | null;
   avg_hr: number | null;
   max_hr: number | null;
+  /** Set when these are the watch's own figures, the ones Garmin Connect shows, not intervals.icu's version of them. */
+  from_watch?: true;
 }
 
 /** A run as intervals.icu reports it. Laps are only filled in when asked for. */
