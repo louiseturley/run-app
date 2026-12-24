@@ -239,7 +239,7 @@ function WeekList({ week, today, showNext }: { week: number; today: string; show
           </button>
           <div id="week-done" className={open ? "unfold open" : "unfold"} inert={!open}>
             <div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 16, paddingBottom: 24 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 16, paddingBottom: 32 }}>
                 {doneRows}
               </div>
             </div>
