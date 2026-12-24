@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { dayName, dayOfMonth, formatRange, todayNZ } from "@/lib/dates";
 import { PHASE_LABEL, WEEKS, weekEnd, weekOf, weekStart } from "@/lib/plan";
-import { DONE_FADE, TYPE } from "@/components/ui";
+import { TYPE } from "@/components/ui";
 import { GREY, INK, SUBTLE, minutes, summary, title } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { byDayOrder } from "@/lib/week";
@@ -194,7 +194,7 @@ function Row({
       {right && <span style={{ ...TYPE.smallMedium, flexShrink: 0 }}>{right}</span>}
     </>
   );
-  const row = { display: "flex", alignItems: "center", gap: 16, padding: `${first ? 0 : 12}px 0 ${last ? 0 : 12}px`, opacity: done ? DONE_FADE : 1 } as const;
+  const row = { display: "flex", alignItems: "center", gap: 16, padding: `${first ? 0 : 12}px 0 ${last ? 0 : 12}px`, opacity: done ? 0.5 : 1 } as const;
   return (
     <li style={{ borderTop: first ? 0 : `1px solid ${SUBTLE}` }}>
       {href ? (

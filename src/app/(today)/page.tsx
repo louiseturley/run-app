@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { GymSummary, gymKindLabel } from "@/components/GymParts";
-import { DONE_FADE, DoneMark, HeroName, HeroNumber, PlusMinusIcon, RowText, RowTick, Section, SessionGraph, Stat, TYPE, Tile, TitleBlock, WorkoutRow } from "@/components/ui";
+import { DoneMark, HeroName, HeroNumber, PlusMinusIcon, RowText, RowTick, Section, SessionGraph, Stat, TYPE, Tile, TitleBlock, WorkoutRow } from "@/components/ui";
 import { dayName, todayNZ, upNextDay } from "@/lib/dates";
 import { clock, km as formatKm, pace, runKm } from "@/lib/format";
 import { gymLine } from "@/lib/gym";
@@ -129,7 +129,7 @@ function GymHero({ gym, day, extra }: { gym: GymSession; day?: string; extra?: R
 
 function AlsoToday({ gym }: { gym: GymSession }) {
   return (
-    <Link href={`/gym/${gym.id}`} className="press" aria-label={`Also today, ${gym.name}${gym.done ? ", done" : ""}`} style={{ display: "flex", alignItems: "center", gap: 16, opacity: gym.done ? DONE_FADE : 1 }}>
+    <Link href={`/gym/${gym.id}`} className="press" aria-label={`Also today, ${gym.name}${gym.done ? ", done" : ""}`} style={{ display: "flex", alignItems: "center", gap: 16, opacity: gym.done ? 0.75 : 1 }}>
       <Tile name={gymTileOf(gym.name)} />
       <RowText over="Also today" title={gym.name} sub={gym.is_class ? gymLine(gym) || "Gym" : "Gym"} />
     </Link>

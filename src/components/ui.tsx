@@ -170,9 +170,6 @@ export function Stat({ value, unit = "", label, smallUnit, small }: { value: str
 
 export const TILE = 72;
 
-/** How see-through a done workout is where it fades: the 16 week overview, and "Also today" on Home. */
-export const DONE_FADE = 0.75;
-
 /** A workout's square. Each type is one file in public/tiles, so a new design only means replacing that file. */
 export function Tile({ name }: { name: TileName }) {
   // eslint-disable-next-line @next/next/no-img-element
