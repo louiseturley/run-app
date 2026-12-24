@@ -147,7 +147,7 @@ input::placeholder {
 }
 
 .sheet-in {
-  animation: sheet 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: sheet 0.42s cubic-bezier(0.32, 0.72, 0, 1) backwards; /* "backwards" lets go once it is in, so it can be pulled down */
   will-change: transform;
 }
 @keyframes sheet {
@@ -159,6 +159,12 @@ input::placeholder {
   }
 }
 
+/* Where a sheet can be pulled down from: the handle and the header. */
+[data-grab] {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
 /* The line under a sheet's header, once what's below has scrolled under it. */
 .sheet-head {
   border-bottom: 1px solid transparent;
@@ -169,7 +175,7 @@ input::placeholder {
 }
 
 .fade-in {
-  animation: fade 0.3s ease-out both;
+  animation: fade 0.3s ease-out backwards;
 }
 /* What a sheet shows after a change, like Gym to Run in "Add a workout". Not when the sheet first opens. */
 .view-in {

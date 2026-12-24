@@ -2,7 +2,7 @@
 // Shared pieces of the look, built from the Figma designs. Text sizes are in TYPE, colours in globals.css (used through src/lib/session.ts).
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type InputHTMLAttributes, type PointerEvent, type ReactNode } from "react";
 import { AXIS_LINE, CONTROL_LINE, DANGER, DIVIDER, GREY, INK, ROUND, SUBTLE, graph, inkAlpha, type TileName } from "@/lib/session";
 import type { PlannedSession } from "@/lib/types";
 
@@ -552,8 +552,56 @@ function slideAway(root: HTMLElement, from: { y: string; shade: string; scroll: 
 
 const HANDLE_H = 40;
 
+/**
+ * Pulling a sheet down by its handle or header: it follows the finger, and the page behind brightens. Letting go past
+ * a quarter of its height (120px at most), or with a quick flick, closes it. Otherwise it slides back up.
+ */
+function usePullDown(root: { current: HTMLDivElement | null }, onClose: () => void) {
+  const pull = useRef<{ id: number; startY: number; y: number; at: number; speed: number } | null>(null);
+  const move = (down: number, settle: boolean) => {
+    const [shade, tray] = Array.from(root.current!.children) as HTMLElement[];
+    for (const el of [shade, tray]) {
+      el.style.animation = "none";
+      el.style.transition = settle && !calm() ? `transform 0.3s ${GLIDE}, opacity 0.3s ${GLIDE}` : "none";
+    }
+    tray.style.transform = down ? `translateY(${down}px)` : "";
+    shade.style.opacity = down ? String(Math.max(0, 1 - down / tray.offsetHeight)) : "";
+  };
+  return {
+    onPointerDown: (e: PointerEvent<HTMLElement>) => {
+      if (pull.current || e.button !== 0 || !(e.target as Element).closest("[data-grab]")) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      pull.current = { id: e.pointerId, startY: e.clientY, y: e.clientY, at: e.timeStamp, speed: 0 };
+    },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => {
+      const p = pull.current;
+      if (p?.id !== e.pointerId) return;
+      const took = e.timeStamp - p.at;
+      if (took > 0) p.speed = (e.clientY - p.y) / took;
+      p.y = e.clientY;
+      p.at = e.timeStamp;
+      move(Math.max(0, p.y - p.startY), false);
+    },
+    onPointerUp: (e: PointerEvent<HTMLElement>) => {
+      const p = pull.current;
+      if (p?.id !== e.pointerId) return;
+      pull.current = null;
+      const down = p.y - p.startY;
+      const flicked = p.speed > 0.5 && e.timeStamp - p.at < 80 && down > 10;
+      if (flicked || down > Math.min(120, e.currentTarget.offsetHeight / 4)) onClose(); // slides away from where it is
+      else if (down > 0) move(0, true);
+    },
+    onPointerCancel: (e: PointerEvent<HTMLElement>) => {
+      if (pull.current?.id !== e.pointerId) return;
+      pull.current = null;
+      move(0, true);
+    },
+  };
+}
+
 export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  const pullDown = usePullDown(ref, onClose);
   useLayoutEffect(() => {
     const root = ref.current!;
     return () => {
@@ -573,6 +621,7 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
         aria-modal="true"
         aria-label={label}
         className="sheet-in"
+        {...pullDown}
         onScroll={(e) => e.currentTarget.toggleAttribute("data-scrolled", e.currentTarget.scrollTop > 0)}
         style={{
           position: "absolute",
@@ -594,7 +643,7 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
         }}
       >
         {/* The handle and the white above the title. With SheetHead it stays at the top while the rest scrolls. */}
-        <div aria-hidden="true" style={{ position: "sticky", top: 0, zIndex: 2, flexShrink: 0, height: HANDLE_H, margin: "0 -24px -24px", paddingTop: 12, background: "#FFFFFF" }}>
+        <div aria-hidden="true" data-grab style={{ position: "sticky", top: 0, zIndex: 2, flexShrink: 0, height: HANDLE_H, margin: "0 -24px -24px", paddingTop: 12, background: "#FFFFFF" }}>
           <span style={{ display: "block", width: 40, height: 4, margin: "0 auto", borderRadius: 2, background: ROUND }} />
         </div>
         {children}
@@ -649,7 +698,7 @@ export function SheetBody({ view, children }: { view: string; children: ReactNod
 /** The words at the top of a sheet, which stay there if it scrolls, with a line under them once it has: which workout and day, the question, and a line or two under it. note is the smaller kind. */
 export function SheetHead({ over, right, title, text, note }: { over?: ReactNode; right?: string; title: string; text?: string; note?: string }) {
   return (
-    <div className="sheet-head" style={{ position: "sticky", top: HANDLE_H, zIndex: 2, flexShrink: 0, margin: "0 -24px -16px", padding: "0 24px 15px", background: "#FFFFFF", display: "flex", flexDirection: "column", gap: 4 }}>
+    <div className="sheet-head" data-grab style={{ position: "sticky", top: HANDLE_H, zIndex: 2, flexShrink: 0, margin: "0 -24px -16px", padding: "0 24px 15px", background: "#FFFFFF", display: "flex", flexDirection: "column", gap: 4 }}>
       {over && (
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, color: GREY, ...TYPE.bodyMedium }}>
           <span>{over}</span>
