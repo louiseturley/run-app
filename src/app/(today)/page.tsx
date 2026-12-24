@@ -119,7 +119,7 @@ function GymHero({ gym, day, extra }: { gym: GymSession; day?: string; extra?: R
     <>
       <Link href={`/gym/${gym.id}`} className="press" style={{ display: "block" }}>
         <TitleBlock over={day ? `Up next: ${day}` : "Today"}>{day ? (gym.is_class ? "Gym class" : "Gym") : `Gym · ${gymKindLabel(gym)}`}</TitleBlock>
-        <HeroName gap={12}>{gym.name}</HeroName>
+        <HeroName>{gym.name}</HeroName>
         <GymSummary gym={gym} />
       </Link>
       {extra}

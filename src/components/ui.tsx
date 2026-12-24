@@ -142,11 +142,11 @@ export function HeroNumber({ value, unit }: { value: string; unit: string }) {
   );
 }
 
-/** A gym session's name, big. Louise's own longer names come down in size to fit. gap is the space above it: 12 on Home, 16 on its details. */
-export function HeroName({ children, gap = 16 }: { children: string; gap?: number }) {
+/** A gym session's name, big. Louise's own longer names come down in size to fit. */
+export function HeroName({ children }: { children: string }) {
   const n = children.length;
   const size: CSSProperties = n <= 9 ? {} : n <= 13 ? { fontSize: 44, lineHeight: "52px", letterSpacing: "-2.4px" } : { fontSize: 36, lineHeight: "42px", letterSpacing: "-1.6px" };
-  return <p style={{ margin: `${gap}px 0 0`, ...TYPE.displayName, ...size, overflowWrap: "break-word" }}>{children}</p>;
+  return <p style={{ margin: "12px 0 0", ...TYPE.displayName, ...size, overflowWrap: "break-word" }}>{children}</p>;
 }
 
 /** A number with its name under it. smallUnit: "8.32km" with the km small, as on a finished run. */
