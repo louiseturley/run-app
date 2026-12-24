@@ -176,10 +176,11 @@ input::placeholder {
 .unfold {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 0.36s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: grid-template-rows 0.65s cubic-bezier(0.45, 0, 0.2, 1); /* closing: slower and gentler (Louise, 25 Dec 2026) */
 }
 .unfold.open {
   grid-template-rows: 1fr;
+  transition: grid-template-rows 0.36s cubic-bezier(0.32, 0.72, 0, 1); /* opening */
 }
 .unfold > * {
   min-height: 0;
@@ -187,7 +188,8 @@ input::placeholder {
 }
 @media (prefers-reduced-motion: reduce) {
   .turn,
-  .unfold {
+  .unfold,
+  .unfold.open {
     transition: none;
   }
 }
