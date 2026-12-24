@@ -2,7 +2,7 @@
 // Shared pieces of the look, built from the Figma designs. Text sizes are in TYPE, colours in globals.css (used through src/lib/session.ts).
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 import { AXIS_LINE, CONTROL_LINE, DANGER, DIVIDER, GREY, INK, ROUND, SUBTLE, graph, inkAlpha, type TileName } from "@/lib/session";
 import type { PlannedSession } from "@/lib/types";
 
@@ -118,13 +118,10 @@ export function Heading({ children, right }: { children: ReactNode; right?: Reac
 }
 
 /** The top of Home and of a workout: "Today" in grey, then what it is, with any second part in grey ("Intervals · Quality A"). */
-export function TitleBlock({ over, right, children, as: Tag = "h1" }: { over: ReactNode; right?: ReactNode; children: ReactNode; as?: "h1" | "h2" }) {
+export function TitleBlock({ over, children, as: Tag = "h1" }: { over: ReactNode; children: ReactNode; as?: "h1" | "h2" }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, ...TYPE.bodyMedium, color: GREY }}>
-        <span>{over}</span>
-        {right}
-      </div>
+      <span style={{ ...TYPE.bodyMedium, color: GREY }}>{over}</span>
       <Tag style={{ margin: 0, ...TYPE.h24 }}>{children}</Tag>
     </div>
   );
@@ -514,9 +511,42 @@ export function TabBar({ onTap }: { onTap?: (href: string) => void }) {
 
 // ---------- Sheets ----------
 
+/** The iPhone's own tray movement: quick to start, long and soft to settle. The same curve is in globals.css. */
+const GLIDE = "cubic-bezier(0.32, 0.72, 0, 1)";
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Slides a sheet away after it has closed. Whoever opened it just stops drawing it, so its last look is put back on the
+ * page for the moment it takes to leave. It can't be tapped or read out by then.
+ */
+function slideAway(root: HTMLElement, from: { y: string; shade: string; scroll: number }) {
+  const [shade, tray] = Array.from(root.children) as HTMLElement[];
+  root.inert = true;
+  root.setAttribute("aria-hidden", "true");
+  root.classList.add("sheet-leaving");
+  document.body.append(root);
+  tray.scrollTop = from.scroll;
+  const timing: KeyframeAnimationOptions = { duration: 300, easing: GLIDE, fill: "forwards" };
+  shade.animate([{ opacity: from.shade }, { opacity: 0 }], timing);
+  const leaving = tray.animate([{ transform: from.y }, { transform: "translateY(100%)" }], timing);
+  leaving.onfinish = leaving.oncancel = () => root.remove();
+}
+
 export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = ref.current!;
+    return () => {
+      if (calm()) return;
+      const [shade, tray] = Array.from(root.children) as HTMLElement[];
+      // Where it had got to, in case it's closed while still sliding in.
+      const from = { y: getComputedStyle(tray).transform, shade: getComputedStyle(shade).opacity, scroll: tray.scrollTop };
+      // Once React has taken it off the page. Still there means it wasn't really closed.
+      queueMicrotask(() => !root.isConnected && slideAway(root, from));
+    };
+  }, []);
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 50 }}>
+    <div ref={ref} style={{ position: "fixed", inset: 0, zIndex: 50 }}>
       <div className="fade-in" aria-hidden="true" onClick={onClose} style={{ position: "absolute", inset: 0, background: inkAlpha(0.42) }} />
       <section
         role="dialog"
@@ -544,6 +574,49 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
         <span aria-hidden="true" style={{ alignSelf: "center", width: 40, height: 4, flexShrink: 0, borderRadius: 2, background: ROUND }} />
         {children}
       </section>
+    </div>
+  );
+}
+
+/**
+ * The part of a sheet that changes. When what's in it gets taller or shorter, the sheet grows or shrinks to fit
+ * instead of jumping. `view` names what's showing: a new one fades in.
+ */
+export function SheetBody({ view, children }: { view: string; children: ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const first = useRef<string | null>(view); // no fade for what the sheet opens with
+  useEffect(() => {
+    if (view !== first.current) first.current = null;
+  }, [view]);
+  useLayoutEffect(() => {
+    const box = outer.current!;
+    let height = inner.current!.offsetHeight;
+    let moving: Animation | null = null;
+    const watch = new ResizeObserver(() => {
+      const next = inner.current?.offsetHeight ?? height;
+      if (next === height) return;
+      const from = moving ? box.offsetHeight : height; // part way through the last change, carry on from there
+      height = next;
+      moving?.cancel();
+      moving = null;
+      if (calm()) return;
+      const run = box.animate([{ height: `${from}px`, overflow: "clip" }, { height: `${next}px`, overflow: "clip" }], { duration: 360, easing: GLIDE });
+      run.onfinish = () => {
+        if (moving === run) moving = null;
+      };
+      moving = run;
+    });
+    watch.observe(inner.current!);
+    return () => watch.disconnect();
+  }, []);
+  return (
+    <div ref={outer} style={{ flexShrink: 0 }}>
+      <div ref={inner}>
+        <div key={view} className={view === first.current ? undefined : "view-in"} style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+          {children}
+        </div>
+      </div>
     </div>
   );
 }

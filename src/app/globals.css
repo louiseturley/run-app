@@ -59,7 +59,6 @@ button {
   --quality-pale: #99e9e2;
   --easy: #8f98ff;
   --easy-pale: #d2d6ff;
-  --easy-text: #4b57e8; /* words in the easy colour, which is too light to read */
   --long: #a3ee39;
   --long-pale: #dbf8b0;
   --dark: #1a1a1a; /* gym and race */
@@ -148,7 +147,8 @@ input::placeholder {
 }
 
 .sheet-in {
-  animation: sheet 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  animation: sheet 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
+  will-change: transform;
 }
 @keyframes sheet {
   from {
@@ -160,7 +160,20 @@ input::placeholder {
 }
 
 .fade-in {
-  animation: fade 0.2s ease-out both;
+  animation: fade 0.3s ease-out both;
+}
+/* What a sheet shows after a change, like Gym to Run in "Add a workout". Not when the sheet first opens. */
+.view-in {
+  animation: fade 0.28s ease-out both;
+}
+/* The arrow on a field that unfolds. */
+.turn {
+  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+/* A closed sheet on its way out: it's put back on the page, which would start everything in it again. */
+.sheet-leaving,
+.sheet-leaving * {
+  animation: none;
 }
 @keyframes fade {
   from {
@@ -224,6 +237,7 @@ input::placeholder {
   .strip,
   .sheet-in,
   .fade-in,
+  .view-in,
   .dot,
   .skeleton {
     animation: none;

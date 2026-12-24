@@ -5,9 +5,9 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { ChoiceSheet, ClassTimeField, DropField, MUSCLE_CHIP, MuscleSheet, gymKindLabel } from "@/components/GymParts";
 import { Button, ConfirmSheet, Heading, HeroName, PlusIcon, Section, TYPE, TitleBlock, XIcon } from "@/components/ui";
-import { formatDay, todayNZ } from "@/lib/dates";
+import { completedDay, formatDay, todayNZ } from "@/lib/dates";
 import { DEFAULT_CLASS_TIME, DEFAULT_GYM, GYMS, MUSCLE_OPTIONS, ROOMS, defaultRoom, musclesOf, withUsed } from "@/lib/gym";
-import { GREY, INK, LOOKS } from "@/lib/session";
+import { GREY, INK } from "@/lib/session";
 import { useStore } from "@/lib/store";
 
 export default function GymDetails() {
@@ -43,7 +43,7 @@ export default function GymDetails() {
   return (
     <main className="screen">
       <Section first label="Gym session">
-        <TitleBlock over={g.date === todayNZ() ? "Today" : formatDay(g.date)} right={g.done && <span style={{ color: LOOKS.gym.text }}>Complete</span>}>
+        <TitleBlock over={g.done ? completedDay(g.date) : g.date === todayNZ() ? "Today" : formatDay(g.date)}>
           Gym · <span style={{ color: GREY }}>{gymKindLabel(g)}</span>
         </TitleBlock>
         <HeroName>{g.name}</HeroName>

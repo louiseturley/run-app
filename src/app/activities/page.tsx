@@ -118,9 +118,9 @@ function RunCard({ run, activity }: { run: PlannedSession; activity: Activity | 
 function GymCard({ gym }: { gym: GymSession }) {
   return (
     <li>
-      <div style={card}>
+      <Link href={`/gym/${gym.id}`} className="press" style={card}>
         <CardTop label={gym.is_class ? "Gym class" : "Gym"} date={gym.date} name={gym.name} line={gymLine(gym)} />
-      </div>
+      </Link>
     </li>
   );
 }

@@ -351,12 +351,12 @@ export function recoveriesRow(session: PlannedSession, activity: Activity | null
   };
 }
 
-/** Easy running km by km, from Auto Lap: "Km 1", "Km 2", then "Last 0.91km". Null when the watch didn't split it. */
+/** Easy running km by km, from Auto Lap: "Km 1", "Km 2", then "Last .91km". Null when the watch didn't split it. */
 function kmRows(laps: Lap[], paces: [number, number], color: string): ActualRow[] | null {
   if (laps.length < 2) return null;
   let n = 0;
   return laps.map((l, i) => {
-    const label = isAutoLap(l) ? `Km ${++n}` : `${i === laps.length - 1 ? "Last " : ""}${runKm(l.distance_m / 1000)}km`;
+    const label = isAutoLap(l) ? `Km ${++n}` : i === laps.length - 1 ? `Last ${runKm(l.distance_m / 1000).replace(/^0/, "")}km` : `${runKm(l.distance_m / 1000)}km`;
     return { label, plan: `Plan ${band(paces)}/km`, color, actual: lapActual(l) };
   });
 }

@@ -1,7 +1,7 @@
 "use client";
 // The sheet after ticking a run (designs 10–14): find it on Garmin, confirm it, or type it in.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Button, ConfirmSheet, Sheet, SheetButtons, SheetHead, Stat, TYPE, TextField } from "./ui";
+import { Button, ConfirmSheet, Sheet, SheetBody, SheetButtons, SheetHead, Stat, TYPE, TextField } from "./ui";
 import { addDays, formatDay } from "@/lib/dates";
 import { clock, pace, runKm } from "@/lib/format";
 import { candidates, parseKm, parsePace, repCheck } from "@/lib/garmin";
@@ -68,6 +68,7 @@ export function LogRunSheet({ session, onClose }: { session: PlannedSession; onC
 
   return (
     <Sheet label="Log your run" onClose={onClose}>
+      <SheetBody view={view.kind === "found" ? view.run.external_id : view.kind}>
       {view.kind === "finding" && (
         <>
           <SheetHead {...top} title="Finding your run…" note="Checking your Garmin via intervals.icu" />
@@ -119,6 +120,7 @@ export function LogRunSheet({ session, onClose }: { session: PlannedSession; onC
           onBack={() => setView(before)}
         />
       )}
+      </SheetBody>
     </Sheet>
   );
 }

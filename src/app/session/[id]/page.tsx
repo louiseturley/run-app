@@ -48,7 +48,7 @@ export default function SessionDetails() {
   if (s.status === "done") {
     return (
       <main className="screen">
-        <CompleteDetails session={s} day={dayTitle} onUndo={() => tick(s)} />
+        <CompleteDetails session={s} onUndo={() => tick(s)} />
         {deleteRun}
         {sheet}
       </main>

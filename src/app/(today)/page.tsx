@@ -176,18 +176,13 @@ function Complete({ runs, gyms, activities }: { runs: PlannedSession[]; gyms: Gy
   );
 }
 
-/** This week, one row per run; a gym session on the same day rides along as "then Push at the gym", or "Push done" once ticked. */
+/** This week, one row per workout. A day with a run and a gym session gets two, run first, both with the day. */
 function WeekList({ week, today, showNext }: { week: number; today: string; showNext: boolean }) {
   const { sessions, gyms } = useStore();
   const rows: { key: string; date: string; title: string; sub: string; done: boolean; tile: TileName; href: string }[] = [];
   for (const d of daysOfWeek(week, sessions, gyms)) {
-    d.runs.forEach((s, i) => {
-      const time = s.slot === "race" ? "5K" : `${minutes(s)}min`;
-      const names = (done: boolean) => (i === 0 ? d.gyms.filter((x) => x.done === done).map((x) => x.name).join(" and ") : "");
-      const sub = `${time}${names(true) && ` · ${names(true)} done`}${names(false) && `, then ${names(false)} at the gym`}`;
-      rows.push({ key: s.id, date: d.date, title: title(s), sub, done: s.status === "done", tile: tileOf(s), href: `/session/${s.id}` });
-    });
-    if (!d.runs.length) d.gyms.forEach((g) => rows.push({ key: g.id, date: d.date, title: g.name, sub: "Gym", done: g.done, tile: gymTileOf(g.name), href: `/gym/${g.id}` }));
+    d.runs.forEach((s) => rows.push({ key: s.id, date: d.date, title: title(s), sub: s.slot === "race" ? "5K" : `${minutes(s)}min`, done: s.status === "done", tile: tileOf(s), href: `/session/${s.id}` }));
+    d.gyms.forEach((g) => rows.push({ key: g.id, date: d.date, title: g.name, sub: "Gym", done: g.done, tile: gymTileOf(g.name), href: `/gym/${g.id}` }));
   }
 
   // The next workout after today that isn't done, run or gym.

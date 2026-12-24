@@ -1,6 +1,6 @@
 "use client";
 // Pieces for gym sessions and classes: what it works or its time and place, the fields, and the pickers.
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Button, CheckIcon, ChevronDown, FIELD, Sheet, SheetHead, Stat, TYPE, TextField } from "./ui";
 import { formatClassTime, musclesOf } from "@/lib/gym";
@@ -63,10 +63,10 @@ export function GymSummary({ gym }: { gym: GymSession }) {
   );
 }
 
-const Value = ({ children }: { children: ReactNode }) => (
+const Value = ({ open, children }: { open?: boolean; children: ReactNode }) => (
   <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, ...TYPE.bodyMedium, color: INK }}>
     <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{children}</span>
-    <span style={{ color: GREY, display: "flex" }}>
+    <span className="turn" style={{ color: GREY, display: "flex", transform: open ? "rotate(180deg)" : undefined }}>
       <ChevronDown />
     </span>
   </span>
@@ -96,6 +96,66 @@ export function DropField({ label, value, onClick }: { label: string; value: str
       <span style={{ color: GREY }}>{label}</span>
       <Value>{value || "–"}</Value>
     </button>
+  );
+}
+
+/**
+ * A field whose choices unfold under it, for use inside a sheet (so a second sheet never opens on top).
+ * Tapping one picks it and folds the list away. With addNew, the last line takes a new one.
+ */
+export function DropList({ label, value, options, open, onToggle, onPick, addNew }: { label: string; value: string; options: string[]; open: boolean; onToggle: () => void; onPick: (v: string) => void; addNew?: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [typed, setTyped] = useState("");
+  const before = useRef(value); // what to go back to if she clears what she typed
+  // As the sheet grows to fit the list, keep the list in sight.
+  useEffect(() => {
+    if (!open) return setTyped("");
+    const end = performance.now() + 450;
+    let frame = requestAnimationFrame(function follow() {
+      box.current?.scrollIntoView({ block: "nearest" });
+      if (performance.now() < end) frame = requestAnimationFrame(follow);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
+  const typing = typed.trim() !== "";
+  const all = typing || options.includes(value) ? options : [...options, value];
+  return (
+    <div ref={box} style={{ borderRadius: 12, background: SUBTLE, flexShrink: 0 }}>
+      <button type="button" aria-expanded={open} onClick={onToggle} className="press" style={FIELD}>
+        <span style={{ color: GREY }}>{label}</span>
+        <Value open={open}>{value || "–"}</Value>
+      </button>
+      {open && (
+        <div role="group" aria-label={label} className="view-in" style={{ padding: "0 16px" }}>
+          {all.map((o) => {
+            const on = !typing && o === value;
+            return (
+              <button key={o} type="button" aria-pressed={on} onClick={() => { onPick(o); onToggle(); }} style={{ ...(on ? TYPE.bodyMedium : TYPE.body), width: "100%", height: 48, padding: 0, border: 0, borderTop: `1px solid ${DIVIDER}`, background: "transparent", color: INK, display: "flex", alignItems: "center", justifyContent: "space-between", textAlign: "left" }}>
+                <span>{o}</span>
+                {on && <CheckIcon size={16} />}
+              </button>
+            );
+          })}
+          {addNew && (
+            <label style={{ ...TYPE.body, height: 48, borderTop: `1px solid ${DIVIDER}`, display: "flex", alignItems: "center", gap: 16, cursor: "text" }}>
+              <span style={{ color: GREY, flexShrink: 0 }}>Add new</span>
+              <input
+                value={typed}
+                placeholder={addNew}
+                enterKeyHint="done"
+                onChange={(e) => {
+                  if (!typing) before.current = value;
+                  setTyped(e.target.value);
+                  onPick(e.target.value.trim() || before.current);
+                }}
+                onKeyDown={(e) => e.key === "Enter" && typing && onToggle()}
+                style={{ ...TYPE.bodyMedium, flex: 1, minWidth: 0, border: 0, padding: 0, background: "transparent", color: INK, outline: "none", textAlign: "right" }}
+              />
+            </label>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

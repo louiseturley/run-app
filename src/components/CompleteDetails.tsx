@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { Button, Heading, HeroNumber, RefreshIcon, Section, Stat, TYPE, TitleBlock } from "./ui";
 import { useSlow } from "./useGreyBoxes";
-import { addDays } from "@/lib/dates";
+import { addDays, completedDay } from "@/lib/dates";
 import { clock, pace, runKm } from "@/lib/format";
 import { actualRows, hardLaps, laterFinds, needsSplitsTip, recoveriesRow, splitNote, type ActualRow } from "@/lib/garmin";
 import { howItWent } from "@/lib/howItWent";
@@ -16,7 +16,7 @@ import type { GarminRun, Lap, PlannedSession } from "@/lib/types";
 
 type FindState = "idle" | "checking" | "nothing" | "failed";
 
-export function CompleteDetails({ session: s, day, onUndo }: { session: PlannedSession; day: string; onUndo: () => void }) {
+export function CompleteDetails({ session: s, onUndo }: { session: PlannedSession; onUndo: () => void }) {
   const { sessions, activities, garminRuns, refreshGarmin, saveGarminRun, setAsideGarminRun } = useStore();
   const activity = activities.find((a) => a.planned_session_id === s.id) ?? null;
   const look = lookOf(s);
@@ -140,7 +140,7 @@ export function CompleteDetails({ session: s, day, onUndo }: { session: PlannedS
     <>
       <Section first label="Session">
         {find && <FoundLater session={s} run={find} hasOwn={Boolean(activity)} onUse={(laps) => saveGarminRun(s.id, find, laps)} onKeep={() => setAsideGarminRun(find)} />}
-        <TitleBlock over={day} right={<span style={{ color: look.text }}>Complete</span>}>
+        <TitleBlock over={completedDay(s.date)}>
           {title(s)} · <span style={{ color: GREY }}>{shoeOf(s).short}</span>
         </TitleBlock>
         <HeroNumber value={h.big} unit={h.unit} />

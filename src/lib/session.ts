@@ -32,16 +32,15 @@ export const PHASE_COLOR: Record<Phase, string> = {
 export interface Look {
   color: string; // session colour (graph, step bars, tick)
   pale: string; // bars in Splits
-  text: string; // "Complete" on workout details
   onColor: string; // the check mark on the session colour
 }
 
 export const LOOKS: Record<"quality" | "easy" | "long" | "race" | "gym", Look> = {
-  quality: { color: "var(--quality)", pale: "var(--quality-pale)", text: "var(--quality)", onColor: INK },
-  easy: { color: "var(--easy)", pale: "var(--easy-pale)", text: "var(--easy-text)", onColor: INK },
-  long: { color: "var(--long)", pale: "var(--long-pale)", text: INK, onColor: INK },
-  race: { color: "var(--dark)", pale: "var(--dark-pale)", text: INK, onColor: "#FFFFFF" },
-  gym: { color: "var(--dark)", pale: "var(--dark-pale)", text: INK, onColor: "#FFFFFF" },
+  quality: { color: "var(--quality)", pale: "var(--quality-pale)", onColor: INK },
+  easy: { color: "var(--easy)", pale: "var(--easy-pale)", onColor: INK },
+  long: { color: "var(--long)", pale: "var(--long-pale)", onColor: INK },
+  race: { color: "var(--dark)", pale: "var(--dark-pale)", onColor: "#FFFFFF" },
+  gym: { color: "var(--dark)", pale: "var(--dark-pale)", onColor: "#FFFFFF" },
 };
 
 export const SHOES = {

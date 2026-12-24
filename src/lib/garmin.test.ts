@@ -252,7 +252,7 @@ describe("what the screens show", () => {
 
   it("easy + strides: km by km, then each stride with its recovery", () => {
     const rows = actualRows(easy, realEasy);
-    expect(rows.filter((r) => !r.recovery).map((r) => r.label)).toEqual(["Km 1", "Km 2", "Km 3", "Km 4", "Last 0.91km", "Stride 1", "Stride 2", "Stride 3", "Stride 4"]);
+    expect(rows.filter((r) => !r.recovery).map((r) => r.label)).toEqual(["Km 1", "Km 2", "Km 3", "Km 4", "Last .91km", "Stride 1", "Stride 2", "Stride 3", "Stride 4"]);
     expect(rows[0]).toMatchObject({ plan: "Plan 6:00–6:30/km", actual: { main: "6:01/km", sub: "6:03" } });
     expect(rows[5]).toMatchObject({ plan: "Plan 20secs", work: true, actual: { main: "4:05/km", sub: "0:20" } });
     expect(rows[6]).toMatchObject({ label: "Recovery", recovery: true, actual: { main: "6:05/km", sub: "0:59" } });
@@ -278,7 +278,7 @@ describe("what the screens show", () => {
     const long: PlannedSession = { ...threshold, id: "w01-long", slot: "long", prescription: { type: "long", minutes: 50, band_s_per_km: [365, 395] } };
     const laps = [lap(1000, 380), lap(1000, 382), lap(500, 190)];
     const rows = actualRows(long, activity({ source: "garmin", laps, planned_session_id: long.id }));
-    expect(rows.map((r) => r.label)).toEqual(["Km 1", "Km 2", "Last 0.50km"]);
+    expect(rows.map((r) => r.label)).toEqual(["Km 1", "Km 2", "Last .50km"]);
     expect(rows[0].plan).toBe("Plan 6:05–6:35/km");
   });
 

@@ -1,8 +1,8 @@
 "use client";
 // "Add a workout" sheet: pick a day, then a gym session or a run.
 import { useState } from "react";
-import { ChoiceSheet, ClassTimeField, DropField, pickChip } from "./GymParts";
-import { Button, CheckIcon, Segmented, Sheet, SheetButtons, SheetHead, TYPE, TextField } from "./ui";
+import { ClassTimeField, DropList, pickChip } from "./GymParts";
+import { Button, CheckIcon, Segmented, Sheet, SheetBody, SheetButtons, SheetHead, TYPE, TextField } from "./ui";
 import { dayName, dayOfMonth } from "@/lib/dates";
 import { CONTROL_LINE, DIVIDER, GREY, INK } from "@/lib/session";
 import { useStore } from "@/lib/store";
@@ -22,7 +22,9 @@ export function AddSheet({ days, today, initialDate, onClose }: { days: string[]
   const [classTime, setClassTime] = useState(DEFAULT_CLASS_TIME);
   const [place, setPlace] = useState(DEFAULT_GYM);
   const [room, setRoom] = useState(defaultRoom(GYM_PRESETS[0]));
+  // Which list is unfolded: one at a time.
   const [picker, setPicker] = useState<"gym" | "room" | null>(null);
+  const unfold = (which: "gym" | "room") => setPicker((p) => (p === which ? null : which));
 
   const gymName = own !== null ? own.trim() : gym;
   const minutes = Math.round(Number(mins));
@@ -83,6 +85,7 @@ export function AddSheet({ days, today, initialDate, onClose }: { days: string[]
         />
       </div>
 
+      <SheetBody view={kind}>
       {kind === "gym" ? (
         <>
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -97,6 +100,7 @@ export function AddSheet({ days, today, initialDate, onClose }: { days: string[]
                   setGym(g);
                   setOwn(null);
                   setIsClass(isClassName(g));
+                  setPicker(null);
                   setRoom(defaultRoom(g));
                 }}
                 style={pickChip(own === null && gym === g)}
@@ -110,6 +114,7 @@ export function AddSheet({ days, today, initialDate, onClose }: { days: string[]
                 onClick={() => {
                   setOwn("");
                   setIsClass(false);
+                  setPicker(null);
                   setRoom(defaultRoom(""));
                 }}
                 style={pickChip(false)}
@@ -132,7 +137,10 @@ export function AddSheet({ days, today, initialDate, onClose }: { days: string[]
             type="button"
             role="checkbox"
             aria-checked={isClass}
-            onClick={() => setIsClass((c) => !c)}
+            onClick={() => {
+              setIsClass((c) => !c);
+              setPicker(null);
+            }}
             style={{ ...TYPE.bodyMedium, display: "flex", alignItems: "center", gap: 12, padding: "16px 0 0", border: 0, borderTop: `1px solid ${DIVIDER}`, background: "transparent", color: INK, textAlign: "left" }}
           >
             <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 4, flexShrink: 0, border: `1px solid ${isClass ? INK : CONTROL_LINE}`, background: isClass ? INK : "#FFFFFF", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -143,23 +151,9 @@ export function AddSheet({ days, today, initialDate, onClose }: { days: string[]
           {isClass && (
             <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: -8 }}>
               <ClassTimeField value={classTime} onChange={setClassTime} />
-              <DropField label="Gym" value={place} onClick={() => setPicker("gym")} />
-              <DropField label="Room" value={room} onClick={() => setPicker("room")} />
+              <DropList label="Gym" value={place} options={GYMS} open={picker === "gym"} onToggle={() => unfold("gym")} onPick={setPlace} />
+              <DropList label="Room" value={room} options={withUsed(ROOMS, gyms.map((g) => g.room))} open={picker === "room"} onToggle={() => unfold("room")} onPick={setRoom} addNew="Spin room" />
             </div>
-          )}
-          {picker === "gym" && (
-            <ChoiceSheet title="Gym" eyebrow={gymName || "Class"} options={GYMS} value={place} placeholder="" allowNew={false} onPick={setPlace} onClose={() => setPicker(null)} />
-          )}
-          {picker === "room" && (
-            <ChoiceSheet
-              title="Room"
-              eyebrow={`${gymName || "Class"} · ${place}`}
-              options={withUsed(ROOMS, [...gyms.map((g) => g.room), room])}
-              value={room}
-              placeholder="Spin room"
-              onPick={setRoom}
-              onClose={() => setPicker(null)}
-            />
           )}
         </>
       ) : (
@@ -168,6 +162,7 @@ export function AddSheet({ days, today, initialDate, onClose }: { days: string[]
           <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
       )}
+      </SheetBody>
 
       <SheetButtons>
         <Button disabled={!canAdd} onClick={add}>

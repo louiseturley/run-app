@@ -68,6 +68,11 @@ export function formatDay(d: string): string {
   return `${dayName(d)} ${dayOfMonth(d)} ${monthName(d)}`;
 }
 
+/** The line above a finished workout's name on its own page: "Completed Wed 23 Dec", or "Completed today". */
+export function completedDay(d: string): string {
+  return `Completed ${d === todayNZ() ? "today" : formatDay(d)}`;
+}
+
 const LONG_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 /** The day in "Up next: Tomorrow" on Home: "Tomorrow", then "Saturday", or "Sat 2 Jan" when it's a week or more away and the day alone could mean this week's. */
