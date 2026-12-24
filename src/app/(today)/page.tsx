@@ -196,6 +196,9 @@ function WeekList({ week, today, showNext }: { week: number; today: string; show
 
   const todo = rows.filter((t) => !t.done);
   const done = rows.filter((t) => t.done);
+  const doneRows = done.map((t) => (
+    <WorkoutRow key={t.key} href={t.href} className="press" tile={t.tile} over={t.date === today ? "Today" : dayName(t.date)} strong={t.date === today} title={t.title} sub={t.sub} done fade={false} after={<DoneMark size={24} />} />
+  ));
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 24, color: INK }}>
@@ -217,8 +220,10 @@ function WeekList({ week, today, showNext }: { week: number; today: string; show
           />
         );
       })}
-      {done.length > 0 && (
-        <div style={{ marginTop: todo.length ? 8 : 0, borderTop: `1px solid ${DIVIDER}`, borderBottom: `1px solid ${DIVIDER}` }}>
+      {/* With the whole week done there's nothing to tuck them under, so they're all out in the open. */}
+      {!todo.length && doneRows}
+      {todo.length > 0 && done.length > 0 && (
+        <div style={{ marginTop: 8, borderTop: `1px solid ${DIVIDER}`, borderBottom: `1px solid ${DIVIDER}` }}>
           <button
             type="button"
             aria-expanded={open}
@@ -235,9 +240,7 @@ function WeekList({ week, today, showNext }: { week: number; today: string; show
           <div id="week-done" className={open ? "unfold open" : "unfold"} inert={!open}>
             <div>
               <div style={{ display: "flex", flexDirection: "column", gap: 16, paddingBottom: 24 }}>
-                {done.map((t) => (
-                  <WorkoutRow key={t.key} href={t.href} className="press" tile={t.tile} over={t.date === today ? "Today" : dayName(t.date)} strong={t.date === today} title={t.title} sub={t.sub} done fade={false} after={<DoneMark size={24} />} />
-                ))}
+                {doneRows}
               </div>
             </div>
           </div>
