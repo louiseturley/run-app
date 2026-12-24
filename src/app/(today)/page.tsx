@@ -79,7 +79,7 @@ export default function Home() {
         <h2 style={{ margin: 0, ...TYPE.h20 }}>This week</h2>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, ...TYPE.small, color: GREY, marginTop: 12 }}>
           <span>
-            Workouts done: {counts.done} of {counts.total}
+            {counts.done < counts.total ? `Workouts remaining: ${counts.total - counts.done}` : `Workouts done: ${counts.done}`} of {counts.total}
           </span>
           <span>{formatKm(weekKm(week, activities))}km</span>
         </div>
@@ -232,7 +232,7 @@ function WeekList({ week, today, showNext }: { week: number; today: string; show
               doneOpen = !open;
               setOpen(!open);
             }}
-            style={{ ...TYPE.bodyMedium, width: "100%", padding: "16px 0", border: 0, background: "transparent", color: INK, display: "flex", alignItems: "center", justifyContent: "space-between", textAlign: "left" }}
+            style={{ ...TYPE.bodyMedium, width: "100%", padding: "24px 0", border: 0, background: "transparent", color: INK, display: "flex", alignItems: "center", justifyContent: "space-between", textAlign: "left" }}
           >
             Done ({done.length})
             <PlusMinusIcon open={open} />
