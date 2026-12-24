@@ -100,6 +100,7 @@ export default function SessionDetails() {
             )}
           </ol>
         </div>
+        {tipList.length === 0 && <ShoeCard shoe={shoe} />}
       </Section>
 
       {tipList.length > 0 && (
@@ -112,20 +113,29 @@ export default function SessionDetails() {
               </p>
             ))}
           </div>
+          <ShoeCard shoe={shoe} />
         </Section>
       )}
-
-      <Section label="Shoe" band={false} style={{ padding: "32px 24px 40px", background: SUBTLE }}>
-        <span style={{ ...TYPE.body, color: GREY }}>Wear</span>
-        <span style={{ ...TYPE.h20, marginTop: 4 }}>{shoe.full}</span>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={shoe.img} alt="" style={{ width: 240, height: 112, objectFit: "contain", alignSelf: "center", margin: "24px 0", display: "block" }} />
-        <span style={{ ...TYPE.small, color: GREY }}>{shoe.line}</span>
-      </Section>
 
       {deleteRun}
       {sheet}
     </main>
+  );
+}
+
+/** What to wear, in a grey card at the end of the workout: under the plan's notes, or under the steps when there are none. */
+function ShoeCard({ shoe }: { shoe: ReturnType<typeof shoeOf> }) {
+  return (
+    <div role="group" aria-label="Shoe" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginTop: 40, padding: "20px 20px 34px", borderRadius: 8, background: SUBTLE }}>
+      <span style={{ width: 142, flexShrink: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+        <span style={{ ...TYPE.smallMedium, color: GREY }}>Wear</span>
+        <span style={{ ...TYPE.bodyMedium, letterSpacing: "-0.3px" }}>{shoe.full}</span>
+        <span style={{ ...TYPE.small, color: GREY }}>{shoe.line}</span>
+      </span>
+      {/* A little below the middle, as in Figma. It gives way on a narrow phone. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={shoe.img} alt="" style={{ flex: "0 1 148px", minWidth: 0, width: 148, height: "auto", marginTop: 18, display: "block" }} />
+    </div>
   );
 }
 

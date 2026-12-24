@@ -47,15 +47,15 @@ export const LOOKS: Record<"quality" | "easy" | "long" | "race" | "gym", Look> =
 export const SHOES = {
   evo: {
     short: "Evo SL",
-    full: "Adidas Adizero Evo SL",
+    full: "Adidas Evo SL",
     img: "/shoes/shoe-evo-sl.png",
-    line: "Lighter and faster, for quality days",
+    line: "Lighter and faster, for quality days.",
   },
   superblast: {
     short: "Superblast",
     full: "ASICS Superblast",
     img: "/shoes/shoe-superblast.png",
-    line: "Soft and bouncy, for easy and long runs",
+    line: "Soft and bouncy, for easy and long runs.",
   },
 };
 
