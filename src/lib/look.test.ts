@@ -1,5 +1,5 @@
 // Keeps the look in one place: colours and fonts are set in globals.css and used through src/lib/session.ts.
-// If this fails, use INK, GREY, GREY_2, DIVIDER, inkAlpha() and so on, or BigNumber / Numbers for the number font.
+// If this fails, use INK, GREY, DIVIDER, LOOKS, inkAlpha() and so on, and TYPE (src/components/ui.tsx) for text sizes.
 // Only add a colour to ALLOWED if it's a new, agreed exception (see "Design rules" in designs/README.md).
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -9,16 +9,7 @@ const SRC = join(__dirname, "..");
 
 const ALLOWED: Record<string, string> = {
   "#FFFFFF": "white",
-  "#B3261E": "red for delete and errors",
-  "#F4F0E6": "Evo SL card",
-  "#ECEAF8": "Superblast card",
-  // Session colours that stay the same on phones (globals.css makes the rest stronger there).
-  "#00C9B7": "intervals",
-  "#4B57E8": "threshold",
-  "#8F98FF": "easy",
-  "#C2F95A": "taper weeks",
-  "#D5D9D3": "down weeks",
-  "#00A896": "the up arrow in Progress",
+  "#F5F5F5": "the phone's own bar above the header (layout.tsx), which can't use a CSS variable",
 };
 
 /** Every rule a line breaks. */

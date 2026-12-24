@@ -1,88 +1,61 @@
 "use client";
-// Pieces for gym sessions and classes: the chips on Home, the class time and place fields, and the pickers.
-import { useState, type ReactNode } from "react";
+// Pieces for gym sessions and classes: what it works or its time and place, the fields, and the pickers.
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { BigNumber, CheckIcon, Sheet } from "./ui";
-import { formatClassTime, musclesOf, placeOf } from "@/lib/gym";
-import { GREY, INK, LOOKS, DIVIDER, FIELD_BG, inkAlpha } from "@/lib/session";
+import { Button, CheckIcon, ChevronDown, FIELD, Sheet, SheetHead, Stat, TYPE, TextField } from "./ui";
+import { formatClassTime, musclesOf } from "@/lib/gym";
+import { CONTROL_LINE, DIVIDER, GREY, INK, SUBTLE } from "@/lib/session";
 import type { GymSession } from "@/lib/types";
-
-const TINT = LOOKS.gym.tint;
-
-export function ClockIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="8.5" />
-      <path d="M12 7.5V12l3 2" />
-    </svg>
-  );
-}
-
-export function PinIcon({ size = 17 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
-      <circle cx="12" cy="10" r="2.3" />
-    </svg>
-  );
-}
-
-function Chevron() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M7 10l5 5 5-5" />
-    </svg>
-  );
-}
-
-export function XIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-      <path d="M7 7l10 10M17 7L7 17" />
-    </svg>
-  );
-}
-
-export function SmallPlus() {
-  return (
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-      <path d="M12 6v12M6 12h12" />
-    </svg>
-  );
-}
 
 /** "Gym · strength" or "Gym · class". */
 export const gymKindLabel = (g: GymSession) => (g.is_class ? "class" : "strength");
 
+/** "6:00 pm", or empty. */
+const timeText = (t: string | null | undefined) => {
+  const c = formatClassTime(t);
+  return c ? `${c.time} ${c.ampm}` : "";
+};
+
+/** A grey pill: 36px high, for what a gym session works. */
+export const MUSCLE_CHIP: CSSProperties = { ...TYPE.smallMedium, display: "inline-flex", alignItems: "center", gap: 4, height: 36, padding: "0 12px", border: 0, borderRadius: 999, background: SUBTLE, color: INK };
+
+/** An outlined pill to pick, black once picked. */
+export const pickChip = (on: boolean): CSSProperties => ({
+  ...TYPE.smallMedium,
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 8,
+  height: 40,
+  padding: "0 16px",
+  borderRadius: 999,
+  border: `1px solid ${on ? INK : CONTROL_LINE}`,
+  background: on ? INK : "#FFFFFF",
+  color: on ? "#FFFFFF" : INK,
+});
+
 /** Under the name on Home: what it works, or for a class its time and place. */
-export function GymSummary({ gym, marginTop = 18 }: { gym: GymSession; marginTop?: number }) {
+export function GymSummary({ gym }: { gym: GymSession }) {
   if (gym.is_class) {
-    const t = formatClassTime(gym.class_time);
-    const place = placeOf(gym);
-    if (!t && !place) return null;
+    const stats = [
+      { label: "Time", value: timeText(gym.class_time) },
+      { label: "Gym", value: gym.gym ?? "" },
+      { label: "Room", value: gym.room ?? "" },
+    ].filter((c) => c.value);
+    if (!stats.length) return null;
     return (
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop }}>
-        {t && (
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 40, padding: "0 16px", borderRadius: 999, background: TINT, fontSize: 17, fontWeight: 600, letterSpacing: "-0.01em" }}>
-            <ClockIcon />
-            {t.time} {t.ampm}
-          </span>
-        )}
-        {place && (
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 7, height: 40, padding: "0 16px", borderRadius: 999, border: `1.5px solid ${TINT}`, boxSizing: "border-box", fontSize: 15, fontWeight: 500 }}>
-            <PinIcon />
-            {place}
-          </span>
-        )}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", columnGap: 12, marginTop: 28 }}>
+        {stats.map((c) => (
+          <Stat key={c.label} value={c.value} label={c.label} />
+        ))}
       </div>
     );
   }
   const muscles = musclesOf(gym);
   if (!muscles.length) return null;
   return (
-    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop }}>
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 28 }}>
       {muscles.map((m) => (
-        <span key={m} style={{ fontSize: 13, fontWeight: 500, padding: "6px 12px", borderRadius: 999, background: TINT, color: INK }}>
+        <span key={m} style={MUSCLE_CHIP}>
           {m}
         </span>
       ))}
@@ -90,43 +63,38 @@ export function GymSummary({ gym, marginTop = 18 }: { gym: GymSession; marginTop
   );
 }
 
-/** The big class time box. Tapping it opens the phone's own time picker. */
-export function ClassTimeField({ label, value, onChange, size = 40, marginTop = 16 }: { label: string; value: string; onChange: (v: string) => void; size?: number; marginTop?: number }) {
-  const t = formatClassTime(value) ?? { time: "–", ampm: "" };
+const Value = ({ children }: { children: ReactNode }) => (
+  <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, ...TYPE.bodyMedium, color: INK }}>
+    <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{children}</span>
+    <span style={{ color: GREY, display: "flex" }}>
+      <ChevronDown />
+    </span>
+  </span>
+);
+
+/** The class start time. Tapping it opens the phone's own time picker. */
+export function ClassTimeField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
-    <label style={{ position: "relative", display: "flex", flexDirection: "column", gap: 8, marginTop, padding: size >= 40 ? "14px 16px 12px" : "12px 16px 10px", borderRadius: 18, background: FIELD_BG, cursor: "pointer" }}>
-      <span style={{ fontSize: 13, color: GREY }}>{label}</span>
-      <span style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-        <BigNumber value={t.time} size={size} spacing="-0.05em" />
-        <span style={{ fontSize: 14, color: GREY }}>{t.ampm}</span>
-      </span>
+    <label style={{ ...FIELD, position: "relative", cursor: "pointer" }}>
+      <span style={{ color: GREY }}>Starts</span>
+      <Value>{timeText(value) || "–"}</Value>
       <input
         type="time"
         value={value}
         onChange={(e) => e.target.value && onChange(e.target.value)}
-        aria-label={label}
+        aria-label="Starts"
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, border: 0, cursor: "pointer" }}
       />
     </label>
   );
 }
 
-/** A grey box that opens a list to pick from. */
-export function DropField({ label, value, onClick, marginTop = 12 }: { label: string; value: string; onClick: () => void; marginTop?: number }) {
+/** A field that opens a list to pick from. */
+export function DropField({ label, value, onClick }: { label: string; value: string; onClick: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="press"
-      style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "stretch", gap: 4, marginTop, padding: "11px 14px 11px 16px", border: 0, borderRadius: 18, background: FIELD_BG, color: INK, textAlign: "left" }}
-    >
-      <span style={{ fontSize: 13, color: GREY }}>{label}</span>
-      <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
-        <span style={{ fontSize: 18, letterSpacing: "-0.02em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{value || "–"}</span>
-        <span style={{ color: GREY, display: "flex" }}>
-          <Chevron />
-        </span>
-      </span>
+    <button type="button" onClick={onClick} className="press" style={FIELD}>
+      <span style={{ color: GREY }}>{label}</span>
+      <Value>{value || "–"}</Value>
     </button>
   );
 }
@@ -143,34 +111,6 @@ function TopSheet({ label, onClose, children }: { label: string; onClose: () => 
     document.body,
   );
 }
-
-function SheetHead({ eyebrow, right, title }: { eyebrow: ReactNode; right?: string; title: string }) {
-  return (
-    <>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 500, color: GREY, marginTop: 20 }}>
-        <span>{eyebrow}</span>
-        {right && <span>{right}</span>}
-      </div>
-      <h2 style={{ margin: "6px 0 8px", fontSize: 30, lineHeight: 1.05, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em" }}>{title}</h2>
-    </>
-  );
-}
-
-function AddNewField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
-  return (
-    <label style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 18, padding: "12px 16px", borderRadius: 18, background: FIELD_BG }}>
-      <span style={{ fontSize: 13, color: GREY }}>Add new</span>
-      <input
-        value={value}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-        style={{ border: 0, padding: 0, background: "transparent", fontSize: 20, letterSpacing: "-0.02em", color: INK, outline: "none", minWidth: 0 }}
-      />
-    </label>
-  );
-}
-
-const doneButton = { marginTop: 22, height: 54, border: 0, borderRadius: 999, background: INK, color: "#FFFFFF", fontSize: 16, fontWeight: 600 } as const;
 
 /** Pick one from a list (a gym, a room), or type a new one. */
 export function ChoiceSheet({
@@ -203,29 +143,29 @@ export function ChoiceSheet({
   };
   return (
     <TopSheet label={title} onClose={onClose}>
-      <SheetHead eyebrow={eyebrow} right={right} title={title} />
-      {options.map((o) => {
-        const on = !typed.trim() && o === picked;
-        return (
-          <button
-            key={o}
-            type="button"
-            aria-pressed={on}
-            onClick={() => {
-              setPicked(o);
-              setTyped("");
-            }}
-            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 54, border: 0, borderBottom: `1px solid ${DIVIDER}`, background: "transparent", color: INK, fontSize: 17, letterSpacing: "-0.01em", fontWeight: on ? 600 : 400, padding: 0, textAlign: "left" }}
-          >
-            <span>{o}</span>
-            {on && <CheckIcon size={14} />}
-          </button>
-        );
-      })}
-      {allowNew && <AddNewField value={typed} onChange={setTyped} placeholder={placeholder} />}
-      <button type="button" onClick={done} style={doneButton}>
-        Done
-      </button>
+      <SheetHead over={eyebrow} right={right} title={title} />
+      <div>
+        {options.map((o) => {
+          const on = !typed.trim() && o === picked;
+          return (
+            <button
+              key={o}
+              type="button"
+              aria-pressed={on}
+              onClick={() => {
+                setPicked(o);
+                setTyped("");
+              }}
+              style={{ ...(on ? TYPE.bodyMedium : TYPE.body), width: "100%", height: 57, padding: 0, border: 0, borderBottom: `1px solid ${DIVIDER}`, background: "transparent", color: INK, display: "flex", alignItems: "center", justifyContent: "space-between", textAlign: "left" }}
+            >
+              <span>{o}</span>
+              {on && <CheckIcon size={16} />}
+            </button>
+          );
+        })}
+      </div>
+      {allowNew && <TextField label="Add new" value={typed} placeholder={placeholder} onChange={(e) => setTyped(e.target.value)} />}
+      <Button onClick={done}>Done</Button>
     </TopSheet>
   );
 }
@@ -253,40 +193,20 @@ export function MuscleSheet({
   };
   return (
     <TopSheet label="Add to working" onClose={onClose}>
-      <SheetHead eyebrow={eyebrow} right={right} title="Add to working" />
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+      <SheetHead over={eyebrow} right={right} title="Add to working" />
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         {options.map((o) => {
           const on = sel.includes(o);
           return (
-            <button
-              key={o}
-              type="button"
-              aria-pressed={on}
-              onClick={() => setSel((s) => (on ? s.filter((x) => x !== o) : [...s, o]))}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                height: 36,
-                padding: "0 14px",
-                borderRadius: 999,
-                fontSize: 14,
-                fontWeight: 500,
-                background: on ? TINT : "#FFFFFF",
-                border: `1.5px solid ${on ? TINT : inkAlpha(0.18)}`,
-                color: on ? INK : GREY,
-              }}
-            >
-              {on && <CheckIcon size={14} />}
+            <button key={o} type="button" aria-pressed={on} onClick={() => setSel((s) => (on ? s.filter((x) => x !== o) : [...s, o]))} style={pickChip(on)}>
+              {on && <CheckIcon size={16} />}
               {o}
             </button>
           );
         })}
       </div>
-      <AddNewField value={typed} onChange={setTyped} placeholder="Forearms" />
-      <button type="button" onClick={done} style={doneButton}>
-        Done
-      </button>
+      <TextField label="Add new" value={typed} placeholder="Forearms" onChange={(e) => setTyped(e.target.value)} />
+      <Button onClick={done}>Done</Button>
     </TopSheet>
   );
 }

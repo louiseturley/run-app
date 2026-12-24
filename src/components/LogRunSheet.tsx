@@ -1,12 +1,12 @@
 "use client";
 // The sheet after ticking a run (designs 10–14): find it on Garmin, confirm it, or type it in.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { BigNumber, Sheet } from "./ui";
+import { Button, ConfirmSheet, Sheet, SheetButtons, SheetHead, Stat, TYPE, TextField } from "./ui";
 import { addDays, formatDay } from "@/lib/dates";
 import { clock, pace, runKm } from "@/lib/format";
 import { candidates, parseKm, parsePace, repCheck } from "@/lib/garmin";
 import { fetchLaps, GarminFetchError, type GarminError } from "@/lib/intervals";
-import { GREY, INK, LOOKS, headline, title, FIELD_BG, inkAlpha } from "@/lib/session";
+import { GREY, GREY_2, INK, SUBTLE, headline, title } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { GarminRun, Lap, PlannedSession } from "@/lib/types";
 
@@ -17,10 +17,11 @@ type View =
   | { kind: "problem"; error: GarminError }
   | { kind: "manual" };
 
-const primary = { marginTop: 24, height: 54, border: 0, borderRadius: 999, background: INK, color: "#FFFFFF", fontSize: 16, fontWeight: 600 } as const;
-const quiet = { marginTop: 6, height: 44, border: 0, background: "transparent", color: GREY, fontSize: 15, fontWeight: 500 } as const;
-const h2 = { margin: "6px 0 0", fontSize: 30, lineHeight: 1.05, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em" } as const;
-const box = { borderRadius: 18, background: FIELD_BG } as const;
+/** What the sheet is about: "Intervals · 5×600m", and the day. */
+function about(s: PlannedSession) {
+  const h = headline(s);
+  return { over: `${title(s)} · ${h.big}${h.unit}`, right: formatDay(s.date) };
+}
 
 export function LogRunSheet({ session, onClose }: { session: PlannedSession; onClose: () => void }) {
   const { activities, refreshGarmin, saveGarminRun, saveManualRun } = useStore();
@@ -63,30 +64,21 @@ export function LogRunSheet({ session, onClose }: { session: PlannedSession; onC
     setView({ kind: "manual" });
   };
 
-  const h = headline(session);
+  const top = about(session);
 
   return (
     <Sheet label="Log your run" onClose={onClose}>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 500, color: GREY, marginTop: 20 }}>
-        <span>
-          <span style={{ color: INK, fontWeight: 600 }}>{title(session)}</span> · {h.big}
-          {h.unit}
-        </span>
-        <span>{formatDay(session.date)}</span>
-      </div>
-
       {view.kind === "finding" && (
         <>
-          <h2 style={h2}>Finding your run…</h2>
-          <Source color={LOOKS.easy.color}>Checking your Garmin via intervals.icu</Source>
-          <div role="status" aria-label="Loading" style={{ display: "flex", justifyContent: "center", gap: 8, padding: "44px 0 40px" }}>
+          <SheetHead {...top} title="Finding your run…" note="Checking your Garmin via intervals.icu" />
+          <div role="status" aria-label="Loading" style={{ display: "flex", justifyContent: "center", gap: 8, padding: "24px 0" }}>
             {[0, 0.18, 0.36].map((d) => (
-              <span key={d} className="dot" style={{ width: 8, height: 8, borderRadius: 4, background: "#4B57E8", animationDelay: `${d}s` }} />
+              <span key={d} className="dot" style={{ width: 8, height: 8, borderRadius: 4, background: INK, animationDelay: `${d}s` }} />
             ))}
           </div>
-          <button type="button" onClick={typeItIn} style={{ ...quiet, marginTop: 0 }}>
+          <Button kind="text" onClick={typeItIn}>
             Enter it myself instead
-          </button>
+          </Button>
         </>
       )}
 
@@ -105,23 +97,21 @@ export function LogRunSheet({ session, onClose }: { session: PlannedSession; onC
 
       {view.kind === "none" && (
         <>
-          <h2 style={h2}>Not on your Garmin yet</h2>
-          <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.4, color: GREY }}>
-            Open Garmin Connect so your watch syncs, then check again. It usually shows up within a few minutes.
-          </p>
-          <button type="button" onClick={search} style={primary}>
-            Check again
-          </button>
-          <button type="button" onClick={typeItIn} style={quiet}>
-            Enter it myself
-          </button>
+          <SheetHead {...top} title="Not on your Garmin yet" text="Open Garmin Connect so your watch syncs, then check again. It usually shows up within a few minutes." />
+          <SheetButtons>
+            <Button onClick={search}>Check again</Button>
+            <Button kind="text" onClick={typeItIn}>
+              Enter it myself
+            </Button>
+          </SheetButtons>
         </>
       )}
 
-      {view.kind === "problem" && <Problem error={view.error} onRetry={search} onTypeIn={typeItIn} />}
+      {view.kind === "problem" && <Problem top={top} error={view.error} onRetry={search} onTypeIn={typeItIn} />}
 
       {view.kind === "manual" && (
         <Manual
+          top={top}
           onSave={(distance_km, pace_s_per_km) => {
             saveManualRun(session.id, { distance_km, pace_s_per_km });
             onClose();
@@ -133,60 +123,35 @@ export function LogRunSheet({ session, onClose }: { session: PlannedSession; onC
   );
 }
 
-function Source({ color, children }: { color: string; children: ReactNode }) {
-  return (
-    <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: GREY, marginTop: 8 }}>
-      <span style={{ width: 7, height: 7, borderRadius: 4, background: color }} />
-      {children}
-    </span>
-  );
-}
-
-function Stat({ value, unit, label }: { value: string; unit: string; label: string }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
-      <BigNumber value={value} unit={unit} size={30} spacing="-0.05em" />
-      <span style={{ fontSize: 13, color: GREY }}>{label}</span>
-    </div>
-  );
-}
+type Top = ReturnType<typeof about>;
 
 function Found({ session, run, laps, onYes, onNo }: { session: PlannedSession; run: GarminRun; laps: Lap[] | null; onYes: () => void; onNo: () => void }) {
   const check = repCheck(session, laps);
   return (
     <>
-      <h2 style={h2}>Is this your run?</h2>
-      <Source color={LOOKS.interval.color}>From your Garmin · {run.start_time}</Source>
-      <div style={{ ...box, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginTop: 22, padding: "18px 16px" }}>
-        <Stat value={runKm(run.distance_km)} unit="km" label="Distance" />
-        <Stat value={pace(run.avg_pace_s_per_km)} unit="/km" label="Avg pace" />
-        <Stat value={clock(run.time_s)} unit="" label="Time" />
+      <SheetHead {...about(session)} title="Is this your run?" note={`From your Garmin · ${run.start_time}`} />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+        <Stat value={runKm(run.distance_km)} unit="km" smallUnit label="Distance" />
+        <Stat value={pace(run.avg_pace_s_per_km)} unit="/km" smallUnit label="Avg pace" />
+        <Stat value={clock(run.time_s)} label="Time" />
       </div>
       {check && (
-        <div style={{ ...box, display: "flex", flexDirection: "column", gap: 6, marginTop: 10, padding: "14px 16px" }}>
-          <span style={{ fontSize: 13, color: GREY }}>{check.label}</span>
-          <span style={{ fontSize: 20, lineHeight: 1.2, letterSpacing: "-0.03em" }}>
-            {check.paces.map((p, i) => (
-              <span key={i}>
-                {i > 0 && <span style={{ color: GREY }}> · </span>}
-                {pace(p)}
-              </span>
-            ))}
-            <span style={{ fontSize: 12, marginLeft: 2 }}>/km</span>
-          </span>
+        <div style={{ display: "flex", flexDirection: "column", gap: 4, padding: 16, borderRadius: 12, background: SUBTLE }}>
+          <span style={{ ...TYPE.small, color: GREY }}>{check.label}</span>
+          <span style={TYPE.bodyMedium}>{check.paces.map((p) => pace(p)).join(" · ")}/km</span>
         </div>
       )}
-      <button type="button" onClick={onYes} style={primary}>
-        Yes, save run
-      </button>
-      <button type="button" onClick={onNo} style={quiet}>
-        Not this run
-      </button>
+      <SheetButtons>
+        <Button onClick={onYes}>Yes, save run</Button>
+        <Button kind="text" onClick={onNo}>
+          Not this run
+        </Button>
+      </SheetButtons>
     </>
   );
 }
 
-function Problem({ error, onRetry, onTypeIn }: { error: GarminError; onRetry: () => void; onTypeIn: () => void }) {
+function Problem({ top, error, onRetry, onTypeIn }: { top: Top; error: GarminError; onRetry: () => void; onTypeIn: () => void }) {
   const copy =
     error === "not_configured"
       ? { title: "Garmin isn’t connected yet", text: "Add your intervals.icu details in Vercel to bring runs in. For now, enter it yourself.", retry: false }
@@ -197,96 +162,45 @@ function Problem({ error, onRetry, onTypeIn }: { error: GarminError; onRetry: ()
           : { title: "Couldn’t reach your Garmin", text: "intervals.icu didn’t answer. Check again, or enter it yourself.", retry: true };
   return (
     <>
-      <h2 style={h2}>{copy.title}</h2>
-      <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.4, color: GREY }}>{copy.text}</p>
-      {copy.retry ? (
-        <>
-          <button type="button" onClick={onRetry} style={primary}>
-            Check again
-          </button>
-          <button type="button" onClick={onTypeIn} style={quiet}>
-            Enter it myself
-          </button>
-        </>
-      ) : (
-        <button type="button" onClick={onTypeIn} style={primary}>
+      <SheetHead {...top} title={copy.title} text={copy.text} />
+      <SheetButtons>
+        {copy.retry && <Button onClick={onRetry}>Check again</Button>}
+        <Button kind={copy.retry ? "text" : "primary"} onClick={onTypeIn}>
           Enter it myself
-        </button>
-      )}
+        </Button>
+      </SheetButtons>
     </>
   );
 }
 
-function Manual({ onSave, onBack }: { onSave: (distanceKm: number, paceS: number) => void; onBack: () => void }) {
+function Manual({ top, onSave, onBack }: { top: Top; onSave: (distanceKm: number, paceS: number) => void; onBack: () => void }) {
   const [dist, setDist] = useState("");
   const [pc, setPc] = useState("");
   const d = parseKm(dist);
   const p = parsePace(pc);
   const ready = d !== null && p !== null;
 
-  const field = (
-    id: string,
-    label: string,
-    value: string,
-    set: (v: string) => void,
-    placeholder: string,
-    unit: string,
-    opts: { autoFocus?: boolean; tidy?: () => void } = {},
-  ) => (
-    <label htmlFor={id} style={{ ...box, display: "flex", flexDirection: "column", gap: 8, minWidth: 0, padding: "14px 16px 12px" }}>
-      <span style={{ fontSize: 13, color: GREY }}>{label}</span>
-      <span style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
-        <input
-          id={id}
-          inputMode="decimal"
-          autoComplete="off"
-          autoFocus={opts.autoFocus}
-          value={value}
-          placeholder={placeholder}
-          onChange={(e) => set(e.target.value)}
-          onBlur={opts.tidy}
-          className="num"
-          style={{
-            width: "100%",
-            minWidth: 0,
-            border: 0,
-            padding: 0,
-            background: "transparent",
-            fontSize: 40,
-            lineHeight: 1,
-            fontWeight: "var(--display-weight)",
-            letterSpacing: "-0.05em",
-            color: INK,
-            outline: "none",
-          }}
-        />
-        <span style={{ fontSize: 14, color: GREY, flexShrink: 0 }}>{unit}</span>
-      </span>
-    </label>
-  );
+  const typing = { inputMode: "decimal", autoComplete: "off" } as const;
 
   return (
     <>
-      <h2 style={h2}>Enter your run</h2>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, marginTop: 22 }}>
-        {field("dist", "Distance", dist, setDist, "6.9", "km", { autoFocus: true })}
-        {field("pace", "Average pace", pc, setPc, "m:ss", "/km", { tidy: () => p !== null && setPc(pace(p)) })}
+      <SheetHead {...top} title="Enter your run" />
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <TextField label="Distance" unit="km" placeholder="6.9" autoFocus value={dist} onChange={(e) => setDist(e.target.value)} {...typing} />
+        <TextField label="Average pace" unit="/km" placeholder="m:ss" value={pc} onChange={(e) => setPc(e.target.value)} onBlur={() => p !== null && setPc(pace(p))} {...typing} />
+        <div style={{ ...TYPE.body, height: 56, padding: "0 16px", display: "flex", justifyContent: "space-between", alignItems: "center", color: GREY }}>
+          <span>Time</span>
+          <span style={{ fontWeight: 500, color: ready ? INK : GREY_2 }}>{ready ? clock(d * p) : "—"}</span>
+        </div>
       </div>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: GREY, marginTop: 14, padding: "0 4px" }}>
-        <span>Time</span>
-        <span style={ready ? { color: INK, fontWeight: 500 } : undefined}>{ready ? clock(d * p) : "—"}</span>
-      </div>
-      <button
-        type="button"
-        disabled={!ready}
-        onClick={() => ready && onSave(d, p)}
-        style={ready ? primary : { ...primary, background: inkAlpha(0.12), color: inkAlpha(0.45) }}
-      >
-        Save run
-      </button>
-      <button type="button" onClick={onBack} style={quiet}>
-        Back
-      </button>
+      <SheetButtons>
+        <Button disabled={!ready} onClick={() => ready && onSave(d, p)}>
+          Save run
+        </Button>
+        <Button kind="text" onClick={onBack}>
+          Back
+        </Button>
+      </SheetButtons>
     </>
   );
 }
@@ -295,13 +209,16 @@ function Manual({ onSave, onBack }: { onSave: (distanceKm: number, paceS: number
 export function useRunTick(): { tick: (s: PlannedSession) => void; sheet: ReactNode } {
   const { activities, toggleSession } = useStore();
   const [open, setOpen] = useState<PlannedSession | null>(null);
+  const [undo, setUndo] = useState<PlannedSession | null>(null);
   const tick = (s: PlannedSession) => {
-    if (s.status === "done") {
-      const logged = activities.some((a) => a.planned_session_id === s.id);
-      if (!logged || confirm("Untick this run? The run you logged for it will be removed.")) toggleSession(s.id);
-      return;
-    }
-    setOpen(s);
+    if (s.status !== "done") return setOpen(s);
+    if (activities.some((a) => a.planned_session_id === s.id)) setUndo(s);
+    else toggleSession(s.id);
   };
-  return { tick, sheet: open ? <LogRunSheet session={open} onClose={() => setOpen(null)} /> : null };
+  const sheet = open ? (
+    <LogRunSheet session={open} onClose={() => setOpen(null)} />
+  ) : undo ? (
+    <ConfirmSheet {...about(undo)} title="Undo complete?" text="The run you logged for it will be removed." action="Undo complete" onConfirm={() => toggleSession(undo.id)} onClose={() => setUndo(null)} />
+  ) : null;
+  return { tick, sheet };
 }

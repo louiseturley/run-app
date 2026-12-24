@@ -2,19 +2,19 @@
 // Gym details: what the session works (chips with × and Add), or for a class its time and place.
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import { ChoiceSheet, ClassTimeField, DropField, MuscleSheet, SmallPlus, XIcon, gymKindLabel } from "@/components/GymParts";
-import { HeaderSpace, PageTitle, TickButton } from "@/components/ui";
+import { useState } from "react";
+import { ChoiceSheet, ClassTimeField, DropField, MUSCLE_CHIP, MuscleSheet, gymKindLabel } from "@/components/GymParts";
+import { Button, ConfirmSheet, Heading, HeroName, PlusIcon, Section, TYPE, TitleBlock, XIcon } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
 import { DEFAULT_CLASS_TIME, DEFAULT_GYM, GYMS, MUSCLE_OPTIONS, ROOMS, defaultRoom, musclesOf, withUsed } from "@/lib/gym";
-import { DIVIDER, GREY, INK, LOOKS } from "@/lib/session";
+import { GREY, INK, LOOKS } from "@/lib/session";
 import { useStore } from "@/lib/store";
 
 export default function GymDetails() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { gyms, toggleGym, updateGym, deleteGym } = useStore();
-  const [picker, setPicker] = useState<"muscles" | "gym" | "room" | null>(null);
+  const [picker, setPicker] = useState<"muscles" | "gym" | "room" | "delete" | null>(null);
   const g = gyms.find((x) => x.id === decodeURIComponent(id));
 
   const back = () => (window.history.length > 1 ? router.back() : router.push("/"));
@@ -22,93 +22,86 @@ export default function GymDetails() {
   if (!g) {
     return (
       <main className="screen">
-        <HeaderSpace />
-        <p style={{ marginTop: 30, fontSize: 17 }}>This gym session isn’t in your plan any more.</p>
-        <Link href="/" style={{ fontSize: 15, fontWeight: 600 }}>
-          Back to today
-        </Link>
+        <Section first style={{ gap: 16 }}>
+          <p style={{ margin: 0, ...TYPE.body }}>This gym session isn’t in your plan any more.</p>
+          <Link href="/" style={TYPE.bodyMedium}>
+            Back to today
+          </Link>
+        </Section>
       </main>
     );
   }
 
   const muscles = musclesOf(g);
-  const nameSize = g.name.length <= 5 ? 84 : g.name.length <= 8 ? 58 : 44;
-  const eyebrow = (
-    <>
-      <span style={{ color: INK, fontWeight: 600 }}>{g.is_class ? g.name : "Gym"}</span> · {g.is_class ? g.gym || DEFAULT_GYM : g.name}
-    </>
+  const eyebrow = g.is_class ? `${g.name} · ${g.gym || DEFAULT_GYM}` : `Gym · ${g.name}`;
+  const undo = g.done && (
+    <Button kind="text" onClick={() => toggleGym(g.id)} style={{ marginTop: 32, marginBottom: -16 }}>
+      Undo complete
+    </Button>
   );
 
   return (
-    <main className="screen" style={{ paddingBottom: 140 }}>
-      <HeaderSpace />
-      <PageTitle>{g.date === todayNZ() ? "Today" : formatDay(g.date)}</PageTitle>
-
-      <section aria-label="Gym session" style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>
-        <div style={{ fontSize: 13, fontWeight: 500, color: GREY }}>
-          <span style={{ color: INK, fontWeight: 600 }}>Gym</span> · {gymKindLabel(g)}
-        </div>
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginTop: 8 }}>
-          <h2 style={{ margin: 0, minWidth: 0, fontSize: nameSize, lineHeight: 0.95, fontWeight: "var(--display-weight)", letterSpacing: "-0.06em", overflowWrap: "break-word" }}>{g.name}</h2>
-          <TickButton done={g.done} color={LOOKS.gym.color} onClick={() => toggleGym(g.id)} label="gym" style={{ marginBottom: 6 }} />
-        </div>
-      </section>
+    <main className="screen">
+      <Section first label="Gym session">
+        <TitleBlock over={g.date === todayNZ() ? "Today" : formatDay(g.date)} right={g.done && <span style={{ color: LOOKS.gym.text }}>Complete</span>}>
+          Gym · <span style={{ color: GREY }}>{gymKindLabel(g)}</span>
+        </TitleBlock>
+        <HeroName>{g.name}</HeroName>
+        {!g.done && (
+          <Button kind="outline" onClick={() => toggleGym(g.id)} style={{ marginTop: 40 }}>
+            Mark as complete
+          </Button>
+        )}
+      </Section>
 
       {g.is_class ? (
-        <>
-          <Label left="Class time" right="Tap to change" />
-          <ClassTimeField label="Starts" value={g.class_time || DEFAULT_CLASS_TIME} onChange={(v) => updateGym(g.id, { class_time: v })} />
-          <Label left="Where" />
-          <div style={{ display: "flex", gap: 8 }}>
-            <DropField label="Gym" value={g.gym || DEFAULT_GYM} onClick={() => setPicker("gym")} marginTop={16} />
-            <DropField label="Room" value={g.room || defaultRoom(g.name)} onClick={() => setPicker("room")} marginTop={16} />
+        <Section label="Time and place">
+          <Heading right="Tap to change">Time and place</Heading>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 16 }}>
+            <ClassTimeField value={g.class_time || DEFAULT_CLASS_TIME} onChange={(v) => updateGym(g.id, { class_time: v })} />
+            <DropField label="Gym" value={g.gym || DEFAULT_GYM} onClick={() => setPicker("gym")} />
+            <DropField label="Room" value={g.room || defaultRoom(g.name)} onClick={() => setPicker("room")} />
           </div>
-        </>
+          {undo}
+        </Section>
       ) : (
-        <>
-          <Label left="Working" />
+        <Section label="Working">
+          <Heading>Working</Heading>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 16 }}>
             {muscles.map((m) => (
-              <button
-                key={m}
-                type="button"
-                aria-label={`Remove ${m}`}
-                onClick={() => updateGym(g.id, { muscles: muscles.filter((x) => x !== m) })}
-                className="press"
-                style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 36, padding: "0 12px 0 14px", border: 0, borderRadius: 999, fontSize: 14, fontWeight: 500, background: LOOKS.gym.tint, color: INK }}
-              >
+              <button key={m} type="button" aria-label={`Remove ${m}`} onClick={() => updateGym(g.id, { muscles: muscles.filter((x) => x !== m) })} className="press" style={{ ...MUSCLE_CHIP, paddingRight: 8 }}>
                 {m}
-                <span style={{ display: "flex", opacity: 0.6 }}>
-                  <XIcon />
-                </span>
+                <XIcon />
               </button>
             ))}
-            <button
-              type="button"
-              onClick={() => setPicker("muscles")}
-              className="press"
-              style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 36, padding: "0 14px", border: 0, borderRadius: 999, fontSize: 14, fontWeight: 600, background: INK, color: "#FFFFFF" }}
-            >
-              <SmallPlus />
+            <button type="button" onClick={() => setPicker("muscles")} className="press" style={{ ...MUSCLE_CHIP, background: INK, color: "#FFFFFF" }}>
+              <PlusIcon size={16} />
               Add
             </button>
           </div>
-        </>
+          {undo}
+        </Section>
       )}
 
-      <button
-        type="button"
-        onClick={() => {
-          if (confirm(g.is_class ? "Delete this class?" : "Delete this gym session?")) {
+      <Section>
+        <Button kind="danger" onClick={() => setPicker("delete")}>
+          {g.is_class ? "Delete this class" : "Delete this gym session"}
+        </Button>
+      </Section>
+
+      {picker === "delete" && (
+        <ConfirmSheet
+          over={eyebrow}
+          right={formatDay(g.date)}
+          title={g.is_class ? "Delete this class?" : "Delete this gym session?"}
+          action={g.is_class ? "Delete class" : "Delete gym session"}
+          onConfirm={() => {
             deleteGym(g.id);
             back();
-          }
-        }}
-        style={{ width: "100%", marginTop: 68, height: 48, border: "1.5px solid #B3261E", borderRadius: 999, background: "#FFFFFF", color: "#B3261E", fontSize: 15, fontWeight: 600 }}
-      >
-        {g.is_class ? "Delete this class" : "Delete this gym session"}
-      </button>
-
+          }}
+          onClose={() => setPicker(null)}
+        />
+      )}
       {picker === "muscles" && (
         <MuscleSheet
           eyebrow={eyebrow}
@@ -146,13 +139,3 @@ export default function GymDetails() {
     </main>
   );
 }
-
-function Label({ left, right }: { left: string; right?: ReactNode }) {
-  return (
-    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 600, marginTop: 34, paddingBottom: 10, borderBottom: `1px solid ${DIVIDER}` }}>
-      <span>{left}</span>
-      {right && <span style={{ color: GREY, fontWeight: 500 }}>{right}</span>}
-    </div>
-  );
-}
-

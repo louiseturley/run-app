@@ -2,10 +2,9 @@
 // Plain functions with no screens, so they can be tested (garmin.test.ts).
 import { COOLDOWN_MIN, EASY_BAND, RACE_GOAL_S, WARMUP_MIN } from "./plan";
 import { band, clock, km, pace, runKm } from "./format";
-import { estimateKm, isQuality, lookOf, recoveryMinutes, repCount, rx } from "./session";
+import { REST, estimateKm, isQuality, lookOf, recoveryMinutes, repCount, rx } from "./session";
 import type { Activity, GarminRun, Lap, PlannedSession, Prescription } from "./types";
 
-const LAVENDER = "#8F98FF";
 
 // ---------- Which Garmin run is this session? ----------
 
@@ -347,18 +346,18 @@ export function recoveriesRow(session: PlannedSession, activity: Activity | null
   return {
     label: "Recoveries",
     plan: `${planned} × ${recoveryPlan(p)}`,
-    color: LAVENDER,
+    color: REST,
     actual: laps.length ? paceFirst(Math.round(time / laps.length), metres ? time / (metres / 1000) : null) : null,
   };
 }
 
 /** Easy running km by km, from Auto Lap: "Km 1", "Km 2", then "Last 0.91km". Null when the watch didn't split it. */
-function kmRows(laps: Lap[], paces: [number, number]): ActualRow[] | null {
+function kmRows(laps: Lap[], paces: [number, number], color: string): ActualRow[] | null {
   if (laps.length < 2) return null;
   let n = 0;
   return laps.map((l, i) => {
     const label = isAutoLap(l) ? `Km ${++n}` : `${i === laps.length - 1 ? "Last " : ""}${runKm(l.distance_m / 1000)}km`;
-    return { label, plan: `Plan ${band(paces)}/km`, color: LAVENDER, actual: lapActual(l) };
+    return { label, plan: `Plan ${band(paces)}/km`, color, actual: lapActual(l) };
   });
 }
 
@@ -373,14 +372,14 @@ export function actualRows(session: PlannedSession, activity: Activity | null): 
   const wholeRun = whole(false);
 
   const easyPlan = (min: number) => `Plan ${clock(min * 60)} · ${band(EASY_BAND)} easy`;
-  const wu: ActualRow = { label: "Warm up", plan: `Plan ${clock(WARMUP_MIN * 60)} · easy`, color: LAVENDER, actual: lapActual(fit.wu ?? undefined) };
-  const cd: ActualRow = { label: "Cool down", plan: `Plan ${clock(COOLDOWN_MIN * 60)} · easy`, color: LAVENDER, actual: lapActual(fit.cd ?? undefined) };
+  const wu: ActualRow = { label: "Warm up", plan: `Plan ${clock(WARMUP_MIN * 60)} · easy`, color: REST, actual: lapActual(fit.wu ?? undefined) };
+  const cd: ActualRow = { label: "Cool down", plan: `Plan ${clock(COOLDOWN_MIN * 60)} · easy`, color: REST, actual: lapActual(fit.cd ?? undefined) };
   const rec = fit.lastRec ? [...fit.rec, fit.lastRec] : fit.rec;
   // The plan has a jog after every rep. The last one only goes missing when the laps show it wasn't run.
   const jogs = repCount(p) - (fit.work.length && !fit.lastRec ? 1 : 0);
 
   if (session.source === "manual") {
-    return kmRows(fitEasy(p, laps).easy, EASY_BAND) ?? [{ label: "Easy run", plan: easyPlan(p.minutes ?? 0), color: LAVENDER, actual: wholeRun }];
+    return kmRows(fitEasy(p, laps).easy, EASY_BAND, color) ?? [{ label: "Easy run", plan: easyPlan(p.minutes ?? 0), color, actual: wholeRun }];
   }
 
   switch (p.type) {
@@ -391,7 +390,7 @@ export function actualRows(session: PlannedSession, activity: Activity | null): 
       const rows: ActualRow[] = [wu];
       for (let i = 0; i < n; i++) {
         rows.push({ label: `Rep ${i + 1}`, plan: `Plan ${band([lo, hi])}/km`, color, work: true, actual: lapActual(fit.work[i]) });
-        if (i < jogs) rows.push({ label: "Recovery", plan: recoveryPlan(p), color: LAVENDER, recovery: true, actual: lapActual(rec[i]) });
+        if (i < jogs) rows.push({ label: "Recovery", plan: recoveryPlan(p), color: REST, recovery: true, actual: lapActual(rec[i]) });
       }
       return [...rows, cd];
     }
@@ -403,7 +402,7 @@ export function actualRows(session: PlannedSession, activity: Activity | null): 
       const rows: ActualRow[] = [wu];
       for (let i = 0; i < n; i++) {
         rows.push({ label: `Block ${i + 1}`, plan, color, work: true, actual: lapActual(fit.work[i]) });
-        if (i < jogs) rows.push({ label: "Recovery", plan: recoveryPlan(p), color: LAVENDER, recovery: true, actual: lapActual(rec[i]) });
+        if (i < jogs) rows.push({ label: "Recovery", plan: recoveryPlan(p), color: REST, recovery: true, actual: lapActual(rec[i]) });
       }
       return [...rows, cd];
     }
@@ -416,19 +415,19 @@ export function actualRows(session: PlannedSession, activity: Activity | null): 
       return [{ label: "Race", plan: `Plan ${clock(g)} · ${pace(g / 5)}/km`, color, work: true, actual: whole(true) }];
     }
     case "long":
-      return kmRows(fitEasy(p, laps).easy, p.band_s_per_km ?? EASY_BAND) ?? [{ label: "Long run", plan: `Plan ${clock(p.minutes! * 60)} · ${band(p.band_s_per_km!)}`, color: LAVENDER, actual: wholeRun }];
+      return kmRows(fitEasy(p, laps).easy, p.band_s_per_km ?? EASY_BAND, color) ?? [{ label: "Long run", plan: `Plan ${clock(p.minutes! * 60)} · ${band(p.band_s_per_km!)}`, color, actual: wholeRun }];
     default: {
       const { easy, strides, rec: rests, after } = fitEasy(p, laps);
       // With the strides split off, the easy part's own pace is known.
       const easyPart = strides.length && easy.length ? lapActual(joinLaps(easy)!) : wholeRun;
-      const rows: ActualRow[] = kmRows(easy, EASY_BAND) ?? [{ label: "Easy run", plan: easyPlan(p.minutes ?? 0), color: LAVENDER, actual: easyPart }];
+      const rows: ActualRow[] = kmRows(easy, EASY_BAND, color) ?? [{ label: "Easy run", plan: easyPlan(p.minutes ?? 0), color, actual: easyPart }];
       if (!p.strides) return rows;
-      if (!strides.length) return [...rows, { label: "Strides", plan: `Plan ${p.strides} × 20secs`, color: "#00C9B7", work: true, actual: null }];
+      if (!strides.length) return [...rows, { label: "Strides", plan: `Plan ${p.strides} × 20secs`, color, work: true, actual: null }];
       for (let i = 0; i < Math.max(p.strides, strides.length); i++) {
-        rows.push({ label: `Stride ${i + 1}`, plan: "Plan 20secs", color: "#00C9B7", work: true, actual: lapActual(strides[i]) });
-        if (rests[i]) rows.push({ label: "Recovery", plan: recoveryPlan(p), color: LAVENDER, recovery: true, actual: lapActual(rests[i]) });
+        rows.push({ label: `Stride ${i + 1}`, plan: "Plan 20secs", color, work: true, actual: lapActual(strides[i]) });
+        if (rests[i]) rows.push({ label: "Recovery", plan: recoveryPlan(p), color: REST, recovery: true, actual: lapActual(rests[i]) });
       }
-      if (after) rows.push({ label: "Easy jog", plan: "After the strides", color: LAVENDER, actual: lapActual(after) });
+      if (after) rows.push({ label: "Easy jog", plan: "After the strides", color: REST, actual: lapActual(after) });
       return rows;
     }
   }

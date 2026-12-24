@@ -2,11 +2,11 @@
 // Progress tab. At a glance on top: how you're going (one word and why) and km per week.
 // The details below are the improvement metrics from section 3 of docs/rules.md (src/lib/progress.ts).
 // A row shows a dash until there's something to compare.
-import { HeaderSpace } from "@/components/ui";
+import { Heading, Section, TYPE } from "@/components/ui";
 import { todayNZ } from "@/lib/dates";
 import { TOTAL_WEEKS, WEEKS, weekOf } from "@/lib/plan";
 import { progressSummary, type DetailRow } from "@/lib/progress";
-import { DIVIDER, GREY, INK, PHASE_COLOR } from "@/lib/session";
+import { BETTER, DIVIDER, GREY, INK, PHASE_COLOR } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { weekKm } from "@/lib/week";
 import { IMPROVEMENT } from "@/rules/rules.config";
@@ -26,67 +26,60 @@ export default function Progress() {
 
   return (
     <main className="screen">
-      <HeaderSpace />
+      <Section first label="How you’re going">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", ...TYPE.bodyMedium, color: GREY }}>
+          <span>How you’re going</span>
+          <span style={TYPE.small}>{early ? "So far" : "Last 4 weeks"}</span>
+        </div>
+        <h1 style={{ margin: "4px 0 0", ...TYPE.h32 }}>{word}</h1>
+        <p style={{ margin: "16px 0 0", ...TYPE.body }}>{why}</p>
 
-      <Label left="How you’re going" right={early ? "So far" : "Last 4 weeks"} style={{ marginTop: 24, paddingBottom: 0, borderBottom: "none" }} />
-      <div style={{ fontSize: 44, lineHeight: 1, fontWeight: "var(--display-weight)", letterSpacing: "-0.05em", marginTop: 10 }}>{word}</div>
-      <p style={{ margin: "12px 0 0", fontSize: 16, lineHeight: 1.4 }}>{why}</p>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 40, ...TYPE.smallMedium }}>
+          <span>Distance</span>
+          <span style={{ color: GREY, fontWeight: 400 }}>km per week</span>
+        </div>
+        <div style={{ display: "flex", gap: 2, alignItems: "flex-end", marginTop: 12 }} role="img" aria-label="Kilometres run each week">
+          {WEEKS.map((w, i) => {
+            const past = w.week <= current;
+            const now = w.week === current;
+            return (
+              <div key={w.week} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+                <span style={{ width: "100%", height: past ? Math.max(4, Math.round((kmByWeek[i] / top) * 64)) : 4, background: PHASE_COLOR[w.phase], opacity: !past ? 0.35 : now ? 0.45 : 1 }} />
+                <span style={{ ...(now ? TYPE.tinyMedium : TYPE.tiny), color: now ? INK : GREY }}>{w.week}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ ...TYPE.small, color: GREY, marginTop: 12 }}>
+          This week so far {fmtKm(thisWeek)}
+          {lastWeek !== null && ` · last week ${fmtKm(lastWeek)}`}
+        </div>
+      </Section>
 
-      <Label left="Distance" right="km per week" style={{ marginTop: 28, paddingBottom: 0, borderBottom: "none" }} />
-      <div style={{ display: "flex", gap: 3, alignItems: "flex-end", marginTop: 12 }} role="img" aria-label="Kilometres run each week">
-        {WEEKS.map((w, i) => {
-          const past = w.week <= current;
-          const h = past ? Math.max(4, Math.round((kmByWeek[i] / top) * 64)) : 4;
-          return (
-            <div key={w.week} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: 6, height: 88 }}>
-              <span
-                style={{
-                  width: "100%",
-                  height: h,
-                  borderRadius: past ? 4 : 2,
-                  background: PHASE_COLOR[w.phase],
-                  opacity: !past ? 0.35 : w.week === current ? 0.45 : 1,
-                }}
-              />
-              <span style={{ fontSize: 10, color: w.week === current ? INK : GREY, fontWeight: w.week === current ? 700 : 400 }}>{w.week}</span>
-            </div>
-          );
-        })}
-      </div>
-      <div style={{ fontSize: 13, color: GREY, marginTop: 10 }}>
-        This week so far {fmtKm(thisWeek)}
-        {lastWeek !== null && ` · last week ${fmtKm(lastWeek)}`}
-      </div>
-
-      <Label left="The details" right={early ? "So far" : "Last 4 weeks"} style={{ marginTop: 40 }} />
-      {rows.map((r) => (
-        <Row key={r.name} row={r} />
-      ))}
+      <Section label="The details">
+        <Heading right={early ? "So far" : "Last 4 weeks"}>The details</Heading>
+        <div style={{ marginTop: 8, marginBottom: -16 }}>
+          {rows.map((r, i) => (
+            <Row key={r.name} row={r} first={i === 0} />
+          ))}
+        </div>
+      </Section>
     </main>
   );
 }
 
 const fmtKm = (n: number) => `${Math.round(n * 10) / 10}km`;
 
-function Label({ left, right, style }: { left: string; right: string; style?: React.CSSProperties }) {
+function Row({ row: { name, sub, value, trend }, first }: { row: DetailRow; first: boolean }) {
+  // A small ▲ in teal when better, ▼ in grey when worse, nothing when steady.
+  const arrow = trend === "improving" ? { mark: "▲", color: BETTER } : trend === "declining" ? { mark: "▼", color: GREY } : null;
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 600, paddingBottom: 10, borderBottom: `1px solid ${DIVIDER}`, ...style }}>
-      <span>{left}</span>
-      <span style={{ color: GREY, fontWeight: 500 }}>{right}</span>
-    </div>
-  );
-}
-
-function Row({ row: { name, sub, value, trend } }: { row: DetailRow }) {
-  // Design 60: a small ▲ in teal when better, ▼ in grey when worse, nothing when steady.
-  const arrow = trend === "improving" ? { mark: "▲", color: "#00A896" } : trend === "declining" ? { mark: "▼", color: GREY } : null;
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 64, borderBottom: `1px solid ${DIVIDER}` }}>
-      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-        <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{name}</span>
-        <span style={{ fontSize: 13, color: GREY }}>{sub}</span>
+    <div style={{ display: "flex", alignItems: "center", gap: 16, padding: "16px 0", borderTop: first ? 0 : `1px solid ${DIVIDER}` }}>
+      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+        <span style={TYPE.bodyMedium}>{name}</span>
+        <span style={{ ...TYPE.small, color: GREY }}>{sub}</span>
       </span>
-      <span style={{ fontSize: 16, fontWeight: 500, fontVariantNumeric: "tabular-nums", textAlign: "right" }}>
+      <span style={{ ...TYPE.bodyMedium, textAlign: "right", whiteSpace: "nowrap" }}>
         {arrow && <span style={{ color: arrow.color, fontSize: 12, marginRight: 5 }}>{arrow.mark}</span>}
         {value}
       </span>

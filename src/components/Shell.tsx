@@ -4,11 +4,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { StoreProvider, useStore } from "@/lib/store";
 import { ALLOWED_EMAIL, supabase } from "@/lib/supabase";
-import { GREY, INK, FIELD_BG } from "@/lib/session";
+import { DANGER, DIVIDER, GREY, INK, SUBTLE } from "@/lib/session";
 import { AppLoading } from "./AppLoading";
-import { Fade } from "./Fade";
 import { ActivitiesLoading, PlanWeekLoading, ProgressLoading } from "./Skeletons";
-import { AppHeader, TabBar } from "./ui";
+import { AppHeader, Button, FIELD, SheetButtons, TYPE, TabBar } from "./ui";
 import { useGreyBoxes, useSlow } from "./useGreyBoxes";
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -39,7 +38,7 @@ const TAB_LOADING: Record<string, ComponentType> = {
 /**
  * The header, drawn once for the whole app so it never blinks between screens: LT and the cog on the tabs,
  * a round back button on workout details, gym details and Settings (which has no cog). It stays
- * fixed at the top on every screen, white to the screen edges, with the page scrolling under it.
+ * fixed at the top on every screen, grey to the screen edges, with the page scrolling under it.
  */
 function SharedHeader() {
   const path = usePathname();
@@ -48,13 +47,11 @@ function SharedHeader() {
   const inner = settings || path.startsWith("/session/") || path.startsWith("/gym/");
   const back = () => (settings || window.history.length <= 1 ? router.push("/") : router.back());
   return (
-    <div style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 22, background: "#FFFFFF", transform: "translateZ(0)" }}>
-      <div style={{ maxWidth: 430, margin: "0 auto", padding: "var(--top-gap) 24px 12px" }}>
+    <header style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 22, height: "var(--header-h)", background: SUBTLE, borderBottom: `1px solid ${DIVIDER}`, transform: "translateZ(0)" }}>
+      <div style={{ maxWidth: 430, margin: "0 auto", padding: "var(--top-gap) 24px 0" }}>
         <AppHeader onBack={inner ? back : undefined} cog={!settings} />
       </div>
-      {/* On Plan and Activities the tabs are fixed under this, so any fade goes below them instead. */}
-      {!path.startsWith("/plan") && !path.startsWith("/activities") && <Fade />}
-    </div>
+    </header>
   );
 }
 
@@ -128,18 +125,17 @@ function Gate({ children }: { children: ReactNode }) {
           className="fade-in"
           style={{
             position: "fixed",
-            left: 20,
-            right: 20,
-            maxWidth: 390,
+            left: 24,
+            right: 24,
+            maxWidth: 382,
             margin: "0 auto",
-            bottom: "calc(max(22px, env(safe-area-inset-bottom)) + 84px)",
+            bottom: "calc(var(--nav-h) + 16px)",
             zIndex: 60,
             padding: "12px 16px",
             borderRadius: 16,
             background: INK,
             color: "#FFFFFF",
-            fontSize: 14,
-            lineHeight: 1.4,
+            ...TYPE.small,
           }}
         >
           {error}
@@ -148,27 +144,6 @@ function Gate({ children }: { children: ReactNode }) {
     </>
   );
 }
-
-const field = {
-  height: 54,
-  border: 0,
-  borderRadius: 16,
-  padding: "0 16px",
-  background: FIELD_BG,
-  fontSize: 17,
-  color: INK,
-  outline: "none",
-} as const;
-
-const primary = {
-  height: 54,
-  border: 0,
-  borderRadius: 999,
-  background: INK,
-  color: "#FFFFFF",
-  fontSize: 16,
-  fontWeight: 600,
-} as const;
 
 /** Sign in with email and password. The first time, "Create my account" sets the password. */
 function SignIn() {
@@ -200,33 +175,45 @@ function SignIn() {
   const ready = email.length > 3 && password.length >= 8;
 
   return (
-    <div className="screen" style={{ justifyContent: "center", gap: 14, paddingBottom: 80 }}>
-      <span style={{ fontSize: 30, lineHeight: 1.1, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em" }}>{mode === "create" ? "Create your account" : "Sign in"}</span>
-      {mode === "create" && <span style={{ fontSize: 15, lineHeight: 1.45, color: GREY }}>Choose a password of 8 characters or more.</span>}
-      <input type="email" autoComplete="email" inputMode="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} style={field} />
-      <input
-        type="password"
-        autoComplete={mode === "create" ? "new-password" : "current-password"}
-        placeholder="Password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && ready && submit()}
-        style={field}
-      />
-      <button type="button" disabled={busy || !ready} onClick={submit} style={{ ...primary, opacity: busy || !ready ? 0.5 : 1 }}>
-        {mode === "create" ? "Create my account" : "Sign in"}
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          setMode(mode === "create" ? "sign-in" : "create");
-          setMsg(null);
-        }}
-        style={{ height: 44, border: 0, background: "transparent", color: GREY, fontSize: 15, fontWeight: 500 }}
-      >
-        {mode === "create" ? "I already have an account" : "First time? Create your account"}
-      </button>
-      {msg && <span style={{ fontSize: 14, lineHeight: 1.4, color: "#B3261E" }}>{msg}</span>}
-    </div>
+    <main className="screen" style={{ justifyContent: "center", gap: 24, padding: 24 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <h1 style={{ margin: 0, ...TYPE.h32 }}>{mode === "create" ? "Create your account" : "Sign in"}</h1>
+        {mode === "create" && <span style={{ ...TYPE.body, color: GREY }}>Choose a password of 8 characters or more.</span>}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <input type="email" autoComplete="email" inputMode="email" placeholder="Email" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} style={field} />
+        <input
+          type="password"
+          autoComplete={mode === "create" ? "new-password" : "current-password"}
+          placeholder="Password"
+          aria-label="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && ready && submit()}
+          style={field}
+        />
+      </div>
+      <SheetButtons>
+        <Button disabled={busy || !ready} dim={busy} onClick={submit}>
+          {mode === "create" ? "Create my account" : "Sign in"}
+        </Button>
+        <Button
+          kind="text"
+          onClick={() => {
+            setMode(mode === "create" ? "sign-in" : "create");
+            setMsg(null);
+          }}
+        >
+          {mode === "create" ? "I already have an account" : "First time? Create your account"}
+        </Button>
+      </SheetButtons>
+      {msg && (
+        <span role="alert" style={{ ...TYPE.small, color: DANGER }}>
+          {msg}
+        </span>
+      )}
+    </main>
   );
 }
+
+const field = { ...FIELD, ...TYPE.bodyMedium, outline: "none" } as const;

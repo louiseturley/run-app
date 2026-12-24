@@ -1,23 +1,22 @@
 "use client";
 // Workout details once a run is done (designs 22–25): what was run, plan against actual,
 // and the "Found on your Garmin" banner when a run typed in by hand turns up on Garmin later.
-// For Garmin runs, "How it went" and the rep pills come from the section 2 rules (src/rules/judging.ts),
-// and a small heart rate graph sits under the heart rate line.
-import { useEffect, useRef, useState } from "react";
-import { BigNumber, HeroNumber, Numbers, TickButton } from "./ui";
+// For Garmin runs, how it went comes from the section 2 rules (src/rules/judging.ts).
+import { useEffect, useState } from "react";
+import { Button, Heading, HeroNumber, RefreshIcon, Section, Stat, TYPE, TitleBlock } from "./ui";
 import { useSlow } from "./useGreyBoxes";
 import { addDays } from "@/lib/dates";
 import { clock, pace, runKm } from "@/lib/format";
 import { actualRows, hardLaps, laterFinds, needsSplitsTip, recoveriesRow, splitNote, type ActualRow } from "@/lib/garmin";
 import { howItWent } from "@/lib/howItWent";
 import { fetchHrTrace, fetchLaps, type HrTrace } from "@/lib/intervals";
-import { DIVIDER, GREY, INK, LOOKS, headline, isQuality, lookOf, rx, shoeOf, title, inkAlpha } from "@/lib/session";
+import { GREY, GREY_2, INK, LOOKS, REST, SUBTLE, headline, isQuality, lookOf, planLine, rx, shoeOf, title, type Look } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { GarminRun, Lap, PlannedSession } from "@/lib/types";
 
 type FindState = "idle" | "checking" | "nothing" | "failed";
 
-export function CompleteDetails({ session: s, onTick }: { session: PlannedSession; onTick: () => void }) {
+export function CompleteDetails({ session: s, day, onUndo }: { session: PlannedSession; day: string; onUndo: () => void }) {
   const { sessions, activities, garminRuns, refreshGarmin, saveGarminRun, setAsideGarminRun } = useStore();
   const activity = activities.find((a) => a.planned_session_id === s.id) ?? null;
   const look = lookOf(s);
@@ -99,166 +98,169 @@ export function CompleteDetails({ session: s, onTick }: { session: PlannedSessio
   const what = rx(s).type === "interval" ? "rep" : "block";
   const went = activity ? howItWent(s, activity, hrTrace?.hr ?? null, sessions) : null;
 
+  // A paragraph after the splits: how it went, or for a run typed in or only ticked off, what that means.
+  const story = went
+    ? { head: went.headline, text: went.detail }
+    : activity?.source === "garmin"
+      ? null
+      : {
+          head: activity ? "Entered by you." : "Ticked off.",
+          text: !activity
+            ? "No run is saved for this one."
+            : isQuality(s)
+              ? `You entered the distance and average pace, so there’s no detail for each ${what} yet.`
+              : "You entered the distance and average pace.",
+        };
+  const tip = needsSplitsTip(s, activity);
+  const heartRate = activity?.source === "garmin" && (
+    <div role="group" aria-label="Heart rate" style={{ marginTop: 48 }}>
+      {activity.avg_hr && (
+        <>
+          <Heading>Heart rate</Heading>
+          <p style={{ margin: "12px 0 0", ...TYPE.body }}>
+            Average {activity.avg_hr}
+            {activity.max_hr ? `, peaking at ${activity.max_hr}` : ""}.
+          </p>
+        </>
+      )}
+      {/* Its room is held while it loads (white), and only turns into a grey box if it takes more than a second. */}
+      {trace === "loading" && <span className={slowTrace ? "skeleton fade-in" : undefined} style={{ display: "block", height: GRAPH_H + 24, borderRadius: 8, marginTop: 24 }} />}
+      {hrTrace && <HrGraph trace={hrTrace} look={look} on={hrSpans(s, activity.laps)} />}
+      <p style={{ margin: "24px 0 0", ...TYPE.small, color: GREY }}>From your Garmin</p>
+    </div>
+  );
+  const undo = (
+    <Button kind="text" onClick={onUndo} style={{ marginTop: 40, marginBottom: -16 }}>
+      Undo complete
+    </Button>
+  );
+
   return (
     <>
-      {find && <FoundLater session={s} run={find} hasOwn={Boolean(activity)} onUse={(laps) => saveGarminRun(s.id, find, laps)} onKeep={() => setAsideGarminRun(find)} />}
-
-      <section aria-label="Session" style={{ display: "flex", flexDirection: "column", marginTop: find ? 28 : 24 }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: look.color === LOOKS.easy.color ? "#4B57E8" : look.color, marginBottom: 10 }}>Complete</span>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 500, color: GREY }}>
-          <span>
-            <span style={{ color: INK, fontWeight: 600 }}>{title(s)}</span> · {shoeOf(s).short}
-          </span>
-        </div>
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginTop: 8 }}>
-          <HeroNumber value={h.big} unit={h.unit} />
-          <TickButton done color={look.color} onClick={onTick} label={title(s).toLowerCase()} style={{ marginBottom: 6 }} />
-        </div>
+      <Section first label="Session">
+        {find && <FoundLater session={s} run={find} hasOwn={Boolean(activity)} onUse={(laps) => saveGarminRun(s.id, find, laps)} onKeep={() => setAsideGarminRun(find)} />}
+        <TitleBlock over={day} right={<span style={{ color: look.text }}>Complete</span>}>
+          {title(s)} · <span style={{ color: GREY }}>{shoeOf(s).short}</span>
+        </TitleBlock>
+        <HeroNumber value={h.big} unit={h.unit} />
         {stats.length > 0 && (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))`,
-              gap: 8,
-              marginTop: 26,
-              paddingBottom: 24,
-              borderBottom: `1px solid ${DIVIDER}`,
-            }}
-          >
+          <div style={{ ...(stats.length > 3 ? { display: "flex", justifyContent: "space-between", gap: 8 } : { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }), marginTop: 28 }}>
             {stats.map((c) => (
-              <div key={c.label} style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
-                <BigNumber value={c.value} unit={c.unit} size={stats.length > 3 ? 23 : 26} spacing="-0.05em" unitSize={12} />
-                <span style={{ fontSize: 12, color: GREY }}>{c.label}</span>
-              </div>
+              <Stat key={c.label} value={c.value} unit={c.unit} smallUnit label={c.label} />
             ))}
           </div>
         )}
-      </section>
+      </Section>
 
-      {went && (
-        <section aria-label="How it went" style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 6 }}>
-          <span style={{ fontSize: 13, color: GREY }}>How it went</span>
-          <span style={{ fontSize: 24, lineHeight: 1.15, fontWeight: "var(--display-weight)", letterSpacing: "-0.03em" }}>
-            <Numbers>{went.headline}</Numbers>
-          </span>
-          {went.detail && <span style={{ fontSize: 14, lineHeight: 1.4, color: GREY }}>{went.detail}</span>}
-        </section>
-      )}
-
-      {activity?.source !== "garmin" && (
-        <section aria-label="How it went" style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 6 }}>
-          <span style={{ fontSize: 13, color: GREY }}>How it went</span>
-          <span style={{ fontSize: 24, lineHeight: 1.15, fontWeight: "var(--display-weight)", letterSpacing: "-0.03em" }}>{activity ? "Entered by you." : "Ticked off."}</span>
-          <span style={{ fontSize: 14, lineHeight: 1.4, color: GREY }}>
-            {!activity
-              ? "No run is saved for this one."
-              : isQuality(s)
-                ? `You entered the distance and average pace, so there’s no detail for each ${what} yet.`
-                : "You entered the distance and average pace."}
-          </span>
-          {!find && (
-            <>
-              <button
-                type="button"
-                onClick={findOnGarmin}
-                disabled={findState === "checking"}
-                style={{
-                  marginTop: 12,
-                  alignSelf: "flex-start",
-                  height: 44,
-                  padding: "0 18px",
-                  border: `1.5px solid ${INK}`,
-                  borderRadius: 999,
-                  background: "transparent",
-                  color: INK,
-                  fontSize: 14,
-                  fontWeight: 600,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  opacity: findState === "checking" ? 0.5 : 1,
-                }}
-              >
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M20 11a8 8 0 1 0-2.3 5.7" />
-                  <path d="M20 5v6h-6" />
-                </svg>
-                {findState === "checking" ? "Checking…" : "Find it on my Garmin"}
-              </button>
-              {(findState === "nothing" || findState === "failed") && (
-                <span role="status" style={{ fontSize: 13, color: GREY, marginTop: 4 }}>
-                  {findState === "nothing" ? "Not on your Garmin yet." : "Couldn’t reach your Garmin. Try again in a moment."}
-                </span>
-              )}
-            </>
-          )}
-        </section>
-      )}
-
-      <section aria-label="Planned and actual" style={{ marginTop: 32 }}>
-        {/* The switch is taller than the text, so it's pulled up to keep the heading where it was. */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13, fontWeight: 600, ...(canSwitch ? { marginTop: -8 } : { marginBottom: 6 }) }}>
-          <span>Step by step</span>
-          {canSwitch ? <RecoverySwitch on={showRecoveries} onToggle={() => setShowRecoveries((v) => !v)} /> : <span style={{ color: GREY, fontWeight: 500 }}>You ran</span>}
+      <Section>
+        {/* The switch is taller than the heading, so the row keeps the same height with and without it. */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: 24 }}>
+          <Heading>Splits</Heading>
+          {canSwitch && <RecoverySwitch on={showRecoveries} onToggle={() => setShowRecoveries((v) => !v)} />}
         </div>
-        <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
-          {rows.map((r, i) => (
-            <ActualStep key={i} row={r} avg={r === average} />
-          ))}
-        </ol>
-        <div style={{ borderTop: `1px solid ${DIVIDER}` }} />
-      </section>
+        <Splits rows={rows} average={average} look={look} />
+        <p style={{ margin: "16px 0 0", ...TYPE.small, color: GREY }}>Plan: {planLine(s)}</p>
 
-      {needsSplitsTip(s, activity) && (
-        <section aria-label="Next time" style={{ marginTop: 28, display: "flex", flexDirection: "column", gap: 8 }}>
-          <span style={{ fontSize: 13, fontWeight: 600 }}>For splits next time</span>
-          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: INK }}>
-            Run it as a workout on your watch, or press lap at the start and end of each {what}. The app then fills this in from your Garmin.
-          </p>
-        </section>
-      )}
-
-      {activity?.source === "garmin" && (
-        <section aria-label="Heart rate" style={{ marginTop: 28, display: "flex", flexDirection: "column", gap: 8 }}>
-          {activity.avg_hr && (
-            <>
-              <span style={{ fontSize: 13, fontWeight: 600 }}>Heart rate</span>
-              <span style={{ fontSize: 15, lineHeight: 1.4 }}>
-                Average {activity.avg_hr}
-                {activity.max_hr ? `, peaking at ${activity.max_hr}` : ""}.
+        {story && (
+          <div role="group" aria-label="How it went" style={{ marginTop: 64 }}>
+            <Heading>{story.head}</Heading>
+            {story.text && <p style={{ margin: "8px 0 0", ...TYPE.body }}>{story.text}</p>}
+          </div>
+        )}
+        {activity?.source !== "garmin" && !find && (
+          <>
+            <Button kind="outline" onClick={findOnGarmin} disabled={findState === "checking"} dim style={{ marginTop: 16 }}>
+              <RefreshIcon />
+              {findState === "checking" ? "Checking…" : "Find it on my Garmin"}
+            </Button>
+            {(findState === "nothing" || findState === "failed") && (
+              <span role="status" style={{ ...TYPE.small, color: GREY, marginTop: 8 }}>
+                {findState === "nothing" ? "Not on your Garmin yet." : "Couldn’t reach your Garmin. Try again in a moment."}
               </span>
-            </>
-          )}
-          {/* Its room is held while it loads (white), and only turns into a grey box if it takes more than a second. */}
-          {trace === "loading" && <span className={slowTrace ? "skeleton fade-in" : undefined} style={{ display: "block", height: GRAPH_H + 24, borderRadius: 8, marginTop: 8 }} />}
-          {hrTrace && <HrGraph trace={hrTrace} work={workSpans(activity.laps, hardLaps(rx(s), activity.laps))} tint={look.tint} />}
-          <span style={{ fontSize: 13, color: GREY }}>From your Garmin</span>
-        </section>
+            )}
+          </>
+        )}
+        {!tip && heartRate}
+        {!tip && undo}
+      </Section>
+
+      {tip && (
+        <Section>
+          <div role="group" aria-label="Next time">
+            <Heading>For splits next time</Heading>
+            <p style={{ margin: "12px 0 0", ...TYPE.body }}>
+              Run it as a workout on your watch, or press lap at the start and end of each {what}. The app then fills this in from your Garmin.
+            </p>
+          </div>
+          {heartRate}
+          {undo}
+        </Section>
       )}
     </>
   );
 }
 
-function ActualStep({ row, avg }: { row: ActualRow; avg?: boolean }) {
+/** "4:27/km" and "2:40" out of a row, whichever way round they are (time trials and the race lead with the time). */
+function split(row: ActualRow): { pace: string; secs: number; time: string } | null {
+  if (!row.actual) return null;
+  const parts = [row.actual.main, row.actual.sub];
+  const perKm = parts.find((p) => p.endsWith("/km"))?.replace("/km", "") ?? "";
+  const [m, sec] = perKm.split(":").map(Number);
+  return { pace: perKm, secs: perKm ? m * 60 + sec : 0, time: parts.find((p) => p && !p.endsWith("/km")) ?? "" };
+}
+
+const STEP_W = 88;
+const TIME_W = 44;
+
+/** Each step as a bar: the quicker the pace, the longer the bar. The quickest fills the width. */
+function Splits({ rows, average, look }: { rows: ActualRow[]; average: ActualRow | null; look: Look }) {
+  const splits = rows.map(split);
+  const quickest = Math.min(...splits.flatMap((x) => (x?.secs ? [x.secs] : [])));
+  const cell = { ...TYPE.smallMedium, whiteSpace: "nowrap" } as const;
+  const dash = <span style={{ color: GREY_2, fontWeight: 400 }}>—</span>;
   return (
-    <li style={{ display: "flex", gap: 14, padding: "13px 0", borderTop: `1px solid ${DIVIDER}` }}>
-      <span aria-hidden="true" style={{ width: 3, borderRadius: 2, background: row.color, flexShrink: 0 }} />
-      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-        <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{row.label}</span>
-        <span style={{ fontSize: 14, color: GREY }}>{row.plan}</span>
-      </span>
-      <span style={{ flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 5 }}>
-        <span style={{ fontSize: 16, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
-          {row.actual ? row.actual.main : <span style={{ color: inkAlpha(0.35) }}>—</span>}
-          {avg && row.actual && <span style={{ fontSize: 13 }}> avg</span>}
+    <div role="table" aria-label="Splits" style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 16 }}>
+      <div role="row" style={{ display: "flex", gap: 8, ...TYPE.small, color: GREY }}>
+        <span role="columnheader" style={{ width: STEP_W }}>
+          Step
         </span>
-        {row.actual?.sub && <span style={{ fontSize: 14, color: GREY, fontVariantNumeric: "tabular-nums" }}>{row.actual.sub}</span>}
-      </span>
-    </li>
+        <span role="columnheader" style={{ flex: 1, paddingLeft: 12 }}>
+          Pace per km
+        </span>
+        <span role="columnheader">Time</span>
+      </div>
+      {rows.map((r, i) => {
+        const x = splits[i];
+        const work = r.color !== REST;
+        return (
+          <div role="row" key={i} style={{ display: "flex", alignItems: "center", gap: 8, height: 40 }}>
+            <span role="cell" style={{ ...cell, width: STEP_W, flexShrink: 0 }}>
+              {r.label}
+            </span>
+            <span role="cell" style={{ flex: 1, minWidth: 0, display: "flex" }}>
+              {x?.pace ? (
+                <span
+                  className="split"
+                  style={{ ...cell, width: `${(quickest / x.secs) * 100}%`, minWidth: 80, height: 40, padding: "0 12px", borderRadius: 4, background: work ? look.pale : SUBTLE, fontWeight: work ? 600 : 500, display: "flex", alignItems: "center", gap: 4 }}
+                >
+                  {x.pace}
+                  {r === average && <span style={{ color: GREY }}>avg</span>}
+                </span>
+              ) : (
+                <span style={{ ...cell, padding: "0 12px" }}>{dash}</span>
+              )}
+            </span>
+            <span role="cell" style={{ ...cell, minWidth: TIME_W, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+              {x?.time || dash}
+            </span>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
-/** "Show recoveries", beside the Step by step heading. The whole label is tappable. */
+/** "Show recoveries", beside the Splits heading. The whole label is tappable. */
 function RecoverySwitch({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   return (
     <button
@@ -266,17 +268,17 @@ function RecoverySwitch({ on, onToggle }: { on: boolean; onToggle: () => void })
       role="switch"
       aria-checked={on}
       onClick={onToggle}
-      style={{ height: 44, display: "flex", alignItems: "center", gap: 10, padding: 0, border: 0, background: "transparent", color: GREY, fontSize: 13, fontWeight: 500 }}
+      style={{ ...TYPE.small, height: 44, display: "flex", alignItems: "center", gap: 8, padding: 0, border: 0, background: "transparent", color: GREY }}
     >
       Show recoveries
-      <span aria-hidden="true" style={{ width: 44, height: 26, boxSizing: "border-box", padding: 3, borderRadius: 13, background: on ? INK : "var(--switch-off)", transition: "background 0.2s" }}>
-        <span className="seg-pill" style={{ display: "block", width: 20, height: 20, borderRadius: 10, background: "#FFFFFF", transform: `translateX(${on ? 18 : 0}px)` }} />
+      <span aria-hidden="true" style={{ width: 44, height: 24, padding: 2, borderRadius: 12, background: on ? INK : "var(--switch-off)", transition: "background 0.2s" }}>
+        <span className="seg-pill" style={{ display: "block", width: 20, height: 20, borderRadius: 10, background: "#FFFFFF", transform: `translateX(${on ? 20 : 0}px)` }} />
       </span>
     </button>
   );
 }
 
-/** When each rep started and ended (seconds from the start), from the laps, to shade them on the graph. */
+/** When each rep started and ended (seconds from the start), from the laps. */
 function workSpans(laps: Lap[] | null, work: Lap[]): [number, number][] {
   if (!laps) return [];
   const spans: [number, number][] = [];
@@ -288,65 +290,50 @@ function workSpans(laps: Lap[] | null, work: Lap[]): [number, number][] {
   return spans;
 }
 
+/** The parts of the run drawn in its colour on the graph: the reps, or for easy and long runs all but the rests between strides. */
+function hrSpans(s: PlannedSession, laps: Lap[] | null): [number, number][] {
+  const hard = workSpans(laps, hardLaps(rx(s), laps));
+  if (isQuality(s)) return hard;
+  return hard.length ? [[0, hard[0][0]], ...hard] : [[0, Infinity]];
+}
+
 const GRAPH_H = 112;
+const BARS = 80;
 
-/** Heart rate over the whole run, with the reps shaded in the session tint. */
-function HrGraph({ trace, work, tint }: { trace: HrTrace; work: [number, number][]; tint: string }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(0);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setW(el.clientWidth));
-    ro.observe(el);
-    setW(el.clientWidth);
-    return () => ro.disconnect();
-  }, []);
-
+/** Heart rate over the whole run, as thin bars. */
+function HrGraph({ trace, look, on }: { trace: HrTrace; look: Look; on: [number, number][] }) {
   const end = trace.t[trace.t.length - 1] || 1;
-  // A light 3-point average, so the line reads smoothly.
-  const hr = trace.hr.map((h, i, a) => (a[i - 1] ?? h) / 4 + h / 2 + (a[i + 1] ?? h) / 4);
   const lo = Math.floor((Math.min(...trace.hr) - 5) / 10) * 10;
   const hi = Math.ceil((Math.max(...trace.hr) + 5) / 10) * 10;
-  const pad = 4;
-  const x = (t: number) => (t / end) * w;
-  const yHr = (h: number) => pad + (1 - (h - lo) / (hi - lo)) * (GRAPH_H - pad * 2);
-
-  const path = (ys: (number | null)[]) => {
-    let d = "";
-    let pen = false;
-    ys.forEach((y, i) => {
-      if (y === null) return void (pen = false);
-      d += `${pen ? "L" : "M"}${x(trace.t[i]).toFixed(1)},${y.toFixed(1)} `;
-      pen = true;
-    });
-    return d;
-  };
-  const hrLine = path(hr.map(yHr));
-  const axis = { fontSize: 12, color: GREY, fontVariantNumeric: "tabular-nums" } as const;
+  const wide = end / BARS;
+  let last = trace.hr[0];
+  const bars = Array.from({ length: BARS }, (_, i) => {
+    const from = i * wide;
+    const to = from + wide;
+    const inside = trace.hr.filter((_, j) => trace.t[j] >= from && (trace.t[j] < to || i === BARS - 1));
+    // A gap in the trace carries on from the bar before.
+    if (inside.length) last = inside.reduce((a, b) => a + b, 0) / inside.length;
+    // In colour when most of it is a rep, or a rep too short to fill one (a stride) has its middle here.
+    const lit = on.some(([a, b]) => Math.min(b, to) - Math.max(a, from) > wide / 2 || ((a + b) / 2 >= from && (a + b) / 2 < to));
+    return { h: (last - lo) / (hi - lo), lit };
+  });
+  const color = look === LOOKS.race ? look.pale : look.color;
+  const axis = { ...TYPE.tiny, color: GREY } as const;
   return (
-    <div style={{ marginTop: 8 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "26px 1fr", columnGap: 8 }}>
-        <div style={{ ...axis, display: "flex", flexDirection: "column", justifyContent: "space-between", height: GRAPH_H }}>
-          <span style={{ lineHeight: 1 }}>{hi}</span>
-          <span style={{ lineHeight: 1 }}>{lo}</span>
-        </div>
-        <div ref={box} style={{ height: GRAPH_H, minWidth: 0 }}>
-          {w > 0 && (
-            <svg width={w} height={GRAPH_H} role="img" aria-label={`Heart rate over the run, from ${Math.min(...trace.hr)} to ${Math.max(...trace.hr)}bpm`} style={{ display: "block", overflow: "visible" }}>
-              {work.map(([a, b], i) => (
-                <rect key={i} x={x(a)} y={0} width={Math.max(x(b) - x(a), 2)} height={GRAPH_H} rx={5} style={{ fill: tint }} opacity={0.45} />
-              ))}
-              <line x1={0} x2={w} y1={GRAPH_H - 0.5} y2={GRAPH_H - 0.5} style={{ stroke: DIVIDER }} />
-              <path d={hrLine} fill="none" style={{ stroke: INK }} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-            </svg>
-          )}
-        </div>
-        <div style={{ ...axis, gridColumn: 2, display: "flex", justifyContent: "space-between", marginTop: 6 }}>
-          <span>0min</span>
-          <span>{Math.round(end / 120)}min</span>
-          <span>{Math.round(end / 60)}min</span>
-        </div>
+    <div style={{ display: "grid", gridTemplateColumns: "24px minmax(0, 1fr)", columnGap: 8, marginTop: 24 }}>
+      <div style={{ ...axis, display: "flex", flexDirection: "column", justifyContent: "space-between", height: GRAPH_H }}>
+        <span>{hi}</span>
+        <span>{lo}</span>
+      </div>
+      <div role="img" aria-label={`Heart rate over the run, from ${Math.min(...trace.hr)} to ${Math.max(...trace.hr)}bpm`} style={{ display: "flex", alignItems: "flex-end", gap: 1, height: GRAPH_H }}>
+        {bars.map((b, i) => (
+          <span key={i} style={{ flex: 1, minWidth: 0, height: `${(b.h * 100).toFixed(1)}%`, background: b.lit ? color : REST }} />
+        ))}
+      </div>
+      <div style={{ ...axis, gridColumn: 2, display: "flex", justifyContent: "space-between", marginTop: 8 }}>
+        <span>0min</span>
+        <span>{Math.round(end / 120)}min</span>
+        <span>{Math.round(end / 60)}min</span>
       </div>
     </div>
   );
@@ -382,24 +369,16 @@ function FoundLater({
   }, [run]);
 
   return (
-    <section aria-label="Garmin run found" style={{ marginTop: 20, padding: "16px 18px", borderRadius: 22, background: INK, color: "#FFFFFF", display: "flex", flexDirection: "column", gap: 6 }}>
-      <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "rgba(255, 255, 255, 0.75)" }}>
-        <span style={{ width: 7, height: 7, borderRadius: 4, background: LOOKS.interval.color }} />
-        Found on your Garmin · {run.start_time}
-      </span>
-      <span style={{ fontSize: 20, lineHeight: 1.2, letterSpacing: "-0.02em" }}>
+    <section aria-label="Garmin run found" style={{ marginBottom: 32, padding: 20, borderRadius: 16, background: INK, color: "#FFFFFF" }}>
+      <span style={{ ...TYPE.small, color: "rgba(255, 255, 255, 0.75)" }}>Found on your Garmin · {run.start_time}</span>
+      <p style={{ margin: "4px 0 16px", ...TYPE.h20 }}>
         {runKm(run.distance_km)}km at {pace(run.avg_pace_s_per_km)}/km{splitNote(session, laps)}.
-      </span>
-      <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
-        <button
-          type="button"
-          onClick={() => onUse(laps)}
-          disabled={loading}
-          style={{ height: 44, padding: "0 18px", border: 0, borderRadius: 999, background: "#FFFFFF", color: INK, fontSize: 14, fontWeight: 600, opacity: loading ? 0.6 : 1 }}
-        >
+      </p>
+      <div style={{ display: "flex", gap: 8 }}>
+        <button type="button" onClick={() => onUse(laps)} disabled={loading} style={{ ...TYPE.bodyMedium, height: 48, padding: "0 20px", border: 0, borderRadius: 999, background: "#FFFFFF", color: INK, opacity: loading ? 0.6 : 1 }}>
           Use Garmin run
         </button>
-        <button type="button" onClick={onKeep} style={{ height: 44, padding: "0 14px", border: 0, background: "transparent", color: "#FFFFFF", fontSize: 14, fontWeight: 500 }}>
+        <button type="button" onClick={onKeep} style={{ ...TYPE.bodyMedium, height: 48, padding: "0 20px", border: 0, background: "transparent", color: "#FFFFFF" }}>
           {hasOwn ? "Keep mine" : "Not this run"}
         </button>
       </div>

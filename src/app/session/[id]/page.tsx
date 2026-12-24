@@ -2,27 +2,12 @@
 // Workout details: what to run, step by step, and which shoes. Once done, what was run against the plan.
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
 import { CompleteDetails } from "@/components/CompleteDetails";
 import { useRunTick } from "@/components/LogRunSheet";
-import { HeaderSpace, HeroNumber, PageTitle, SessionScale, TickButton } from "@/components/ui";
+import { Button, ConfirmSheet, Heading, HeroNumber, Section, SessionGraph, TYPE, TitleBlock } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
-import {
-  DIVIDER,
-  GREY,
-  INK,
-  description,
-  estimateKm,
-  formatKm,
-  headline,
-  lookOf,
-  minutes,
-  shoeOf,
-  slotLabel,
-  steps,
-  tips,
-  title,
-  type Step,
-} from "@/lib/session";
+import { DIVIDER, GREY, SUBTLE, description, estimateKm, formatKm, headline, shoeOf, slotLabel, steps, tips, title, type Step } from "@/lib/session";
 import { useStore } from "@/lib/store";
 
 export default function SessionDetails() {
@@ -38,135 +23,133 @@ export default function SessionDetails() {
   if (!s) {
     return (
       <main className="screen">
-        <HeaderSpace />
-        <p style={{ marginTop: 30, fontSize: 17 }}>This workout isn’t in your plan any more.</p>
-        <Link href="/" style={{ fontSize: 15, fontWeight: 600 }}>
-          Back to today
-        </Link>
+        <Section first style={{ gap: 16 }}>
+          <p style={{ margin: 0, ...TYPE.body }}>This workout isn’t in your plan any more.</p>
+          <Link href="/" style={TYPE.bodyMedium}>
+            Back to today
+          </Link>
+        </Section>
       </main>
     );
   }
 
-  const done = s.status === "done";
-  // The heading says the day (design of 22 Dec 2026): "Today", or the date.
   const dayTitle = s.date === today ? "Today" : formatDay(s.date);
-  const h = headline(s);
-  const look = lookOf(s);
-  const shoe = shoeOf(s);
-  const tipList = tips(s);
+  const deleteRun = s.source === "manual" && (
+    <DeleteRun
+      name={`${title(s)} · Manual`}
+      day={formatDay(s.date)}
+      onDelete={() => {
+        deleteSession(s.id);
+        back();
+      }}
+    />
+  );
 
-  if (done) {
+  if (s.status === "done") {
     return (
-      <main className="screen" style={{ paddingBottom: 140 }}>
-        <HeaderSpace />
-        <PageTitle>{dayTitle}</PageTitle>
-        <CompleteDetails session={s} onTick={() => tick(s)} />
-        {s.source === "manual" && <DeleteRun onDelete={() => { deleteSession(s.id); back(); }} />}
+      <main className="screen">
+        <CompleteDetails session={s} day={dayTitle} onUndo={() => tick(s)} />
+        {deleteRun}
         {sheet}
       </main>
     );
   }
 
+  const h = headline(s);
+  const shoe = shoeOf(s);
+  const tipList = tips(s);
+  const slot = slotLabel(s);
+
   return (
-    <main className="screen" style={{ paddingBottom: 140 }}>
-      <HeaderSpace />
-      <PageTitle>{dayTitle}</PageTitle>
-
-      <section aria-label="Session" style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 500, color: GREY }}>
-          <span>
-            <span style={{ color: INK, fontWeight: 600 }}>{title(s)}</span>
-            {slotLabel(s).toLowerCase() !== title(s).toLowerCase() && ` · ${slotLabel(s)}`}
-          </span>
-          {s.slot !== "race" && <span>{minutes(s)}min</span>}
-        </div>
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginTop: 8 }}>
-          <HeroNumber value={h.big} unit={h.unit} />
-          <TickButton done={done} color={look.color} onClick={() => tick(s)} label={title(s).toLowerCase()} style={{ marginBottom: 6 }} />
-        </div>
-        <SessionScale session={s} marginTop={28} />
-        <p style={{ margin: "22px 0 0", fontSize: 16, lineHeight: 1.4, letterSpacing: "-0.01em" }}>{description(s)}</p>
-      </section>
-
-      <section aria-label="Shoe" style={{ marginTop: 28, display: "flex", alignItems: "center", gap: 16, padding: 16, borderRadius: 22, background: shoe.bg }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={shoe.img} alt={shoe.full} style={{ width: 104, height: "auto", flexShrink: 0, margin: "0 12px 0 4px", display: "block" }} />
-        <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-          <span style={{ fontSize: 13, color: GREY }}>Wear</span>
-          <span style={{ fontSize: 22, fontWeight: "var(--display-weight)", letterSpacing: "-0.03em" }}>{shoe.short}</span>
-          <span style={{ fontSize: 13, color: GREY }}>{shoe.line}</span>
-        </div>
-      </section>
-
-      <section aria-label="Steps" style={{ marginTop: 32 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-          <span>Step by step</span>
-          <span style={{ color: GREY, fontWeight: 500 }}>about {formatKm(estimateKm(s))}km</span>
-        </div>
-        <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
-          {steps(s).map((item, i) =>
-            "repeat" in item ? (
-              <li key={i} style={{ padding: "14px 0 4px", borderTop: `1px solid ${DIVIDER}` }}>
-                <span style={{ display: "inline-block", fontSize: 13, fontWeight: 600, color: GREY }}>
-                  Repeat {item.repeat}×
-                </span>
-                <ul style={{ listStyle: "none", margin: "4px 0 0", padding: "0 0 0 14px" }}>
-                  {item.steps.map((st, j) => (
-                    <StepRow key={j} step={st} />
-                  ))}
-                </ul>
-              </li>
-            ) : (
-              <StepRow key={i} step={item} />
-            ),
+    <main className="screen">
+      <Section first label="Session">
+        <TitleBlock over={dayTitle}>
+          {title(s)}
+          {slot.toLowerCase() !== title(s).toLowerCase() && (
+            <>
+              {" · "}
+              <span style={{ color: GREY }}>{slot}</span>
+            </>
           )}
-        </ol>
-        <div style={{ borderTop: `1px solid ${DIVIDER}` }} />
-      </section>
+        </TitleBlock>
+        <HeroNumber value={h.big} unit={h.unit} />
+        <div style={{ marginTop: 40 }}>
+          <SessionGraph session={s} />
+        </div>
+        <p style={{ margin: "24px 0", ...TYPE.body }}>{description(s)}</p>
+        <Button kind="outline" onClick={() => tick(s)}>
+          Mark as complete
+        </Button>
+
+        <div style={{ marginTop: 48 }}>
+          <Heading right={`about ${formatKm(estimateKm(s))}km`}>Steps</Heading>
+          <ol style={{ listStyle: "none", margin: "12px 0 0", padding: 0 }}>
+            {steps(s).map((item, i) =>
+              "repeat" in item ? (
+                <li key={i} style={{ paddingTop: 16, borderTop: `1px solid ${DIVIDER}` }}>
+                  <span style={{ ...TYPE.small, color: GREY }}>Repeat {item.repeat}×</span>
+                  <ul style={{ listStyle: "none", margin: "12px 0 0", padding: "0 0 0 16px" }}>
+                    {item.steps.map((st, j) => (
+                      <StepRow key={j} step={st} />
+                    ))}
+                  </ul>
+                </li>
+              ) : (
+                <StepRow key={i} step={item} />
+              ),
+            )}
+          </ol>
+        </div>
+      </Section>
 
       {tipList.length > 0 && (
-        <section aria-label="Tips" style={{ marginTop: 28, display: "flex", flexDirection: "column", gap: 10 }}>
-          <span style={{ fontSize: 13, fontWeight: 600 }}>From your plan</span>
-          {/* The first tip reads darker, the rest grey. */}
-          {tipList.map((t, i) => (
-            <p key={t} style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: i === 0 ? INK : GREY }}>
-              {t}
-            </p>
-          ))}
-        </section>
+        <Section label="Tips">
+          <Heading>From your plan</Heading>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 12 }}>
+            {tipList.map((t) => (
+              <p key={t} style={{ margin: 0, ...TYPE.body }}>
+                {t}
+              </p>
+            ))}
+          </div>
+        </Section>
       )}
 
-      {s.source === "manual" && <DeleteRun onDelete={() => { deleteSession(s.id); back(); }} />}
+      <Section label="Shoe" style={{ background: SUBTLE }}>
+        <span style={{ ...TYPE.body, color: GREY }}>Wear</span>
+        <span style={{ ...TYPE.h20, marginTop: 4 }}>{shoe.full}</span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={shoe.img} alt="" style={{ width: 240, height: 114, objectFit: "contain", alignSelf: "center", margin: "24px 0", display: "block" }} />
+        <span style={{ ...TYPE.small, color: GREY }}>{shoe.line}</span>
+      </Section>
+
+      {deleteRun}
       {sheet}
     </main>
   );
 }
 
-function DeleteRun({ onDelete }: { onDelete: () => void }) {
+function DeleteRun({ name, day, onDelete }: { name: string; day: string; onDelete: () => void }) {
+  const [asking, setAsking] = useState(false);
   return (
-    <section aria-label="Change this workout" style={{ marginTop: 32, paddingTop: 20, borderTop: `1px solid ${DIVIDER}`, display: "flex", flexDirection: "column", gap: 8 }}>
-      <button
-        type="button"
-        onClick={() => {
-          if (confirm("Delete this run?")) onDelete();
-        }}
-        style={{ height: 48, border: "1.5px solid #B3261E", borderRadius: 999, background: "#FFFFFF", color: "#B3261E", fontSize: 15, fontWeight: 600 }}
-      >
+    <Section label="Change this workout">
+      <Button kind="danger" onClick={() => setAsking(true)}>
         Delete this run
-      </button>
-    </section>
+      </Button>
+      {asking && <ConfirmSheet over={name} right={day} title="Delete this run?" action="Delete run" onConfirm={onDelete} onClose={() => setAsking(false)} />}
+    </Section>
   );
 }
 
 function StepRow({ step }: { step: Step }) {
   return (
-    <li style={{ display: "flex", gap: 14, padding: "14px 0", borderTop: `1px solid ${DIVIDER}` }}>
-      <span aria-hidden="true" style={{ width: 3, borderRadius: 2, background: step.color, flexShrink: 0 }} />
+    <li style={{ display: "flex", alignItems: "center", gap: 16, padding: "16px 0", borderTop: `1px solid ${DIVIDER}` }}>
+      <span aria-hidden="true" style={{ width: 4, height: 48, background: step.color, flexShrink: 0 }} />
       <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-        <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{step.label}</span>
-        <span style={{ fontSize: 14, color: GREY }}>{step.sub}</span>
+        <span style={TYPE.bodyMedium}>{step.label}</span>
+        <span style={{ ...TYPE.small, color: GREY }}>{step.sub}</span>
       </span>
-      <span style={{ fontSize: 16, fontWeight: 500, fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>{step.right}</span>
+      <span style={{ ...TYPE.bodyMedium, flexShrink: 0 }}>{step.right}</span>
     </li>
   );
 }

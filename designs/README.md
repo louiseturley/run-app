@@ -22,19 +22,17 @@ Final screens from Claude Design. Each file is one screen at 390px wide (iPhone)
 
 ## Design rules
 
-The look changed on 23 Dec 2026 (Louise's pick: the board "Clean · tints between current and pale copy" on https://claude.ai/artifact/KABoW4Uj7yz9me5yQYk7Te). The HTML screens predate it: they still show green text, stronger tints, overlapping tickets and Inter Tight numbers. Where they differ, these rules win.
+The look was rebuilt on 24 Dec 2026 from Louise's Figma file (Activity-planning-app: Home, details, Plan, Activities, Progress and sheets). The HTML screens above and the canvases predate it: use them for behaviour and copy only. Where anything differs, Figma and these rules win.
 
-- Set once: colours and fonts live in `src/app/globals.css`, and screens use them through `src/lib/session.ts` (`INK`, `GREY`, `GREY_2`, `DIVIDER`, `inkAlpha()`, `LOOKS`…). Never put a colour or font straight into a screen. `src/lib/look.test.ts` fails if one is; its short list of exceptions (white, delete red, shoe cards, fixed session colours) is there too.
-
-- Colour: page background white. Ink #161616, grey text #5E5E5E, lighter grey #909090 (tabs that aren't open), cards #F4F4F4, switches and boxes to fill in #F2F2F2, a switch that's off #CCCCCC, dividers rgba(22, 22, 22, 0.1). No green text, and no warm or green tint in the greys (the gym row's #EBEEE5 is the one exception). The app icon's background is the ink.
-- Fonts: words (headings, workout names, sentences) are Inter Tight. Any number at 22px or bigger is Inter at 500 (in a 600 heading it keeps the heading's weight), and its unit follows it. Use `BigNumber`, `HeroNumber` or, for words with numbers in them, `Numbers` (`src/components/ui.tsx`). Smaller numbers stay Inter Tight.
-- Week rows: Home and Plan share one row, `WorkoutRow` in `src/components/ui.tsx`: 52px high, 14px corners, 4px between rows, 16px side padding, the session's tint behind, name and minutes 20px at 500 with -0.02em spacing, "min" 12px, "Gym" and "5K" 14px. Done rows are struck through and half faded. Home adds the day and "+ Push"; Plan adds the Manual tag, drag handle and the tilt while dragging. Change the look in `WorkoutRow`, never in one screen.
-- Type weights (22 Dec 2026): screen headings ("Today", "Up next", "Settings", a workout's day) 28px at 600. Anything 22px and up (headlines, big numbers, card titles, stat values, sheet titles) at 500, set once as `--display-weight` in `globals.css`. Week rows use `--name-weight` (500). Smaller text and sentences at 400, labels at 500 or 600 as now.
-- Header: every screen starts with the same row: LT (14px) in a 40px grey (#EFEFEF) circle, or a round back button of the same size and grey, on the left, and a 24px cog on the right (not on Settings).
-- Session colours: intervals #00C9B7, threshold/quality B #4B57E8, easy #8F98FF, long #A4EC3F, gym and race ink #161616 (gym is grey #8A938F as a dot).
-- Row tints: intervals #BEF5ED, gym and race #EBEEE5, threshold #D3D8FF, easy #E8EAFF, long #E1FAB9. Phones get them a touch stronger (`globals.css`).
-- Shoe cards: Evo SL on #F4F0E6, Superblast on #ECEAF8, with the drawings in `assets/`.
-- Session scale: thin vertical ticks, warm-up and cool-down in lavender, work reps taller in the session colour.
-- Complete: tick circle beside the headline (one per workout on two-workout days). Done rows are struck through and faded.
-- Bottom nav: four items (Home, Plan, Activities, Progress) with icons, a floating frosted bar 22px from the bottom.
+- Set once: colours are CSS variables in `src/app/globals.css`, used through `src/lib/session.ts` (`INK`, `GREY`, `DIVIDER`, `SUBTLE`, `LOOKS`, `inkAlpha()`…). Text sizes are in `TYPE` in `src/components/ui.tsx`, named as in Figma. Never put a colour or font straight into a screen: `src/lib/look.test.ts` fails if one is.
+- Font: Inter for everything.
+- Colours: ink #111111, grey text #6B6B6B, placeholders #909090, header, fields and the Activities page #F5F5F5, dividers #E5E5E5, outlined buttons #D2D2D2, delete and errors #B3261E.
+- Session colours: intervals, threshold, tempo, goal pace, sharpener and time trials #00C9B7, easy #8F98FF, long #A3EE39, gym and race #1A1A1A, warm ups, jogs and cool downs #D9D9D9. The bars in Splits use a paler version of each. The 16 week overview has no session colours, on purpose.
+- Header and footer: fixed on every screen, edge to edge. LT or a back button (40px, #DDDDDD) on the left, the cog on the right (not on Settings).
+- Sections: 24px side padding, 48px above and below, with a 4px #F5F5F5 band between them (`Section`).
+- Workout tiles: one 72px file per type in `public/tiles`, picked by `tileOf()` in `session.ts`. To change one, replace its file and raise the number in `CACHE` in `public/sw.js`, or phones keep the old one.
+- Week rows: Home and Plan share `WorkoutRow`. Done rows are half faded, with no strike-through.
+- Session graph (`SessionGraph`): one bar per step, as wide as it is long in minutes; reps tall, warm ups, cool downs and easy running mid, jogs low. Activities cards use the half-height one.
+- Buttons (`Button`): primary is black, outline is grey-edged, danger is red-edged, text is quiet. Questions before undoing or deleting use `ConfirmSheet`, never the phone's own pop-up.
+- Mobile only: on a computer the same column is centred.
 - Units have no space (600m, 42min, 5:24/km). Seconds are "secs".

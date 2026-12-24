@@ -1,13 +1,13 @@
 "use client";
-// Settings isn't designed yet (see CLAUDE.md). For now: the Garmin connection, Export for Claude, and sign out.
+// Settings: the Garmin connection, Export for Claude, and sign out.
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { HeaderSpace, PageTitle } from "@/components/ui";
+import { Button, Section, TYPE } from "@/components/ui";
 import { todayNZ } from "@/lib/dates";
 import { buildExport, type AdjustmentRow } from "@/lib/export";
 import { fetchStatus, GarminFetchError, type GarminError } from "@/lib/intervals";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
-import { DIVIDER, GREY, INK, CARD_BG } from "@/lib/session";
+import { DANGER, GREY, LOOKS } from "@/lib/session";
 import { useStore } from "@/lib/store";
 
 type Status = { state: "checking" } | { state: "connected"; name?: string | null } | { state: "problem"; error: GarminError };
@@ -42,7 +42,7 @@ export default function Settings() {
     check();
   }, [check]);
 
-  const dot = status.state === "connected" ? "#00C9B7" : status.state === "checking" ? "#8F98FF" : "#B3261E";
+  const dot = status.state === "connected" ? LOOKS.quality.color : status.state === "checking" ? LOOKS.easy.color : DANGER;
   const heading =
     status.state === "connected" ? "Connected" : status.state === "checking" ? "Checking…" : PROBLEM[status.error].title;
   const text =
@@ -56,61 +56,43 @@ export default function Settings() {
 
   return (
     <main className="screen">
-      <HeaderSpace />
-      <PageTitle>Settings</PageTitle>
-
-      <section aria-label="Garmin" style={{ marginTop: 24, padding: 18, borderRadius: 22, background: CARD_BG, display: "flex", flexDirection: "column", gap: 6 }}>
-        <span style={{ fontSize: 13, color: GREY }}>Garmin</span>
-        <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 24, lineHeight: 1.15, fontWeight: "var(--display-weight)", letterSpacing: "-0.03em" }}>
-          <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 5, background: dot, flexShrink: 0 }} />
+      <Section first label="Garmin">
+        <h1 style={{ margin: "0 0 32px", ...TYPE.h32 }}>Settings</h1>
+        <Label>Garmin</Label>
+        <h2 style={{ margin: "4px 0 8px", ...TYPE.h24, display: "flex", alignItems: "center", gap: 8 }}>
+          <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 4, background: dot, flexShrink: 0 }} />
           {heading}
-        </span>
-        <span role="status" style={{ fontSize: 14, lineHeight: 1.4, color: GREY }}>
+        </h2>
+        <span role="status" style={{ ...TYPE.body, overflowWrap: "anywhere" }}>
           {text}
         </span>
-        <button
-          type="button"
-          onClick={check}
-          disabled={status.state === "checking"}
-          style={{
-            marginTop: 12,
-            alignSelf: "flex-start",
-            height: 44,
-            padding: "0 18px",
-            border: `1.5px solid ${INK}`,
-            borderRadius: 999,
-            background: "transparent",
-            color: INK,
-            fontSize: 14,
-            fontWeight: 600,
-            opacity: status.state === "checking" ? 0.5 : 1,
-          }}
-        >
+        <Button kind="outline" onClick={check} disabled={status.state === "checking"} dim style={{ marginTop: 24 }}>
           Check connection
-        </button>
-      </section>
+        </Button>
+      </Section>
 
       <ExportCard sessions={sessions} gyms={gyms} activities={activities} signedIn={auth === "signed-in"} />
 
-      <div style={{ marginTop: 28, paddingTop: 20, borderTop: `1px solid ${DIVIDER}`, display: "flex", flexDirection: "column" }}>
+      <Section>
         {auth === "local" ? (
-          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: GREY }}>Your plan is saved on this device only, until the database is connected.</p>
+          <p style={{ margin: 0, ...TYPE.body, color: GREY }}>Your plan is saved on this device only, until the database is connected.</p>
         ) : (
-          <button
-            type="button"
+          <Button
+            kind="outline"
             onClick={async () => {
               await signOut();
               router.push("/");
             }}
-            style={{ height: 48, border: `1.5px solid ${INK}`, borderRadius: 999, background: "#FFFFFF", color: INK, fontSize: 15, fontWeight: 600 }}
           >
             Sign out
-          </button>
+          </Button>
         )}
-      </div>
+      </Section>
     </main>
   );
 }
+
+const Label = ({ children }: { children: string }) => <span style={{ ...TYPE.bodyMedium, color: GREY }}>{children}</span>;
 
 type ExportProps = Pick<ReturnType<typeof useStore>, "sessions" | "gyms" | "activities"> & { signedIn: boolean };
 
@@ -163,37 +145,25 @@ function ExportCard({ sessions, gyms, activities, signedIn }: ExportProps) {
   };
 
   const ready = adjustments !== null && sessions.length > 0;
-  const button = (primary: boolean): React.CSSProperties => ({
-    flex: 1,
-    height: 44,
-    padding: "0 18px",
-    border: `1.5px solid ${INK}`,
-    borderRadius: 999,
-    background: primary ? INK : "transparent",
-    color: primary ? "#FFFFFF" : INK,
-    fontSize: 14,
-    fontWeight: 600,
-    opacity: ready ? 1 : 0.5,
-  });
 
   return (
-    <section aria-label="Export for Claude" style={{ marginTop: 12, padding: 18, borderRadius: 22, background: CARD_BG, display: "flex", flexDirection: "column", gap: 6 }}>
-      <span style={{ fontSize: 13, color: GREY }}>Export for Claude</span>
-      <span style={{ fontSize: 24, lineHeight: 1.15, fontWeight: "var(--display-weight)", letterSpacing: "-0.03em" }}>Your plan and results</span>
-      <span style={{ fontSize: 14, lineHeight: 1.4, color: GREY }}>The plan as it stands now, every run so far and any changes the plan has made, to paste into your running chat.</span>
-      <div style={{ marginTop: 12, display: "flex", gap: 8 }}>
-        <button type="button" className="press" disabled={!ready} onClick={copy} style={button(true)}>
+    <Section label="Export for Claude">
+      <Label>Export for Claude</Label>
+      <h2 style={{ margin: "4px 0 8px", ...TYPE.h24 }}>Your plan and results</h2>
+      <span style={TYPE.body}>The plan as it stands now, every run so far and any changes the plan has made, to paste into your running chat.</span>
+      <div style={{ marginTop: 24, display: "flex", gap: 8 }}>
+        <Button disabled={!ready} dim onClick={copy} style={{ flex: 1 }}>
           Copy
-        </button>
-        <button type="button" className="press" disabled={!ready} onClick={save} style={button(false)}>
+        </Button>
+        <Button kind="outline" disabled={!ready} dim onClick={save} style={{ flex: 1 }}>
           Save as file
-        </button>
+        </Button>
       </div>
       {note && (
-        <span role="status" style={{ marginTop: 6, fontSize: 14, lineHeight: 1.4, color: GREY }}>
+        <span role="status" style={{ marginTop: 24, ...TYPE.small, color: GREY }}>
           {note}
         </span>
       )}
-    </section>
+    </Section>
   );
 }

@@ -6,13 +6,14 @@ import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { dayName, dayOfMonth, formatRange, todayNZ } from "@/lib/dates";
 import { PHASE_LABEL, WEEKS, weekEnd, weekOf, weekStart } from "@/lib/plan";
-import { DIVIDER, GREY, INK, LOOKS, lookOf, minutes, summary, title } from "@/lib/session";
+import { TYPE } from "@/components/ui";
+import { DIVIDER, GREY, INK, SUBTLE, minutes, summary, title } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { byDayOrder } from "@/lib/week";
 
-/** Space above a week's heading: at rest, and once it's stuck under the switch. */
+/** Space above a week's heading, and the grey band above that. The first week has neither, and a stuck heading loses both. */
 const HEAD_GAP = 32;
-const STUCK_GAP = 8;
+const BAND = 4;
 
 export default function AllWeeks() {
   const { sessions, gyms } = useStore();
@@ -33,7 +34,8 @@ export default function AllWeeks() {
   const weekScrollY = () => {
     const el = anchor.current;
     const head = pinnedBottom();
-    return el ? el.getBoundingClientRect().top + window.scrollY - head : 0;
+    const above = current > 1 ? HEAD_GAP + BAND : 0;
+    return el ? el.getBoundingClientRect().top + window.scrollY - head + above : 0;
   };
 
   // Before the first paint, so the page opens on this week rather than jumping to it.
@@ -42,7 +44,7 @@ export default function AllWeeks() {
     if (!el) return;
     const head = pinnedBottom();
     const below = (end.current?.getBoundingClientRect().top ?? 0) - el.getBoundingClientRect().top;
-    const need = Math.max(130, window.innerHeight - head - below);
+    const need = Math.max(130, window.innerHeight - head - below + HEAD_GAP + BAND);
     if (end.current) end.current.style.height = `${need}px`; // now, so the scroll below has room
     setTail(need);
     window.scrollTo({ top: weekScrollY() });
@@ -62,12 +64,27 @@ export default function AllWeeks() {
     return () => ro.disconnect();
   }, []);
 
+  // The line under a heading shows only while it's stuck with its days passing under it.
+  const list = useRef<HTMLOListElement>(null);
+  useLayoutEffect(() => {
+    const update = () => {
+      for (const [i, li] of [...(list.current?.children ?? [])].entries()) {
+        const head = li.firstElementChild as HTMLElement;
+        const stuck = li.getBoundingClientRect().top + (i ? HEAD_GAP + BAND : 0) < pin - 1;
+        head.style.borderBottomColor = stuck ? DIVIDER : "transparent";
+      }
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [pin]);
+
   const backToWeek = () => window.scrollTo({ top: weekScrollY(), behavior: "smooth" });
 
   return (
     <>
-      <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
-        {WEEKS.map((w) => {
+      <ol ref={list} style={{ listStyle: "none", margin: 0, padding: 0 }}>
+        {WEEKS.map((w, n) => {
           const start = weekStart(w.week);
           const end = weekEnd(w.week);
           const runs = sessions.filter((s) => s.date >= start && s.date <= end).sort(byDayOrder);
@@ -77,59 +94,34 @@ export default function AllWeeks() {
             ...gym.map((g) => ({ date: g.date, order: 1, key: g.id, run: null, gym: g })),
           ].sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order);
           return (
-            <li key={w.week} ref={w.week === current ? anchor : undefined}>
+            <li key={w.week} ref={w.week === current ? anchor : undefined} style={{ paddingBottom: 16, borderTop: n ? `${BAND}px solid ${SUBTLE}` : 0 }}>
               <div
                 style={{
                   position: "sticky",
-                  // The extra space above it slides up behind the switch, so no days show between the two.
-                  top: pin - (HEAD_GAP - STUCK_GAP),
+                  // The space above it slides up behind the switch, so no days show between the two.
+                  top: pin - (n ? HEAD_GAP : 0),
                   zIndex: 5,
                   display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  padding: `${HEAD_GAP}px 0 12px`,
+                  flexDirection: "column",
+                  gap: 4,
+                  padding: `${n ? HEAD_GAP : 0}px 24px 15px`,
                   background: "#FFFFFF",
-                  borderBottom: `1px solid ${DIVIDER}`,
+                  borderBottom: "1px solid transparent",
                 }}
               >
-                <span style={{ fontSize: 13, fontWeight: 600 }}>Week {w.week}</span>
-                <span style={{ fontSize: 13, color: GREY }}>
+                <span style={TYPE.h20}>Week {w.week}</span>
+                <span style={{ ...TYPE.small, color: GREY }}>
                   {formatRange(start, end)} · {PHASE_LABEL[w.phase]}
                 </span>
               </div>
-              <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
+              <ol style={{ listStyle: "none", margin: 0, padding: "0 24px" }}>
                 {rows.map((r, i) => {
-                  const dateLabel = `${dayName(r.date)} ${dayOfMonth(r.date)}`;
-                  if (r.gym) {
-                    return (
-                      <Row key={r.key} first={i === 0} date={dateLabel} bar={LOOKS.gym.dot} name={r.gym.name} sub="Gym" done={r.gym.done} />
-                    );
-                  }
+                  const isToday = r.date === today;
+                  const day = { first: i === 0, today: isToday, date: isToday ? "Today" : `${dayName(r.date)} ${dayOfMonth(r.date)}` };
+                  if (r.gym) return <Row key={r.key} {...day} name={r.gym.name} sub="Gym" done={r.gym.done} />;
                   const s = r.run!;
-                  const look = lookOf(s);
-                  const isRace = s.slot === "race";
                   return (
-                    <Row
-                      key={r.key}
-                      first={i === 0}
-                      href={`/session/${s.id}`}
-                      date={dateLabel}
-                      bar={look.color}
-                      name={title(s)}
-                      sub={summary(s)}
-                      done={s.status === "done"}
-                      race={isRace}
-                      right={
-                        isRace ? null : (
-                          <>
-                            {s.date === today && s.status !== "done" && (
-                              <span style={{ fontSize: 13, fontWeight: 600, color: look === LOOKS.easy || look === LOOKS.long ? INK : look.color }}>Today</span>
-                            )}
-                            {minutes(s)}min
-                          </>
-                        )
-                      }
-                    />
+                    <Row key={r.key} {...day} href={`/session/${s.id}`} name={title(s)} sub={summary(s)} done={s.status === "done"} right={s.slot === "race" ? undefined : `${minutes(s)}min`} />
                   );
                 })}
               </ol>
@@ -148,19 +140,15 @@ export default function AllWeeks() {
             position: "fixed",
             left: "50%",
             transform: "translateX(-50%)",
-            bottom: "calc(max(22px, env(safe-area-inset-bottom)) + 84px)",
-            zIndex: 30,
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            height: 36,
-            padding: "0 14px",
+            bottom: "calc(var(--nav-h) + 16px)",
+            zIndex: 19,
+            height: 40,
+            padding: "0 16px",
             border: 0,
             borderRadius: 999,
             background: INK,
             color: "#FFFFFF",
-            fontSize: 13,
-            fontWeight: 600,
+            ...TYPE.smallMedium,
             whiteSpace: "nowrap",
           }}
         >
@@ -173,64 +161,43 @@ export default function AllWeeks() {
 
 function Row({
   date,
-  bar,
+  today,
   name,
   sub,
   done,
   right,
-  race,
   href,
   first,
 }: {
   date: string;
-  bar: string;
+  today: boolean;
   name: string;
   sub: string;
   done: boolean;
-  right?: React.ReactNode;
-  race?: boolean;
+  right?: string;
   href?: string;
-  /** The divider above a week's first row belongs to its heading, so it stays when the heading sticks. */
-  first?: boolean;
+  /** No divider above a week's first row. */
+  first: boolean;
 }) {
   const body = (
     <>
-      <span style={{ width: 44, flexShrink: 0, fontSize: 12, color: GREY }}>{date}</span>
-      <span aria-hidden="true" style={{ width: 3, alignSelf: "stretch", margin: "12px 0", borderRadius: 2, background: bar }} />
-      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-        <span
-          style={{
-            fontSize: race ? 20 : 16,
-            letterSpacing: "-0.01em",
-            textDecorationLine: done ? "line-through" : "none",
-            textDecorationThickness: "1px",
-            fontWeight: done ? 500 : 600,
-          }}
-        >
-          {name}
-        </span>
-        <span style={{ fontSize: 13, color: GREY, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sub}</span>
+      <span style={{ ...TYPE.small, width: 60, flexShrink: 0, color: today ? INK : GREY }}>{date}</span>
+      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+        <span style={TYPE.bodyMedium}>{name}</span>
+        <span style={{ ...TYPE.small, color: today ? INK : GREY, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sub}</span>
       </span>
-      {right && <span style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0, fontSize: 16, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{right}</span>}
+      {right && <span style={{ ...TYPE.smallMedium, flexShrink: 0 }}>{right}</span>}
     </>
   );
-  const style: React.CSSProperties = {
-    display: "flex",
-    alignItems: "center",
-    gap: 14,
-    minHeight: (race ? 68 : 64) - (first ? 1 : 0),
-    borderTop: first ? 0 : `1px solid ${DIVIDER}`,
-    opacity: done ? 0.5 : 1,
-    color: INK,
-  };
+  const row = { display: "flex", alignItems: "center", gap: 16, padding: first ? "8px 0 16px" : "16px 0", opacity: done ? 0.5 : 1 } as const;
   return (
-    <li>
+    <li style={{ borderTop: first ? 0 : `1px solid ${SUBTLE}` }}>
       {href ? (
-        <Link href={href} className="press" style={style}>
+        <Link href={href} aria-label={`${date}, ${name}${done ? ", done" : ""}`} className="press" style={row}>
           {body}
         </Link>
       ) : (
-        <div style={style}>{body}</div>
+        <div style={row}>{body}</div>
       )}
     </li>
   );

@@ -4,11 +4,11 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AddSheet } from "@/components/AddSheet";
-import { ChevronLeft, ChevronRight, GripIcon, PlusIcon, Numbers, ROW, WorkoutRow } from "@/components/ui";
+import { AddTile, Button, ChevronLeft, ChevronRight, GripIcon, PlusIcon, RowText, TILE, TYPE, WorkoutRow } from "@/components/ui";
 import { dayName, dayOfMonth, formatRange, todayNZ } from "@/lib/dates";
 import { km as formatKm } from "@/lib/format";
 import { PHASE_LABEL, TOTAL_WEEKS, WEEKS, phaseOf, weekEnd, weekOf, weekStart } from "@/lib/plan";
-import { DIVIDER, GREY, INK, LOOKS, lookOf, minutes, ticketTitle, type Look, inkAlpha } from "@/lib/session";
+import { CONTROL_LINE, GREY, INK, LOOKS, inkAlpha, lookOf, minutes, tileOf, title, type TileName } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { daysOfWeek, weekCounts, weekKm } from "@/lib/week";
 
@@ -23,10 +23,10 @@ interface Tile {
   kind: "run" | "gym";
   date: string;
   title: string;
-  look: Look;
-  right: number | string;
+  image: TileName;
+  color: string;
+  sub: string;
   done: boolean;
-  manual: boolean;
 }
 
 interface Drag {
@@ -103,13 +103,13 @@ export default function PlanWeek() {
       id: s.id,
       kind: "run" as const,
       date: d.date,
-      title: ticketTitle(s),
-      look: lookOf(s),
-      right: s.slot === "race" ? "5K" : minutes(s),
+      title: title(s),
+      image: tileOf(s),
+      color: lookOf(s).color,
+      sub: `${s.slot === "race" ? "5K" : `${minutes(s)}min`}${s.source === "manual" ? " · Manual" : ""}`,
       done: s.status === "done",
-      manual: s.source === "manual",
     })),
-    ...d.gyms.map((g) => ({ id: g.id, kind: "gym" as const, date: d.date, title: g.name, look: LOOKS.gym, right: "Gym", done: g.done, manual: false })),
+    ...d.gyms.map((g) => ({ id: g.id, kind: "gym" as const, date: d.date, title: g.name, image: "gym" as const, color: LOOKS.gym.color, sub: "Gym", done: g.done })),
   ];
 
   // ---- Drag and drop ----
@@ -273,16 +273,14 @@ export default function PlanWeek() {
     const wEditable = w === current || w === current + 1;
     return (
       <>
-        <div style={{ height: 44, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4 }}>
-          <span style={{ fontSize: 26, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em" }}>
-            <Numbers>{titleOf(w)}</Numbers>
-          </span>
-          <span style={{ fontSize: 13, color: GREY }}>{lineOf(w)}</span>
+        <div style={{ height: 48, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4 }}>
+          <span style={TYPE.h20}>{titleOf(w)}</span>
+          <span style={{ ...TYPE.small, color: GREY }}>{lineOf(w)}</span>
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 600, marginTop: 20 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", ...TYPE.smallMedium, marginTop: 24 }}>
           <span>{PHASE_LABEL[phaseOf(w)]}</span>
-          <span style={{ color: GREY, fontWeight: 500 }}>
+          <span style={{ color: GREY, fontWeight: 400 }}>
             {w > current ? `about ${WEEKS[w - 1].approx_km}km` : `${formatKm(weekKm(w, activities))}km`}&nbsp;&nbsp;•&nbsp;&nbsp;{wCounts.done} / {wCounts.total}
           </span>
         </div>
@@ -291,81 +289,82 @@ export default function PlanWeek() {
           {wDays.map((d) => {
             const tiles = tilesFor(d);
             const isToday = d.date === today;
+            const label = `${isToday ? "Today · " : ""}${dayName(d.date)} ${dayOfMonth(d.date)}`;
             const isTarget = live && drag && drag.target === d.date && drag.target !== drag.tile.date;
+            // Weeks that can't be changed list only their workouts. In the others every day has a row, to add to or drop on.
+            if (!tiles.length && !wEditable) return null;
             return (
-              <div key={d.date} ref={live ? (el) => void (dayRefs.current[d.date] = el) : undefined} style={{ display: "flex", gap: 10, padding: "8px 0", borderTop: `1px solid ${DIVIDER}` }}>
-                <div style={{ width: 40, flexShrink: 0, display: "flex", flexDirection: "column", gap: 2, paddingTop: 8 }}>
-                  <span style={{ fontSize: 13, fontWeight: isToday ? 700 : 500 }}>{dayName(d.date)}</span>
-                  <span style={{ fontSize: 12, color: GREY }}>{dayOfMonth(d.date)}</span>
-                </div>
-                <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: ROW.gap }}>
-                  {tiles.map((t) =>
-                    live ? (
-                      // The tile being moved stays on the page as a dashed gap: on iPhone, removing the
-                      // element under the finger would cut off the rest of the drag.
-                      <TileView
-                        key={t.id}
-                        tile={t}
-                        isToday={isToday}
-                        movable={wEditable && !t.done}
-                        ghost={drag?.tile.id === t.id}
-                        onPointerDown={(e) => onPointerDown(e, t)}
-                        onPointerMove={onPointerMove}
-                        onPointerUp={cancelPress}
-                        onClick={() => open(t)}
-                      />
-                    ) : (
-                      <TileView key={t.id} tile={t} isToday={isToday} movable={wEditable && !t.done} />
-                    ),
-                  )}
-                  {isTarget && drag && (
-                    <div
-                      style={{
-                        height: ROW.height,
-                        borderRadius: ROW.borderRadius,
-                        border: `1.5px dashed ${drag.tile.look.color}`,
-                        background: `color-mix(in srgb, ${drag.tile.look.color} 8%, transparent)`,
-                        display: "flex",
-                        alignItems: "center",
-                        padding: ROW.padding,
-                        fontSize: 14,
-                        fontWeight: 500,
-                        color: drag.tile.look.color,
-                      }}
-                    >
-                      Drop on {dayName(d.date)}
-                    </div>
-                  )}
-                  {!tiles.length && !isTarget && wEditable && d.date >= today && (
-                    <button
-                      type="button"
-                      aria-label="Add a workout"
-                      tabIndex={live ? undefined : -1}
-                      onClick={live ? () => setAdding(d.date) : undefined}
-                      style={{ display: "flex", alignItems: "center", gap: 8, height: ROW.height, padding: ROW.padding, borderRadius: ROW.borderRadius, border: `1.5px dashed ${inkAlpha(0.2)}`, background: "transparent", color: GREY, fontSize: 14 }}
-                    >
-                      <PlusIcon /> Add
-                    </button>
-                  )}
-                  {!tiles.length && !isTarget && !(wEditable && d.date >= today) && <div style={{ height: ROW.height }} />}
-                </div>
+              <div key={d.date} ref={live ? (el) => void (dayRefs.current[d.date] = el) : undefined} style={{ display: "flex", flexDirection: "column", gap: 16, padding: "8px 0" }}>
+                {tiles.map((t) =>
+                  live ? (
+                    // The workout being moved stays on the page as a dashed gap: on iPhone, removing the
+                    // element under the finger would cut off the rest of the drag.
+                    <TileView
+                      key={t.id}
+                      tile={t}
+                      day={label}
+                      isToday={isToday}
+                      movable={wEditable && !t.done}
+                      ghost={drag?.tile.id === t.id}
+                      onPointerDown={(e) => onPointerDown(e, t)}
+                      onPointerMove={onPointerMove}
+                      onPointerUp={cancelPress}
+                      onClick={() => open(t)}
+                    />
+                  ) : (
+                    <TileView key={t.id} tile={t} day={label} isToday={isToday} movable={wEditable && !t.done} />
+                  ),
+                )}
+                {isTarget && drag && (
+                  <div
+                    style={{
+                      display: "flex",
+                      height: TILE,
+                      padding: "0 16px",
+                      borderRadius: 4,
+                      border: `1px dashed ${drag.tile.color}`,
+                      background: `color-mix(in srgb, ${drag.tile.color} 8%, transparent)`,
+                    }}
+                  >
+                    <RowText over={label} title={`Drop on ${dayName(d.date)}`} quiet />
+                  </div>
+                )}
+                {!tiles.length && !isTarget && d.date >= today && (
+                  <button
+                    type="button"
+                    aria-label={`Add a workout on ${label}`}
+                    tabIndex={live ? undefined : -1}
+                    onClick={live ? () => setAdding(d.date) : undefined}
+                    className="press"
+                    style={{ display: "flex", alignItems: "center", gap: 16, minHeight: TILE, padding: 0, border: 0, background: "transparent", textAlign: "left" }}
+                  >
+                    <AddTile />
+                    <RowText over={label} strong={isToday} title="Add" quiet />
+                  </button>
+                )}
+                {!tiles.length && !isTarget && d.date < today && (
+                  // A day that's gone with nothing on it: nothing to add, but a workout can still be dropped here.
+                  <div style={{ display: "flex", alignItems: "center", gap: 16, height: TILE, opacity: 0.5 }}>
+                    <span aria-hidden="true" style={{ width: TILE, height: TILE, flexShrink: 0, borderRadius: 4, border: `1px dashed ${CONTROL_LINE}` }} />
+                    <span style={{ ...TYPE.small, color: GREY }}>{label}</span>
+                  </div>
+                )}
               </div>
             );
           })}
-          <div style={{ borderTop: `1px solid ${DIVIDER}` }} />
         </div>
       </>
     );
   };
   const firstOpenDay = days.find((d) => d.date >= today)?.date ?? days[0].date;
-  const chevron = { position: "absolute", top: 0, zIndex: 1, width: 44, height: 44, border: 0, background: "transparent", color: INK, display: "flex", alignItems: "center", justifyContent: "center" } as const;
+  const chevron = { position: "absolute", top: 0, zIndex: 1, width: 48, height: 48, border: 0, background: "transparent", color: INK, display: "flex", alignItems: "center", justifyContent: "center" } as const;
 
   return (
     // The top bar and switch come from the Plan layout. This wrapper adds no box; it only listens for swipes.
     <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd} style={{ display: "contents" }}>
 
       {/* The strip reaches the screen edges so a week can slide all the way off. */}
-      <div style={{ position: "relative", margin: "20px -24px 0", padding: "0 24px", overflow: "clip" }}>
+      <div style={{ position: "relative", marginTop: 12, padding: "0 24px", overflow: "clip" }}>
         <button type="button" aria-label="Previous week" disabled={week === 1} onClick={() => goToWeek(week - 1)} style={{ ...chevron, left: 12, opacity: week === 1 ? 0.25 : 1 }}>
           <ChevronLeft />
         </button>
@@ -395,23 +394,22 @@ export default function PlanWeek() {
         </div>
       </div>
 
-      {editable ? (
-        <button
-          type="button"
-          onClick={() => setAdding(firstOpenDay)}
-          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 48, marginTop: 14, borderRadius: ROW.borderRadius, border: `1.5px dashed ${inkAlpha(0.2)}`, background: "transparent", color: INK, fontSize: 14, fontWeight: 500 }}
-        >
-          <PlusIcon /> Add a workout
-        </button>
-      ) : (
-        <p style={{ margin: "14px 0 0", fontSize: 13, color: GREY }}>
-          {week < current ? "Past weeks can’t be changed." : "This week may still change as the plan adapts, so it can’t be edited yet."}
-        </p>
-      )}
+      <div style={{ padding: "24px 24px 48px" }}>
+        {editable ? (
+          <Button kind="outline" onClick={() => setAdding(firstOpenDay)}>
+            <PlusIcon /> Add a workout
+          </Button>
+        ) : (
+          <p style={{ margin: 0, ...TYPE.small, color: GREY }}>
+            {week < current ? "Past weeks can’t be changed." : "This week may still change as the plan adapts, so it can’t be edited yet."}
+          </p>
+        )}
+      </div>
 
       {drag && (
-        <div style={{ position: "fixed", left: drag.left, width: drag.width, top: drag.y - drag.offsetY, zIndex: 40, pointerEvents: "none" }}>
-          <TileView tile={drag.tile} isToday={drag.tile.date === today} movable lifted />
+        // 4px bigger all round than the row it lifts from, for its white edge.
+        <div style={{ position: "fixed", left: drag.left - 4, width: drag.width + 8, top: drag.y - drag.offsetY - 4, zIndex: 40, pointerEvents: "none" }}>
+          <TileView tile={drag.tile} day={`${drag.tile.date === today ? "Today · " : ""}${dayName(drag.tile.date)} ${dayOfMonth(drag.tile.date)}`} isToday={drag.tile.date === today} movable lifted />
         </div>
       )}
 
@@ -422,6 +420,7 @@ export default function PlanWeek() {
 
 function TileView({
   tile,
+  day,
   isToday,
   movable,
   lifted,
@@ -432,6 +431,7 @@ function TileView({
   onClick,
 }: {
   tile: Tile;
+  day: string;
   isToday: boolean;
   movable: boolean;
   lifted?: boolean;
@@ -443,21 +443,23 @@ function TileView({
 }) {
   return (
     <WorkoutRow
-      look={tile.look}
+      tile={tile.image}
+      over={day}
+      strong={isToday}
       title={tile.title}
+      sub={tile.sub}
       done={tile.done}
-      right={tile.right}
-      pill={isToday && !tile.done ? "Today" : null}
-      tag={tile.manual && <span style={{ fontSize: 11, fontWeight: 600, padding: "2px 7px", borderRadius: 999, border: `1.2px solid ${inkAlpha(0.4)}` }}>Manual</span>}
       after={
-        <span style={{ width: 24, marginRight: -6, flexShrink: 0, display: "flex", justifyContent: "center", color: inkAlpha(movable ? 0.45 : 0) }}>
-          <GripIcon />
-        </span>
+        movable && (
+          <span style={{ flexShrink: 0, display: "flex", color: inkAlpha(0.45) }}>
+            <GripIcon />
+          </span>
+        )
       }
       role="button"
       tabIndex={0}
       aria-roledescription={movable ? "draggable" : undefined}
-      aria-label={movable ? `${tile.title}, hold to move` : tile.title}
+      aria-label={`${day}, ${tile.title}, ${tile.sub}${tile.done ? ", done" : ""}${movable ? ", hold to move" : ""}`}
       className={ghost ? "no-callout ghost" : lifted ? "no-callout" : "no-callout press"}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -470,8 +472,8 @@ function TileView({
       style={{
         cursor: "pointer",
         touchAction: "pan-y",
-        ...(ghost && { background: "transparent", border: `1.5px dashed ${inkAlpha(0.25)}` }),
-        ...(lifted && { transform: "rotate(-1.5deg) scale(1.03)", boxShadow: `0 14px 30px ${inkAlpha(0.18)}` }),
+        ...(ghost && { borderRadius: 4, outline: `1px dashed ${inkAlpha(0.2)}`, outlineOffset: -1 }),
+        ...(lifted && { padding: 4, borderRadius: 8, background: "#FFFFFF", transform: "rotate(-1.5deg)", boxShadow: `0 14px 30px ${inkAlpha(0.18)}` }),
       }}
     />
   );

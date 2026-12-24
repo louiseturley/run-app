@@ -1,46 +1,78 @@
 "use client";
-// Small shared pieces, styled to match designs/screens.
+// Shared pieces of the look, built from the Figma designs. Text sizes are in TYPE, colours in globals.css (used through src/lib/session.ts).
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
-import { GREY, INK, LOOKS, ticks as buildTicks, type Look, CHIP_BG, FIELD_BG, GREY_2, inkAlpha } from "@/lib/session";
+import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { AXIS_LINE, CONTROL_LINE, DANGER, DIVIDER, GREY, INK, ROUND, SUBTLE, graph, inkAlpha, type Look, type TileName } from "@/lib/session";
 import type { PlannedSession } from "@/lib/types";
 
-export function CheckIcon({ size = 22 }: { size?: number }) {
+/** Every text size in the app, named as in Figma. */
+export const TYPE = {
+  /** The big number: "5×600". Gym names use displayName. */
+  display: { fontSize: 80, lineHeight: "80px", fontWeight: 700, letterSpacing: "-5.5px" },
+  displayName: { fontSize: 64, lineHeight: "80px", fontWeight: 600, letterSpacing: "-4.4px" },
+  displayUnit: { fontSize: 24, lineHeight: "28px", fontWeight: 700, letterSpacing: "-1px" },
+  h32: { fontSize: 32, lineHeight: "40px", fontWeight: 500, letterSpacing: "-0.3px" },
+  h24: { fontSize: 24, lineHeight: "28px", fontWeight: 500, letterSpacing: "-0.44px" },
+  h20: { fontSize: 20, lineHeight: "24px", fontWeight: 500, letterSpacing: "-0.3px" },
+  body: { fontSize: 16, lineHeight: "24px", fontWeight: 400 },
+  bodyMedium: { fontSize: 16, lineHeight: "24px", fontWeight: 500 },
+  small: { fontSize: 14, lineHeight: "20px", fontWeight: 400 },
+  smallMedium: { fontSize: 14, lineHeight: "20px", fontWeight: 500 },
+  tiny: { fontSize: 12, lineHeight: "16px", fontWeight: 400 },
+  tinyMedium: { fontSize: 12, lineHeight: "16px", fontWeight: 500 },
+} as const satisfies Record<string, CSSProperties>;
+
+// ---------- Icons ----------
+
+function Icon({ size, stroke, children }: { size: number; stroke: number; children: ReactNode }) {
   return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+      {children}
     </svg>
   );
 }
 
-export function ChevronLeft({ size = 20 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-      <path d="M15 6l-6 6 6 6" />
-    </svg>
-  );
-}
-
-export function ChevronRight() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  );
-}
-
-export function PlusIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-      <path d="M12 5v14M5 12h14" />
-    </svg>
-  );
-}
+export const CheckIcon = ({ size = 22, stroke = 2 }: { size?: number; stroke?: number }) => (
+  <Icon size={size} stroke={stroke}>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </Icon>
+);
+export const ChevronLeft = ({ size = 24 }: { size?: number }) => (
+  <Icon size={size} stroke={1.8}>
+    <path d="M15 6l-6 6 6 6" />
+  </Icon>
+);
+export const ChevronRight = ({ size = 24 }: { size?: number }) => (
+  <Icon size={size} stroke={1.8}>
+    <path d="M9 6l6 6-6 6" />
+  </Icon>
+);
+export const ChevronDown = ({ size = 20 }: { size?: number }) => (
+  <Icon size={size} stroke={1.6}>
+    <path d="M6 9.5l6 6 6-6" />
+  </Icon>
+);
+export const PlusIcon = ({ size = 20, stroke = 1.8 }: { size?: number; stroke?: number }) => (
+  <Icon size={size} stroke={stroke}>
+    <path d="M12 5v14M5 12h14" />
+  </Icon>
+);
+export const XIcon = ({ size = 16 }: { size?: number }) => (
+  <Icon size={size} stroke={1.8}>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </Icon>
+);
+export const RefreshIcon = ({ size = 18 }: { size?: number }) => (
+  <Icon size={size} stroke={1.8}>
+    <path d="M20 11a8 8 0 1 0-2.3 5.7" />
+    <path d="M20 5v6h-6" />
+  </Icon>
+);
 
 export function GripIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
       <circle cx="9" cy="6" r="1.6" />
       <circle cx="15" cy="6" r="1.6" />
       <circle cx="9" cy="12" r="1.6" />
@@ -60,252 +92,283 @@ export function CogIcon({ size = 20 }: { size?: number }) {
   );
 }
 
-/** Thickness of the tick circle's ring, in px. */
-const TICK_RING = 1.8;
+// ---------- Layout ----------
 
-/** The round tick beside a headline. Filled in the session colour once done. */
-export function TickButton({
-  done,
-  color,
-  onClick,
-  label,
-  style,
-}: {
-  done: boolean;
-  color: string;
-  onClick: () => void;
-  label: string;
-  style?: CSSProperties;
-}) {
-  // Once done, the tick is the colour pills use on that session colour: white on threshold's dark blue, gym and race, dark on the rest.
-  const onColor = Object.values(LOOKS).find((l) => l.color === color)?.pillText ?? INK;
+/** A full-width part of a screen. Every one but the first has the 4px grey band above it. */
+export function Section({ label, first, style, children }: { label?: string; first?: boolean; style?: CSSProperties; children: ReactNode }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={done}
-      aria-label={done ? `${label} done, tap to undo` : `Mark ${label} as complete`}
-      style={{
-        width: 52,
-        height: 52,
-        flexShrink: 0,
-        position: "relative",
-        padding: 0,
-        borderRadius: 26,
-        border: 0,
-        background: done ? color : "#FFFFFF",
-        color: done ? onColor : INK,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        transition: "background 0.15s",
-        ...style,
-      }}
+    <section
+      aria-label={label}
+      style={{ display: "flex", flexDirection: "column", padding: first ? "32px 24px 48px" : "48px 24px", borderTop: first ? 0 : `4px solid ${SUBTLE}`, ...style }}
     >
-      {/* The ring is drawn as an SVG stroke, not a CSS border: browsers round borders to whole screen pixels, so 1.8px would show as 1.5px. */}
-      <svg viewBox="0 0 52 52" width="52" height="52" aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
-        <circle cx="26" cy="26" r={26 - TICK_RING / 2} fill="none" strokeWidth={TICK_RING} style={{ stroke: done ? color : INK, transition: "stroke 0.15s" }} />
-      </svg>
-      <CheckIcon />
-    </button>
-  );
-}
-
-export function Pill({ children, bg, color, style }: { children: ReactNode; bg: string; color: string; style?: CSSProperties }) {
-  return (
-    <span style={{ fontSize: 12, fontWeight: 600, padding: "4px 10px", borderRadius: 999, background: bg, color, whiteSpace: "nowrap", ...style }}>
       {children}
-    </span>
+    </section>
   );
 }
 
-/** A big number with its unit small: "48min", "5:24/km". Every number at 22px or bigger goes through this, so they're all Inter at 500. */
-export function BigNumber({
-  value,
-  unit,
-  size,
-  spacing = "-0.045em",
-  lineHeight = 1,
-  unitSize = 13,
-  unitSpacing = 0,
-  unitGap = 2,
-  style,
-}: {
-  value: ReactNode;
-  unit?: string;
-  size: number;
-  spacing?: string;
-  lineHeight?: number;
-  unitSize?: number;
-  unitSpacing?: number | string;
-  unitGap?: number;
-  style?: CSSProperties;
-}) {
+/** "This week", "Steps", "Heart rate", with an optional grey note on the right. */
+export function Heading({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
-    <span className="num" style={{ display: "block", fontSize: size, lineHeight, fontWeight: "var(--display-weight)", letterSpacing: spacing, whiteSpace: "nowrap", ...style }}>
-      {value}
-      {unit && <span style={{ fontSize: unitSize, letterSpacing: unitSpacing, marginLeft: unitGap }}>{unit}</span>}
-    </span>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+      <h2 style={{ margin: 0, ...TYPE.h20 }}>{children}</h2>
+      {right && <span style={{ ...TYPE.small, color: GREY, whiteSpace: "nowrap" }}>{right}</span>}
+    </div>
   );
 }
 
-/** The workout's headline on Home and its details: "5×600m", as big as fits. */
+/** The top of Home and of a workout: "Today" in grey, then what it is, with any second part in grey ("Intervals · Quality A"). */
+export function TitleBlock({ over, right, children, as: Tag = "h1" }: { over: ReactNode; right?: ReactNode; children: ReactNode; as?: "h1" | "h2" }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, ...TYPE.bodyMedium, color: GREY }}>
+        <span>{over}</span>
+        {right}
+      </div>
+      <Tag style={{ margin: 0, ...TYPE.h24 }}>{children}</Tag>
+    </div>
+  );
+}
+
+/** The workout's headline on Home and its details: "5×600m". */
 export function HeroNumber({ value, unit }: { value: string; unit: string }) {
+  // Six characters or more ("10×400") come down a size so the unit still fits.
+  const size: CSSProperties = value.length >= 6 ? { fontSize: 68, letterSpacing: "-4.6px" } : {};
   return (
-    <h2 style={{ margin: 0 }}>
-      <BigNumber value={value} unit={unit} size={value.length >= 6 ? 70 : 84} lineHeight={0.95} spacing="-0.065em" unitSize={24} unitSpacing="-0.02em" unitGap={4} />
-    </h2>
+    <p style={{ margin: "24px 0 0", ...TYPE.display, ...size, whiteSpace: "nowrap" }}>
+      {value}
+      {unit && <span style={{ ...TYPE.displayUnit, marginLeft: 10 }}>{unit}</span>}
+    </p>
   );
 }
 
-/** Words at 22px or bigger with numbers in them ("22:58 for 5km.", "Week 5"): the numbers are Inter, the words stay Inter Tight. */
-export function Numbers({ children }: { children: string }) {
-  return children.split(/(\d[\d:.,×–/]*)/).map((part, i) =>
-    i % 2 ? (
-      <span key={i} className="num">
-        {part}
+/** A gym session's name, big. Louise's own longer names come down in size to fit. */
+export function HeroName({ children }: { children: string }) {
+  const n = children.length;
+  const size: CSSProperties = n <= 9 ? {} : n <= 13 ? { fontSize: 44, lineHeight: "52px", letterSpacing: "-2.4px" } : { fontSize: 36, lineHeight: "42px", letterSpacing: "-1.6px" };
+  return <p style={{ margin: "24px 0 0", ...TYPE.displayName, ...size, overflowWrap: "break-word" }}>{children}</p>;
+}
+
+/** A number with its name under it. smallUnit: "8.32km" with the km small, as on a finished run. */
+export function Stat({ value, unit = "", label, smallUnit, small }: { value: string; unit?: string; label: string; smallUnit?: boolean; small?: boolean }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: small ? 0 : 4, minWidth: 0 }}>
+      <span style={{ ...(small ? TYPE.bodyMedium : TYPE.h24) }}>
+        {value}
+        {unit && (smallUnit ? <span style={{ fontSize: 14, lineHeight: 1, letterSpacing: 0 }}>{unit}</span> : unit)}
       </span>
-    ) : (
-      part
-    ),
+      <span style={{ ...TYPE.small, color: GREY }}>{label}</span>
+    </div>
   );
 }
 
-/** The size and shape of a week row, for the gaps and boxes that stand in for one. */
-export const ROW = { height: 52, borderRadius: 14, gap: 4, padding: "0 16px" } as const;
+// ---------- Workouts ----------
 
-/**
- * A workout in a week: the one row Home and Plan share, so they always look the same.
- * Each screen adds its own extras: Home the day (before) and the gym note; Plan the Manual tag and the drag handle (after).
- */
+export const TILE = 72;
+
+/** A workout's square. Each type is one file in public/tiles, so a new design only means replacing that file. */
+export function Tile({ name }: { name: TileName }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={`/tiles/${name}.svg`} alt="" width={TILE} height={TILE} draggable={false} style={{ display: "block", flexShrink: 0, borderRadius: 4 }} />;
+}
+
+/** The dashed square for a day with nothing on it. */
+export function AddTile() {
+  return (
+    <span style={{ width: TILE, height: TILE, flexShrink: 0, borderRadius: 4, border: `1px dashed ${CONTROL_LINE}`, color: GREY, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <PlusIcon size={24} />
+    </span>
+  );
+}
+
+/** The three lines beside a tile: the day, the name, and how long. */
+export function RowText({ over, strong, title, sub, quiet }: { over: string; strong?: boolean; title: string; sub?: string; quiet?: boolean }) {
+  const clip: CSSProperties = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
+  return (
+    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center", gap: 4 }}>
+      <span style={{ ...TYPE.small, ...clip, color: strong ? INK : GREY }}>{over}</span>
+      <span style={{ ...TYPE.bodyMedium, ...clip, color: quiet ? GREY : INK }}>{title}</span>
+      {sub && <span style={{ ...TYPE.small, ...clip, color: GREY }}>{sub}</span>}
+    </span>
+  );
+}
+
+/** A workout in a week: the one row Home and Plan share, so they always look the same. Done ones are half faded. */
 export function WorkoutRow({
-  look,
+  tile,
+  over,
+  strong,
   title,
+  sub,
   done,
-  right,
-  before,
-  note,
-  noteDone,
-  tag,
-  pill,
   after,
-  valueWidth,
   href,
   style,
   ...rest
 }: {
-  look: Look;
+  tile: TileName;
+  /** The day: "Mon", "Sat · Next up", "Today · Thu 24". */
+  over: string;
+  /** Today's and the next workout's day is black instead of grey. */
+  strong?: boolean;
   title: string;
+  sub: string;
   done: boolean;
-  /** Minutes, or a short word ("Gym", "5K"). */
-  right: number | string;
-  before?: ReactNode;
-  note?: string;
-  noteDone?: boolean;
-  tag?: ReactNode;
-  pill?: string | null;
   after?: ReactNode;
-  /** Room kept for the value, so pills line up down the list. */
-  valueWidth?: number;
   href?: string;
 } & Omit<HTMLAttributes<HTMLElement>, "title">) {
-  const strike: CSSProperties = { textDecorationLine: done ? "line-through" : "none", textDecorationThickness: "1.5px" };
-  const clip: CSSProperties = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 };
   const body = (
     <>
-      <span style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "baseline", gap: 10 }}>
-        {before}
-        <span style={{ ...clip, ...strike, flexShrink: note ? 0 : 1, fontSize: 20, fontWeight: "var(--name-weight)", letterSpacing: "-0.02em" }}>{title}</span>
-        {note && <span style={{ ...clip, marginLeft: -5, fontSize: 12, fontWeight: 500, opacity: 0.75, textDecoration: noteDone ? "line-through" : undefined }}>{note}</span>}
-      </span>
-      <span style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-        {tag}
-        {pill && (
-          <Pill bg={look.color} color={look.pillText}>
-            {pill}
-          </Pill>
-        )}
-        <span style={{ minWidth: valueWidth, textAlign: "right", fontSize: typeof right === "number" ? 20 : 14, fontWeight: "var(--name-weight)", letterSpacing: "-0.02em" }}>
-          {right}
-          {typeof right === "number" && <span style={{ fontSize: 12, marginLeft: 2 }}>min</span>}
-        </span>
-      </span>
+      <Tile name={tile} />
+      <RowText over={over} strong={strong} title={title} sub={sub} />
       {after}
     </>
   );
-  const box: CSSProperties = {
-    display: "flex",
-    alignItems: "center",
-    gap: 10,
-    height: ROW.height,
-    padding: ROW.padding,
-    borderRadius: ROW.borderRadius,
-    background: look.tint,
-    color: INK,
-    opacity: done ? 0.5 : 1,
-    ...style,
-  };
+  const box: CSSProperties = { display: "flex", alignItems: "center", gap: 16, minHeight: TILE, color: INK, opacity: done ? 0.5 : 1, ...style };
+  const label = `${over}, ${title}, ${sub}${done ? ", done" : ""}`;
   return href ? (
-    <Link href={href} {...rest} style={box}>
+    <Link href={href} aria-label={label} {...rest} style={box}>
       {body}
     </Link>
   ) : (
-    <div {...rest} style={box}>
+    <div aria-label={label} {...rest} style={box}>
       {body}
     </div>
   );
 }
 
-/** The session from start to finish as thin ticks. */
-export function SessionScale({ session, marginTop = 24, animate = true }: { session: PlannedSession; marginTop?: number; animate?: boolean }) {
-  const { ticks, height, label } = buildTicks(session);
-  const step = 342 / ticks.length;
+const BAR = { tall: 80, mid: 32, low: 16 } as const;
+
+/** The session from start to finish as bars, with the minutes along the bottom. mini is the half-height one on Activities cards. */
+export function SessionGraph({ session, mini, animate = !mini }: { session: PlannedSession; mini?: boolean; animate?: boolean }) {
+  const g = graph(session);
+  const scale = mini ? 0.5 : 1;
+  const height = Math.max(...g.bars.map((b) => BAR[b.height])) * scale;
+  const tick: CSSProperties = { position: "absolute", top: 0, ...TYPE.tiny, color: GREY, whiteSpace: "nowrap" };
   return (
-    <svg viewBox={`0 0 342 ${height}`} width="100%" role="img" aria-label={`Session from start to finish: ${label}`} style={{ display: "block", marginTop }}>
-      {ticks.map((t, i) => (
-        <rect
-          key={i}
-          className={animate ? "tick" : undefined}
-          x={(i * step + (step - t.w) / 2).toFixed(2)}
-          y={height === 20 ? 0 : t.y}
-          width={t.w}
-          height={height === 20 ? 20 : t.h}
-          style={{ fill: t.fill, ...(animate ? { animationDelay: `${((i / ticks.length) * 0.7).toFixed(2)}s` } : {}) }}
-        />
-      ))}
-    </svg>
+    <div>
+      <div role="img" aria-label={`Session from start to finish: ${g.label}, ${g.total} minutes`} style={{ display: "flex", alignItems: "flex-end", gap: 2, height }}>
+        {g.bars.map((b, i) => (
+          <span
+            key={i}
+            className={animate ? "tick" : undefined}
+            style={{ flex: `${b.min} 0 0`, minWidth: 0, height: BAR[b.height] * scale, background: b.color, ...(animate && { animationDelay: `${((i / g.bars.length) * 0.5).toFixed(2)}s` }) }}
+          />
+        ))}
+      </div>
+      {!mini && (
+        <div aria-hidden="true" style={{ position: "relative", height: 21, marginTop: 4, borderTop: `1px dashed ${AXIS_LINE}` }}>
+          <span style={{ ...tick, top: 4, left: 0 }}>0</span>
+          {g.marks.map((m) => (
+            <span key={m} style={{ ...tick, top: 4, left: `${(m / g.total) * 100}%`, transform: "translateX(-50%)" }}>
+              {m}
+            </span>
+          ))}
+          <span style={{ ...tick, top: 4, right: 0 }}>{g.total}min</span>
+        </div>
+      )}
+    </div>
   );
 }
 
-/** Week / 16 week overview style switch. */
-export function Segmented<T extends string>({
-  options,
-  value,
-  onChange,
-  height = 36,
+/** The small round tick beside "Complete" on Home. */
+export function DoneMark({ look }: { look: Look }) {
+  return (
+    <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: 10, flexShrink: 0, background: look.color, color: look.onColor, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <CheckIcon size={12} stroke={2.6} />
+    </span>
+  );
+}
+
+// ---------- Buttons and fields ----------
+
+/** The app's buttons: primary (black), outline, danger (red outline) and text (a quiet link-like one). */
+export function Button({
+  kind = "primary",
+  children,
+  onClick,
+  disabled,
+  dim,
+  style,
 }: {
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (v: T) => void;
-  height?: number;
+  kind?: "primary" | "outline" | "danger" | "text";
+  children: ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+  /** Greyed while something runs, rather than because there's something left to fill in. */
+  dim?: boolean;
+  style?: CSSProperties;
 }) {
+  const look: CSSProperties = {
+    primary: disabled && !dim ? { border: 0, background: inkAlpha(0.12), color: inkAlpha(0.45) } : { border: 0, background: INK, color: "#FFFFFF" },
+    outline: { border: `1px solid ${CONTROL_LINE}`, background: "#FFFFFF", color: INK },
+    danger: { border: `1px solid ${DANGER}`, background: "#FFFFFF", color: DANGER },
+    text: { border: 0, background: "transparent", color: GREY },
+  }[kind];
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      style={{
+        ...(kind === "text" ? { ...TYPE.smallMedium, height: 44 } : { ...TYPE.bodyMedium, height: 56 }),
+        width: "100%",
+        flexShrink: 0,
+        padding: "0 16px",
+        borderRadius: 999,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        whiteSpace: "nowrap",
+        opacity: dim && disabled ? 0.5 : 1,
+        ...look,
+        ...style,
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+export const FIELD: CSSProperties = {
+  ...TYPE.body,
+  width: "100%",
+  height: 56,
+  flexShrink: 0,
+  padding: "0 16px",
+  border: 0,
+  borderRadius: 12,
+  background: SUBTLE,
+  color: INK,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: 16,
+};
+
+/** A grey box with its name on the left and what's typed on the right. */
+export function TextField({ label, unit, style, ...input }: { label: string; unit?: string } & InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label style={{ ...FIELD, cursor: "text" }}>
+      <span style={{ color: GREY, flexShrink: 0 }}>{label}</span>
+      <span style={{ flex: 1, minWidth: 0, display: "flex", justifyContent: "flex-end" }}>
+        <input {...input} style={{ ...TYPE.bodyMedium, flex: 1, width: "100%", minWidth: 0, border: 0, padding: 0, background: "transparent", color: INK, outline: "none", textAlign: "right", ...style }} />
+        {unit && <span style={{ ...TYPE.bodyMedium, flexShrink: 0, color: input.value ? INK : "var(--grey-2)" }}>{unit}</span>}
+      </span>
+    </label>
+  );
+}
+
+/** Switches like Week / 16 week overview. onGrey is the darker one for the grey Activities page. */
+export function Segmented<T extends string>({ options, value, onChange, onGrey }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; onGrey?: boolean }) {
   const index = Math.max(0, options.findIndex((o) => o.value === value));
   return (
-    <div style={{ position: "relative", display: "flex", padding: 3, borderRadius: 999, background: FIELD_BG }}>
+    <div style={{ position: "relative", display: "flex", flexShrink: 0, height: 44, padding: 4, borderRadius: 999, background: onGrey ? "var(--filter)" : SUBTLE }}>
       {/* The white pill slides to the chosen option. */}
       <span
         aria-hidden="true"
         className="seg-pill"
-        style={{
-          position: "absolute",
-          top: 3,
-          bottom: 3,
-          left: 3,
-          width: `calc((100% - 6px) / ${options.length})`,
-          borderRadius: 999,
-          background: "#FFFFFF",
-          transform: `translateX(${index * 100}%)`,
-        }}
+        style={{ position: "absolute", top: 4, bottom: 4, left: 4, width: `calc((100% - 8px) / ${options.length})`, borderRadius: 999, background: "#FFFFFF", transform: `translateX(${index * 100}%)` }}
       />
       {options.map((o) => {
         const on = o.value === value;
@@ -315,17 +378,7 @@ export function Segmented<T extends string>({
             type="button"
             aria-pressed={on}
             onClick={() => onChange(o.value)}
-            style={{
-              position: "relative",
-              flex: 1,
-              height,
-              border: 0,
-              borderRadius: 999,
-              background: "transparent",
-              color: on ? INK : GREY,
-              fontSize: 13,
-              fontWeight: on ? 600 : 500,
-            }}
+            style={{ ...TYPE.smallMedium, position: "relative", flex: 1, padding: 0, border: 0, borderRadius: 999, background: "transparent", color: on ? INK : GREY }}
           >
             {o.label}
           </button>
@@ -335,24 +388,26 @@ export function Segmented<T extends string>({
   );
 }
 
+// ---------- Header and footer ----------
+
 /**
- * The top of every screen (Home design of 22 Dec 2026): her initials in a grey circle, or a round back button
- * in the same grey, on the left, and the settings cog on the right (left off on Settings itself).
+ * The top of every screen: her initials in a grey circle, or a round back button, on the left, and the settings
+ * cog on the right (left off on Settings itself).
  */
 export function AppHeader({ onBack, cog = true }: { onBack?: () => void; cog?: boolean }) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 40, pointerEvents: "none" }}>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 40 }}>
       {onBack ? (
-        <button type="button" onClick={onBack} aria-label="Back" className="press" style={{ ...CIRCLE, color: INK, pointerEvents: "auto" }}>
-          <ChevronLeft size={22} />
+        <button type="button" onClick={onBack} aria-label="Back" className="press" style={CIRCLE}>
+          <ChevronLeft size={20} />
         </button>
       ) : (
-        <span aria-hidden="true" style={{ ...CIRCLE, fontSize: 14, fontWeight: 600 }}>
+        <span aria-hidden="true" style={CIRCLE}>
           LT
         </span>
       )}
       {cog && (
-        <Link href="/settings" aria-label="Settings" className="press" style={{ width: 40, height: 40, marginRight: -8, display: "flex", alignItems: "center", justifyContent: "center", color: INK, pointerEvents: "auto" }}>
+        <Link href="/settings" aria-label="Settings" className="press" style={{ width: 40, height: 40, marginRight: -8, display: "flex", alignItems: "center", justifyContent: "center", color: INK }}>
           <CogIcon size={24} />
         </Link>
       )}
@@ -361,40 +416,26 @@ export function AppHeader({ onBack, cog = true }: { onBack?: () => void; cog?: b
 }
 
 const CIRCLE: CSSProperties = {
+  ...TYPE.tinyMedium,
   width: 40,
   height: 40,
   borderRadius: 20,
   border: 0,
   padding: 0,
-  background: CHIP_BG,
-  color: GREY,
+  background: ROUND,
+  color: INK,
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
   flexShrink: 0,
 };
 
-/** Holds the header's room at the top of a screen. The header itself is drawn once, by the Shell, so it never redraws between screens. */
-export function HeaderSpace() {
-  return <div aria-hidden="true" style={{ height: 40, flexShrink: 0 }} />;
-}
-
-/** A screen's big heading ("Today", "Plan", "Wed 30 Dec"), under the header, with an optional grey note on the right. */
-export function PageTitle({ children, right, style }: { children: ReactNode; right?: ReactNode; style?: CSSProperties }) {
-  return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginTop: 16, ...style }}>
-      <h1 style={{ margin: 0, fontSize: 28, lineHeight: 1.1, fontWeight: 600, letterSpacing: "-0.035em" }}>{typeof children === "string" ? <Numbers>{children}</Numbers> : children}</h1>
-      {right && <span style={{ fontSize: 13, fontWeight: 500, color: GREY, whiteSpace: "nowrap" }}>{right}</span>}
-    </div>
-  );
-}
-
 const TABS = [
   {
     href: "/",
     label: "Home",
     icon: (on: boolean) => (
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={on ? 2 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={on ? 2.1 : 1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z" />
       </svg>
     ),
@@ -403,7 +444,7 @@ const TABS = [
     href: "/plan",
     label: "Plan",
     icon: (on: boolean) => (
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={on ? 2 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={on ? 2.1 : 1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
         <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
       </svg>
@@ -413,7 +454,7 @@ const TABS = [
     href: "/activities",
     label: "Activities",
     icon: (on: boolean) => (
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={on ? 2 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={on ? 2.1 : 1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M3 12.5h4l2.5-6 5 12 2.5-6H21" />
       </svg>
     ),
@@ -422,74 +463,55 @@ const TABS = [
     href: "/progress",
     label: "Progress",
     icon: (on: boolean) => (
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={on ? 2 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={on ? 2.1 : 1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M4 19h16M5 15l4.5-4.5 3.5 3 6-6.5M15 7h4v4" />
       </svg>
     ),
   },
 ];
 
-/** onTap runs when a tab for another screen is tapped, so the shell can show that screen's grey boxes at once. */
+/** Fixed to the bottom of every screen. onTap runs when a tab for another screen is tapped, so the shell can show that screen's grey boxes at once. */
 export function TabBar({ onTap }: { onTap?: (href: string) => void }) {
   const path = usePathname();
-  const current = path === "/" ? "/" : TABS.find((t) => t.href !== "/" && path.startsWith(t.href))?.href;
+  const tab = path === "/" ? "/" : TABS.find((t) => t.href !== "/" && path.startsWith(t.href))?.href;
+  // Workout and gym details keep the tab they were opened from. Settings has none.
+  const last = useRef("/");
+  useEffect(() => {
+    if (tab) last.current = tab;
+  }, [tab]);
+  const current = tab ?? (path.startsWith("/settings") ? undefined : last.current);
   // The tapped tab lights up at once, before its screen has arrived.
   const [tapped, setTapped] = useState<string | null>(null);
   useEffect(() => setTapped(null), [path]);
   const active = tapped ?? current;
   return (
-    <nav
-      aria-label="Main"
-      style={{
-        position: "fixed",
-        left: "50%",
-        // translate3d and willChange give the bar its own layer, so Safari doesn't redraw (and flicker) its blur when the page behind changes.
-        transform: "translate3d(-50%, 0, 0)",
-        willChange: "transform",
-        width: "calc(min(100vw, 430px) - 40px)",
-        bottom: "max(22px, env(safe-area-inset-bottom))",
-        zIndex: 20,
-        display: "grid",
-        gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))`,
-        padding: "6px 8px",
-        borderRadius: 28,
-        background: "rgba(255, 255, 255, 0.7)",
-        WebkitBackdropFilter: "blur(20px) saturate(180%)",
-        backdropFilter: "blur(20px) saturate(180%)",
-        border: `1px solid ${inkAlpha(0.08)}`,
-        boxShadow: `0 10px 30px ${inkAlpha(0.12)}`,
-      }}
-    >
-      {TABS.map((t) => {
-        const on = t.href === active;
-        return (
-          <Link
-            key={t.href}
-            href={t.href}
-            onClick={() => {
-              if (t.href !== current) setTapped(t.href);
-              if (t.href !== path) onTap?.(t.href);
-            }}
-            aria-current={on ? "page" : undefined}
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: 3,
-              padding: "6px 0",
-              color: on ? INK : GREY_2, // solid, so crossing lines in an icon don't show darker
-              fontSize: 11,
-              fontWeight: on ? 600 : 500,
-            }}
-          >
-            {t.icon(on)}
-            {t.label}
-          </Link>
-        );
-      })}
+    // translateZ gives the bar its own layer, so Safari doesn't redraw it when the page behind changes.
+    <nav aria-label="Main" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 20, background: "#FFFFFF", borderTop: `1px solid ${DIVIDER}`, transform: "translateZ(0)" }}>
+      <div style={{ display: "flex", maxWidth: 430, height: "calc(var(--nav-h) - 1px)", margin: "0 auto", padding: "0 8px var(--nav-gap)" }}>
+        {TABS.map((t) => {
+          const on = t.href === active;
+          return (
+            <Link
+              key={t.href}
+              href={t.href}
+              onClick={() => {
+                if (t.href !== current) setTapped(t.href);
+                if (t.href !== path) onTap?.(t.href);
+              }}
+              aria-current={on ? "page" : undefined}
+              style={{ ...TYPE.tinyMedium, flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "8px 0 4px", color: on ? INK : GREY }}
+            >
+              {t.icon(on)}
+              {t.label}
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }
+
+// ---------- Sheets ----------
 
 export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
   return (
@@ -509,17 +531,63 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
           maxWidth: 430,
           bottom: 0,
           background: "#FFFFFF",
-          borderRadius: "28px 28px 0 0",
-          padding: "12px 24px calc(34px + env(safe-area-inset-bottom))",
+          borderRadius: "16px 16px 0 0",
+          padding: "12px 24px calc(24px + env(safe-area-inset-bottom))",
           display: "flex",
           flexDirection: "column",
+          gap: 24,
           maxHeight: "92dvh",
           overflowY: "auto",
         }}
       >
-        <span aria-hidden="true" style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, background: inkAlpha(0.15) }} />
+        <span aria-hidden="true" style={{ alignSelf: "center", width: 40, height: 4, flexShrink: 0, borderRadius: 2, background: ROUND }} />
         {children}
       </section>
     </div>
+  );
+}
+
+/** The words at the top of a sheet: which workout and day, the question, and a line or two under it. note is the smaller kind. */
+export function SheetHead({ over, right, title, text, note }: { over?: ReactNode; right?: string; title: string; text?: string; note?: string }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      {over && (
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, color: GREY, ...TYPE.bodyMedium }}>
+          <span>{over}</span>
+          {right && <span style={{ ...TYPE.small, whiteSpace: "nowrap" }}>{right}</span>}
+        </div>
+      )}
+      <h2 style={{ margin: 0, ...TYPE.h24 }}>{title}</h2>
+      {text && <p style={{ margin: "4px 0 0", ...TYPE.body, color: GREY }}>{text}</p>}
+      {note && <p style={{ margin: 0, ...TYPE.small, color: GREY }}>{note}</p>}
+    </div>
+  );
+}
+
+/** Stacked buttons at the bottom of a sheet. */
+export function SheetButtons({ children }: { children: ReactNode }) {
+  return <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{children}</div>;
+}
+
+/** Asks before undoing or deleting. */
+export function ConfirmSheet({ over, right, title, text, action, onConfirm, onClose }: { over: string; right: string; title: string; text?: string; action: string; onConfirm: () => void; onClose: () => void }) {
+  return (
+    <Sheet label={title} onClose={onClose}>
+      <SheetHead over={over} right={right} title={title} text={text} />
+      <SheetButtons>
+        <Button
+          kind="danger"
+          onClick={() => {
+            onClose();
+            onConfirm();
+          }}
+        >
+          {action}
+        </Button>
+        <Button kind="text" onClick={onClose}>
+          Cancel
+        </Button>
+      </SheetButtons>
+    </Sheet>
   );
 }

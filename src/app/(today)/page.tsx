@@ -1,22 +1,22 @@
 "use client";
-// Home (Today tab): today's workout big, then this week as a list of rows.
+// Home: today's workout big, or what's done and what's up next, then this week as a list.
+// Workouts are ticked off on their own page, so everything here opens one.
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { GymSummary, gymKindLabel } from "@/components/GymParts";
-import { gymLine, musclesOf } from "@/lib/gym";
-import { useRunTick } from "@/components/LogRunSheet";
-import { BigNumber, HeaderSpace, HeroNumber, PageTitle, ROW, SessionScale, TickButton, WorkoutRow } from "@/components/ui";
-import { formatDay, todayNZ, upNextDay } from "@/lib/dates";
-import { weekOf } from "@/lib/plan";
-import { clock, km as formatKm, pace, runKm } from "@/lib/format";
+import { DoneMark, HeroName, HeroNumber, RowText, Section, SessionGraph, Stat, TYPE, Tile, TitleBlock, WorkoutRow } from "@/components/ui";
+import { dayName, todayNZ, upNextDay } from "@/lib/dates";
+import { clock, pace, runKm } from "@/lib/format";
+import { gymLine } from "@/lib/gym";
 import { howItWent } from "@/lib/howItWent";
-import { DIVIDER, GREY, INK, LOOKS, cells, headline, lookOf, minutes, ticketTitle, title } from "@/lib/session";
+import { weekOf } from "@/lib/plan";
+import { GREY, INK, LOOKS, cells, headline, lookOf, minutes, tileOf, title, type Look, type TileName } from "@/lib/session";
 import { useStore } from "@/lib/store";
-import type { GymSession, PlannedSession } from "@/lib/types";
-import { byDayOrder, daysOfWeek, weekCounts, weekKm } from "@/lib/week";
+import type { Activity, GymSession, PlannedSession } from "@/lib/types";
+import { byDayOrder, daysOfWeek, weekCounts } from "@/lib/week";
 
 export default function Home() {
-  const { sessions, gyms, activities, toggleGym } = useStore();
-  const { tick, sheet } = useRunTick();
+  const { sessions, gyms, activities } = useStore();
   const today = todayNZ();
   const week = weekOf(today);
 
@@ -25,7 +25,7 @@ export default function Home() {
   const heroRun = todayRuns.find((s) => s.status !== "done");
   const doneRuns = todayRuns.filter((s) => s.status === "done");
   const nextRun = sessions.filter((s) => s.date > today && s.status !== "done").sort(byDayOrder)[0];
-  // A done gym session shrinks to a "Complete" row, like a done run. While today's run is still to do it stays struck through under it.
+  // A done gym session moves up under "Complete", like a done run. While today's run is still to do it stays under it, half faded.
   const openGyms = todayGyms.filter((g) => !g.done);
   const doneGyms = heroRun ? [] : todayGyms.filter((g) => g.done);
   const anyDone = doneRuns.length > 0 || doneGyms.length > 0;
@@ -34,318 +34,204 @@ export default function Home() {
   const nextGym = gyms.filter((g) => g.date > today && !g.done).sort((a, b) => a.date.localeCompare(b.date))[0];
   const nextIsGym = nextGym && (!nextRun || nextGym.date < nextRun.date) ? nextGym : null;
 
-  // The week's "Next up" pill goes on the next workout, gym included, but only when nothing today still needs doing.
+  // The week's "Next up" goes on the next workout, gym included, but only when nothing today still needs doing.
   const todayOpen = Boolean(heroRun || openGyms.length);
-
-  // On a rest day, or once today's workout is done, "Up next" is the heading above the next workout, in place of "Today". The day starts the line under it.
-  const next = !heroRun && !gymHero ? (nextIsGym ?? nextRun ?? null) : null;
-
+  // Under what's done today, or with today's run: any gym session that isn't the big one.
+  const also = heroRun ? todayGyms : gymHero ? openGyms.slice(1) : openGyms;
+  const alsoRows = also.length > 0 && (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 40 }}>
+      {also.map((g) => (
+        <AlsoToday key={g.id} gym={g} />
+      ))}
+    </div>
+  );
+  const showNext = !heroRun && !gymHero;
+  const nothingLeft = showNext && !nextRun && !nextIsGym && !anyDone;
   const counts = weekCounts(week, sessions, gyms);
+
+  // The parts of the screen, top to bottom, so only the first goes without a band above it.
+  const parts: { key: string; label: string; body: ReactNode }[] = [];
+  if (anyDone || (showNext && also.length > 0)) {
+    parts.push({
+      key: "done",
+      label: "Done today",
+      body: (
+        <>
+          {anyDone && <Complete runs={doneRuns} gyms={doneGyms} activities={activities} />}
+          {!heroRun && !gymHero && alsoRows}
+        </>
+      ),
+    });
+  }
+  if (heroRun) parts.push({ key: "today", label: "Today’s session", body: <RunHero session={heroRun} extra={alsoRows} /> });
+  else if (gymHero) parts.push({ key: "today", label: "Today’s session", body: <GymHero gym={gymHero} extra={alsoRows} /> });
+  else if (nextIsGym) parts.push({ key: "next", label: "Next session", body: <GymHero gym={nextIsGym} day={upNextDay(nextIsGym.date, today)} /> });
+  else if (nextRun) parts.push({ key: "next", label: "Next session", body: <RunHero session={nextRun} day={upNextDay(nextRun.date, today)} /> });
+  if (nothingLeft) parts.push({ key: "over", label: "Today", body: <TitleBlock over="Today">That’s the plan done!</TitleBlock> });
 
   return (
     <main className="screen">
-      <HeaderSpace />
-      {(heroRun || gymHero || (!next && !anyDone)) && <PageTitle>Today</PageTitle>}
-
-      {doneRuns.map((s) => (
-        <CompleteRun key={s.id} session={s} />
+      {parts.map((p, i) => (
+        <Section key={p.key} label={p.label} first={i === 0} style={{ paddingTop: 32, paddingBottom: p.key === "done" || p.key === "over" ? 32 : 48 }}>
+          {p.body}
+        </Section>
       ))}
-      {doneGyms.map((g) => (
-        <CompleteGym key={g.id} gym={g} />
-      ))}
-
-      {heroRun ? (
-        <RunHero
-          session={heroRun}
-          onTick={() => tick(heroRun)}
-          extra={[...todayGyms.map((g) => <AlsoGym key={g.id} gym={g} onTick={() => toggleGym(g.id)} />)]}
-        />
-      ) : gymHero ? (
-        <GymHero gym={gymHero} onTick={() => toggleGym(gymHero.id)} others={openGyms.slice(1)} onTickOther={toggleGym} />
-      ) : (
-        <>
-          {openGyms.length > 0 && (
-            <div style={{ marginTop: 8 }}>
-              {openGyms.map((g) => (
-                <AlsoGym key={g.id} gym={g} onTick={() => toggleGym(g.id)} />
-              ))}
-            </div>
-          )}
-          {next && <PageTitle style={{ marginTop: 24 }}>Up next</PageTitle>}
-          {nextIsGym ? <GymHero gym={nextIsGym} day={upNextDay(nextIsGym.date, today)} /> : nextRun && <RunHero session={nextRun} day={upNextDay(nextRun.date, today)} />}
-          {!nextRun && !nextIsGym && !anyDone && (
-            <p style={{ marginTop: 30, fontSize: 22, fontWeight: "var(--display-weight)", letterSpacing: "-0.03em" }}>That’s the plan done.</p>
-          )}
-        </>
-      )}
-
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 600, marginTop: 34 }}>
-        <span>This week</span>
-        <span style={{ color: GREY, fontWeight: 500 }}>
-          {formatKm(weekKm(week, activities))}km&nbsp;&nbsp;•&nbsp;&nbsp;{counts.done} / {counts.total}
+      <Section label="This week">
+        <h2 style={{ margin: 0, ...TYPE.h20 }}>This week</h2>
+        <span style={{ ...TYPE.small, color: GREY, marginTop: 8 }}>
+          Workouts done: {counts.done} of {counts.total}
         </span>
-      </div>
-      <WeekStack week={week} today={today} showNext={!todayOpen} />
-      {sheet}
+        <WeekList week={week} today={today} showNext={!todayOpen} />
+      </Section>
     </main>
   );
 }
 
-/** "Saturday: Long run", the line under "Up next": the day regular, the name medium and darker. */
-function DayLine({ day, name, rest }: { day: string; name: string; rest?: string }) {
+/** "Saturday: Long run", the line under "Up next": the day in grey, the name in black. */
+function NextLine({ day, children }: { day?: string; children: ReactNode }) {
   return (
-    <span style={{ fontWeight: 400 }}>
-      {day} <span style={{ color: INK, fontWeight: 500 }}>{name}</span>
-      {rest}
-    </span>
+    <>
+      {day && <span style={{ color: GREY, fontWeight: 400 }}>{day} </span>}
+      {children}
+    </>
   );
 }
 
-/** Today's run with its tick, or (with a day and no onTick) the next one coming up. */
-function RunHero({
-  session,
-  day,
-  onTick,
-  extra,
-}: {
-  session: PlannedSession;
-  day?: string;
-  onTick?: () => void;
-  extra?: React.ReactNode[];
-}) {
-  const look = lookOf(session);
+/** Today's run, or (with a day) the next one coming up. */
+function RunHero({ session, day, extra }: { session: PlannedSession; day?: string; extra?: ReactNode }) {
   const h = headline(session);
   const c = cells(session);
-  const isLong = session.prescription.type === "long" || (session.prescription.type === "easy" && !session.prescription.strides);
   return (
-    <section aria-label={onTick ? "Today’s session" : "Next session"} style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>
-      <Link href={`/session/${session.id}`} style={{ display: "contents" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 500, color: GREY }}>
-          {day ? (
-            <DayLine day={day} name={title(session)} rest={session.source === "manual" ? " · Manual" : undefined} />
-          ) : (
-            <span>
-              {title(session)}
-              {session.source === "manual" && " · Manual"}
-            </span>
-          )}
-          <span>{minutes(session)}min</span>
+    <>
+      <Link href={`/session/${session.id}`} className="press" style={{ display: "block" }}>
+        <TitleBlock over={day ? "Up next" : "Today"}>
+          <NextLine day={day}>
+            {title(session)}
+            {session.source === "manual" && " · Manual"}
+          </NextLine>
+        </TitleBlock>
+        <HeroNumber value={h.big} unit={h.unit} />
+        <div style={{ display: "grid", gridTemplateColumns: c.columns, justifyContent: "start", columnGap: 20, margin: "28px 0 40px" }}>
+          {c.cells.map((cell, i) => (
+            <Stat key={i} value={`${cell.value}${cell.unit}`} label={cell.label} />
+          ))}
         </div>
+        <SessionGraph session={session} />
       </Link>
-      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginTop: 8 }}>
-        <Link href={`/session/${session.id}`}>
-          <HeroNumber value={h.big} unit={h.unit} />
-        </Link>
-        {onTick && <TickButton done={session.status === "done"} color={look.color} onClick={onTick} label={title(session).toLowerCase()} style={{ marginBottom: 6 }} />}
-      </div>
-      <SessionScale session={session} marginTop={isLong ? 20 : 24} />
-      <div style={{ display: "grid", gridTemplateColumns: c.columns, columnGap: 8, marginTop: 18, paddingBottom: 26, borderBottom: `1px solid ${DIVIDER}` }}>
-        {c.cells.map((cell, i) => (
-          <div key={i} style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
-            <BigNumber value={cell.value} unit={cell.unit} size={28} />
-            <span style={{ fontSize: 13, color: GREY }}>{cell.label}</span>
-          </div>
-        ))}
-      </div>
       {extra}
-    </section>
+    </>
   );
 }
 
-function AlsoGym({ gym, onTick }: { gym: GymSession; onTick: () => void }) {
+/** Today's gym session, or (with a day) the next one coming up. */
+function GymHero({ gym, day, extra }: { gym: GymSession; day?: string; extra?: ReactNode }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "24px 0 26px", borderBottom: `1px solid ${DIVIDER}` }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0, opacity: gym.done ? 0.5 : 1 }}>
-        <span style={{ fontSize: 13, color: GREY }}>
-          <span style={{ color: INK, fontWeight: 600 }}>Gym</span> · also today
-        </span>
-        <span style={{ fontSize: 26, lineHeight: 1.05, fontWeight: "var(--display-weight)", letterSpacing: "-0.035em", textDecoration: gym.done ? "line-through" : undefined }}>
-          {gym.name}
-        </span>
-      </div>
-      <TickButton done={gym.done} color={LOOKS.gym.color} onClick={onTick} label="gym" />
-    </div>
-  );
-}
-
-/** Today's gym session with its tick, or (with a day and no onTick) the next one coming up. */
-function GymHero({
-  gym,
-  day,
-  onTick,
-  others = [],
-  onTickOther,
-}: {
-  gym: GymSession;
-  day?: string;
-  onTick?: () => void;
-  others?: GymSession[];
-  onTickOther?: (id: string) => void;
-}) {
-  // Strength sessions with muscles picked: "Gym · strength" goes under the name. For classes and the rest it's above,
-  // and always when it's up next, as the day starts that line.
-  const plain = !day && !gym.is_class && musclesOf(gym).length > 0;
-  const kindLine = day ? (
-    <DayLine day={day} name={gym.is_class ? "Gym class" : "Gym"} />
-  ) : (
-    <span>
-      <span style={{ color: INK, fontWeight: 600 }}>Gym</span> · {gymKindLabel(gym)}
-    </span>
-  );
-  const name = (
-    <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginTop: plain ? 0 : 8 }}>
-      <Link href={`/gym/${gym.id}`} className="press" style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
-        <h2 style={{ margin: 0, minWidth: 0, fontSize: 54, lineHeight: 0.95, fontWeight: "var(--display-weight)", letterSpacing: "-0.055em" }}>{gym.name}</h2>
+    <>
+      <Link href={`/gym/${gym.id}`} className="press" style={{ display: "block" }}>
+        <TitleBlock over={day ? "Up next" : "Today"}>
+          <NextLine day={day}>{day ? (gym.is_class ? "Gym class" : "Gym") : `Gym · ${gymKindLabel(gym)}`}</NextLine>
+        </TitleBlock>
+        <HeroName>{gym.name}</HeroName>
+        <GymSummary gym={gym} />
       </Link>
-      {onTick && <TickButton done={gym.done} color={LOOKS.gym.color} onClick={onTick} label="gym" style={{ marginBottom: 4 }} />}
-    </div>
-  );
-  return (
-    <section aria-label={onTick ? "Today’s session" : "Next session"} style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>
-      {plain ? (
-        <>
-          {name}
-          <div style={{ fontSize: 13, fontWeight: 500, color: GREY, marginTop: 10 }}>{kindLine}</div>
-        </>
-      ) : (
-        <>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 500, color: GREY }}>
-            {kindLine}
-            {onTick && <span>No run today</span>}
-          </div>
-          {name}
-        </>
-      )}
-      <Link href={`/gym/${gym.id}`} aria-label={`Open ${gym.name}`} className="press" style={{ display: "block" }}>
-        <GymSummary gym={gym} marginTop={plain ? 14 : 18} />
-      </Link>
-      <div style={{ marginTop: 26, borderBottom: `1px solid ${DIVIDER}` }} />
-      {others.map((g) => (
-        <AlsoGym key={g.id} gym={g} onTick={() => onTickOther?.(g.id)} />
-      ))}
-    </section>
+      {extra}
+    </>
   );
 }
 
-function CompleteRun({ session }: { session: PlannedSession }) {
-  const { activities } = useStore();
-  const look = lookOf(session);
-  const h = headline(session);
-  // Design 08: "5:24/km avg · 38:20 · blocks on target", with the distance on the right.
-  const a = activities.find((x) => x.planned_session_id === session.id) ?? null;
-  const went = a ? howItWent(session, a) : null;
-  const line = [a?.avg_pace_s_per_km ? `${pace(a.avg_pace_s_per_km)}/km avg` : "", a?.time_s ? clock(a.time_s) : "", went?.short ?? ""].filter(Boolean).join(" · ");
+function AlsoToday({ gym }: { gym: GymSession }) {
   return (
-    <CompleteRow
-      href={`/session/${session.id}`}
-      look={look}
-      name={title(session)}
-      detail={`${h.big}${h.unit ?? ""}`}
-      line={line}
-      right={a?.distance_km ? `${runKm(a.distance_km)}km` : undefined}
-    />
-  );
-}
-
-/** "Pull Gym" with what it worked under it, or for a class its time and place. */
-function CompleteGym({ gym }: { gym: GymSession }) {
-  return <CompleteRow href={`/gym/${gym.id}`} look={LOOKS.gym} name={gym.name} detail="Gym" line={gymLine(gym)} />;
-}
-
-/** A finished workout, small, at the top of Home. */
-function CompleteRow({ href, look, name, detail, line, right }: { href: string; look: typeof LOOKS.gym; name: string; detail: string; line: string; right?: string }) {
-  return (
-    <Link
-      href={href}
-      aria-label={`${name}, complete`}
-      className="press"
-      style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 32, paddingBottom: 30, borderBottom: `1px solid ${DIVIDER}` }}
-    >
-      <span style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
-        <span style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
-          <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: look.color === LOOKS.easy.color ? "#4B57E8" : look.color }}>
-            <span style={{ width: 18, height: 18, borderRadius: 9, background: look.color, color: look.pillText, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M5 12.5l4.5 4.5L19 7.5" />
-              </svg>
-            </span>
-            Complete
-          </span>
-          <span style={{ fontSize: 20, lineHeight: 1.2, fontWeight: "var(--name-weight)", letterSpacing: "-0.02em" }}>
-            {name} <span style={{ color: GREY }}>{detail}</span>
-          </span>
-          {line && <span style={{ fontSize: 13, color: GREY }}>{line}</span>}
-        </span>
-        {right && <span style={{ fontSize: 16, fontWeight: 500, paddingBottom: 3, flexShrink: 0 }}>{right}</span>}
-      </span>
+    <Link href={`/gym/${gym.id}`} className="press" aria-label={`Also today, ${gym.name}${gym.done ? ", done" : ""}`} style={{ display: "flex", alignItems: "center", gap: 16, opacity: gym.done ? 0.5 : 1 }}>
+      <Tile name="gym" />
+      <RowText over="Also today" title={gym.name} sub={gym.is_class ? gymLine(gym) || "Gym" : "Gym"} />
     </Link>
   );
 }
 
-/** This week as rows, one per run; a gym on the same day rides along as "+ name". */
-function WeekStack({ week, today, showNext }: { week: number; today: string; showNext: boolean }) {
+/** What's done today, small, at the top of Home. Several share one "Complete". */
+function Complete({ runs, gyms, activities }: { runs: PlannedSession[]; gyms: GymSession[]; activities: Activity[] }) {
+  const only = runs.length + gyms.length === 1;
+  const run = runs[0];
+  const activityOf = (s: PlannedSession) => activities.find((x) => x.planned_session_id === s.id) ?? null;
+  // One workout gets its verdict beside "Complete" and the tick in its colour.
+  const a = only && run ? activityOf(run) : null;
+  const short = a && run ? (howItWent(run, a)?.short ?? "") : "";
+  const look: Look = only && run ? lookOf(run) : LOOKS.gym;
+  const raceRun = runs.find((s) => s.slot === "race");
+  const race = raceRun ? activityOf(raceRun) : null;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 8, ...TYPE.bodyMedium, color: GREY }}>
+        <DoneMark look={look} />
+        Complete{short && ` · ${short}`}
+      </span>
+      {runs.map((s) => {
+        const h = headline(s);
+        return <CompleteLine key={s.id} href={`/session/${s.id}`} name={title(s)} detail={`${h.big}${h.unit}`} />;
+      })}
+      {gyms.map((g) => (
+        <CompleteLine key={g.id} href={`/gym/${g.id}`} name={g.name} detail="Gym" line={gymLine(g)} />
+      ))}
+      {race?.distance_km && race.time_s && race.avg_pace_s_per_km && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", marginTop: 24 }}>
+          <Stat value={`${runKm(race.distance_km)}km`} label="Distance" />
+          <Stat value={clock(race.time_s)} label="Time" />
+          <Stat value={pace(race.avg_pace_s_per_km)} label="Avg pace" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CompleteLine({ href, name, detail, line }: { href: string; name: string; detail: string; line?: string }) {
+  return (
+    <Link href={href} aria-label={`${name}, complete`} className="press" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      <span style={TYPE.h20}>
+        {name} <span style={{ color: GREY, fontWeight: 400 }}>{detail}</span>
+      </span>
+      {line && <span style={{ ...TYPE.small, color: GREY }}>{line}</span>}
+    </Link>
+  );
+}
+
+/** This week, one row per run; a gym session on the same day rides along as "then Push at the gym". */
+function WeekList({ week, today, showNext }: { week: number; today: string; showNext: boolean }) {
   const { sessions, gyms } = useStore();
-  const days = daysOfWeek(week, sessions, gyms);
-  type T = { key: string; date: string; title: string; extra?: string; extraDone?: boolean; done: boolean; look: typeof LOOKS.gym; right: number | string; href: string; isToday: boolean };
-  const tickets: T[] = [];
-  for (const d of days) {
+  const rows: { key: string; date: string; title: string; sub: string; done: boolean; tile: TileName; href: string }[] = [];
+  for (const d of daysOfWeek(week, sessions, gyms)) {
     d.runs.forEach((s, i) => {
-      const g = i === 0 ? d.gyms : [];
-      tickets.push({
-        key: s.id,
-        date: d.date,
-        title: ticketTitle(s),
-        extra: g.length ? `+ ${g.map((x) => x.name).join(", ")}` : undefined,
-        extraDone: g.length ? g.every((x) => x.done) : undefined,
-        done: s.status === "done",
-        look: lookOf(s),
-        right: s.slot === "race" ? "5K" : minutes(s),
-        href: `/session/${s.id}`,
-        isToday: d.date === today,
-      });
+      const time = s.slot === "race" ? "5K" : `${minutes(s)}min`;
+      const g = i === 0 ? d.gyms.map((x) => x.name).join(" and ") : "";
+      rows.push({ key: s.id, date: d.date, title: title(s), sub: g ? `${time}, then ${g} at the gym` : time, done: s.status === "done", tile: tileOf(s), href: `/session/${s.id}` });
     });
-    if (!d.runs.length) {
-      d.gyms.forEach((g) =>
-        tickets.push({
-          key: g.id,
-          date: d.date,
-          title: g.name,
-          done: g.done,
-          look: LOOKS.gym,
-          right: "Gym",
-          href: `/gym/${g.id}`,
-          isToday: d.date === today,
-        }),
-      );
-    }
+    if (!d.runs.length) d.gyms.forEach((g) => rows.push({ key: g.id, date: d.date, title: g.name, sub: "Gym", done: g.done, tile: "gym", href: `/gym/${g.id}` }));
   }
 
   // The next workout after today that isn't done, run or gym.
-  const nextKey = showNext ? tickets.find((t) => t.date > today && !t.done)?.key : undefined;
+  const nextKey = showNext ? rows.find((t) => t.date > today && !t.done)?.key : undefined;
 
-  if (!tickets.length) {
-    return <p style={{ fontSize: 14, color: GREY, marginTop: 14 }}>Nothing planned this week.</p>;
-  }
+  if (!rows.length) return <p style={{ ...TYPE.small, color: GREY, margin: "24px 0 0" }}>Nothing planned this week.</p>;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: ROW.gap, marginTop: 14 }}>
-      {tickets.map((t, i) => (
-        <WorkoutRow
-          key={t.key}
-          href={t.href}
-          className="strip press"
-          look={t.look}
-          title={t.title}
-          done={t.done}
-          right={t.right}
-          note={t.extra}
-          noteDone={t.extraDone}
-          pill={t.isToday && !t.done ? "Today" : t.key === nextKey ? "Next up" : null}
-          valueWidth={60}
-          before={<span style={{ fontSize: 12, fontWeight: 500, width: 28, flexShrink: 0 }}>{formatDay(t.date).slice(0, 3)}</span>}
-          style={{ animationDelay: `${(0.15 + i * 0.06).toFixed(2)}s` }}
-        />
-      ))}
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 24, color: INK }}>
+      {rows.map((t, i) => {
+        const isToday = t.date === today;
+        const next = t.key === nextKey;
+        return (
+          <WorkoutRow
+            key={t.key}
+            href={t.href}
+            className="strip press"
+            tile={t.tile}
+            over={isToday ? "Today" : `${dayName(t.date)}${next ? " · Next up" : ""}`}
+            strong={isToday || next}
+            title={t.title}
+            sub={t.sub}
+            done={t.done}
+            style={{ animationDelay: `${(0.1 + i * 0.05).toFixed(2)}s` }}
+          />
+        );
+      })}
     </div>
   );
 }

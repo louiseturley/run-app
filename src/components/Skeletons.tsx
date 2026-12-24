@@ -1,38 +1,50 @@
 "use client";
-// Loading screens for each tab: the screen's real heading, with grey boxes standing in for the rest.
+// Loading screens for each tab: grey boxes the size and place of what's coming. The header and footer are the real ones.
 // Shown only when a tapped screen is slow to arrive (useGreyBoxes), so a slow tap never looks like a missed one.
+import type { CSSProperties, ReactNode } from "react";
 import { PlanHeader } from "./PlanHeader";
-import { HeaderSpace, ROW } from "./ui";
-import { DIVIDER, CARD_BG } from "@/lib/session";
+import { PinnedTabs } from "./PinnedTabs";
+import { Section, Segmented, TILE } from "./ui";
+import { DIVIDER, SUBTLE } from "@/lib/session";
 
-export function Box({ w, h, r = 6, style }: { w: number | string; h: number; r?: number; style?: React.CSSProperties }) {
-  return <span className="skeleton" style={{ display: "block", width: w, height: h, borderRadius: r, flexShrink: 0, ...style }} />;
+export function Box({ w, h, style }: { w: number | string; h: number; style?: CSSProperties }) {
+  return <span className="skeleton" style={{ display: "block", width: w, maxWidth: "100%", height: h, borderRadius: 4, flexShrink: 0, ...style }} />;
+}
+
+const Col = ({ gap = 4, children, style }: { gap?: number; children: ReactNode; style?: CSSProperties }) => <div style={{ display: "flex", flexDirection: "column", gap, ...style }}>{children}</div>;
+const Between = ({ children, style }: { children: ReactNode; style?: CSSProperties }) => <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", ...style }}>{children}</div>;
+
+/** Tiles with three lines beside them, as on Home and in the week view. */
+export function TileRows({ widths }: { widths: number[] }) {
+  return (
+    <Col gap={16}>
+      {widths.map((w, i) => (
+        <div key={i} style={{ display: "flex", gap: 16 }}>
+          <Box w={TILE} h={TILE} />
+          <Col>
+            <Box w={48} h={20} />
+            <Box w={w} h={24} />
+            <Box w={40} h={20} />
+          </Col>
+        </div>
+      ))}
+    </Col>
+  );
 }
 
 /** The week view's content, below the Plan switch. */
 export function PlanWeekBody() {
   return (
-    <div aria-busy="true" aria-label="Loading" style={{ display: "contents" }}>
-      <div style={{ height: 44, marginTop: 20, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }}>
-        <Box w={130} h={24} r={8} />
-        <Box w={120} h={11} />
-      </div>
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 20 }}>
-        <Box w={80} h={13} />
-        <Box w={90} h={13} />
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", marginTop: 14 }}>
-        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-          <div key={i} style={{ display: "flex", gap: 10, padding: "8px 0", borderTop: `1px solid ${DIVIDER}` }}>
-            <div style={{ width: 40, display: "flex", flexDirection: "column", gap: 6, paddingTop: 10 }}>
-              <Box w={28} h={12} />
-              <Box w={18} h={10} />
-            </div>
-            <Box w="100%" h={ROW.height} r={ROW.borderRadius} style={{ flex: 1 }} />
-          </div>
-        ))}
-        <div style={{ borderTop: `1px solid ${DIVIDER}` }} />
-      </div>
+    <div aria-busy="true" aria-label="Loading" style={{ padding: "12px 24px 48px" }}>
+      <Col style={{ alignItems: "center" }}>
+        <Box w={96} h={24} />
+        <Box w={128} h={20} />
+      </Col>
+      <Between style={{ margin: "24px 0 22px" }}>
+        <Box w={80} h={20} />
+        <Box w={104} h={20} />
+      </Between>
+      <TileRows widths={[72, 40, 80, 112, 48, 72, 40]} />
     </div>
   );
 }
@@ -40,16 +52,25 @@ export function PlanWeekBody() {
 /** The 16 week overview's content, below the Plan switch. */
 export function PlanAllBody() {
   return (
-    <div aria-busy="true" aria-label="Loading" style={{ display: "contents" }}>
-      <Box w={180} h={14} style={{ marginTop: 32 }} />
-      <div style={{ display: "flex", flexDirection: "column", marginTop: 12 }}>
-        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-          <div key={i} style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 64, borderTop: `1px solid ${DIVIDER}` }}>
-            <Box w={i % 2 ? 110 : 140} h={15} />
-            <Box w={44} h={15} style={{ marginLeft: "auto" }} />
-          </div>
-        ))}
-      </div>
+    <div aria-busy="true" aria-label="Loading">
+      {[0, 1].map((w) => (
+        <div key={w} style={{ padding: w ? "32px 24px" : "12px 24px 32px", borderTop: w ? `4px solid ${SUBTLE}` : 0 }}>
+          <Col style={{ marginBottom: 24 }}>
+            <Box w={72} h={24} />
+            <Box w={160} h={20} />
+          </Col>
+          {[72, 40, 80, 112, 48, 72].map((n, i) => (
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 16, padding: "16px 0", borderTop: i ? `1px solid ${SUBTLE}` : 0 }}>
+              <Box w={48} h={20} style={{ marginRight: 12 }} />
+              <Col style={{ flex: 1 }}>
+                <Box w={n} h={20} />
+                <Box w={n + 48} h={20} />
+              </Col>
+              <Box w={40} h={20} />
+            </div>
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
@@ -66,28 +87,41 @@ export function PlanWeekLoading() {
 
 export function ActivitiesLoading() {
   return (
-    <main className="screen" aria-busy="true" aria-label="Loading">
-      <HeaderSpace />
-      <Box w="100%" h={36} r={999} style={{ marginTop: 18 }} />
-      <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 14 }}>
-        {[0, 1, 2].map((i) => (
-          <div key={i} style={{ display: "flex", flexDirection: "column", padding: 18, borderRadius: 22, background: CARD_BG }}>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <Box w={130} h={12} />
-              <Box w={60} h={12} />
-            </div>
-            <Box w={i === 1 ? 120 : 170} h={26} r={8} style={{ marginTop: 12 }} />
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginTop: 16 }}>
+    <main className="screen" aria-busy="true" aria-label="Loading" style={{ background: SUBTLE }}>
+      <PinnedTabs background={SUBTLE}>
+        <Segmented
+          onGrey
+          options={[
+            { value: "all", label: "All" },
+            { value: "runs", label: "Runs" },
+            { value: "gym", label: "Gym" },
+          ]}
+          value="all"
+          onChange={() => {}}
+        />
+      </PinnedTabs>
+      <Col gap={16} style={{ padding: "8px 24px 24px" }}>
+        {[120, 96, 144].map((w, i) => (
+          <Col key={i} gap={16} style={{ padding: 20, borderRadius: 8, background: "#FFFFFF" }}>
+            <Col>
+              <Between>
+                <Box w={88} h={20} />
+                <Box w={72} h={20} />
+              </Between>
+              <Box w={w} h={24} />
+            </Col>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
               {[0, 1, 2].map((j) => (
-                <div key={j} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  <Box w={56} h={20} />
-                  <Box w={48} h={10} />
-                </div>
+                <Col key={j}>
+                  <Box w={56} h={22} />
+                  <Box w={48} h={18} />
+                </Col>
               ))}
             </div>
-          </div>
+            <Box w="100%" h={40} />
+          </Col>
         ))}
-      </div>
+      </Col>
     </main>
   );
 }
@@ -95,23 +129,41 @@ export function ActivitiesLoading() {
 export function ProgressLoading() {
   return (
     <main className="screen" aria-busy="true" aria-label="Loading">
-      <HeaderSpace />
-      <Box w={120} h={12} style={{ marginTop: 26 }} />
-      <Box w={220} h={40} r={8} style={{ marginTop: 14 }} />
-      <Box w="100%" h={14} style={{ marginTop: 16 }} />
-      <Box w="70%" h={14} style={{ marginTop: 8 }} />
-      <Box w="100%" h={88} r={8} style={{ marginTop: 40 }} />
-      <div style={{ marginTop: 40, borderTop: `1px solid ${DIVIDER}` }}>
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: 64, borderBottom: `1px solid ${DIVIDER}` }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <Box w={100} h={14} />
-              <Box w={150} h={10} />
-            </div>
-            <Box w={40} h={14} />
-          </div>
-        ))}
-      </div>
+      <Section first>
+        <Between>
+          <Box w={112} h={24} />
+          <Box w={48} h={20} />
+        </Between>
+        <Box w={136} h={40} style={{ marginTop: 4 }} />
+        <Col gap={8} style={{ marginTop: 16 }}>
+          <Box w="100%" h={24} />
+          <Box w="100%" h={24} />
+          <Box w={176} h={24} />
+        </Col>
+        <Between style={{ marginTop: 40 }}>
+          <Box w={56} h={20} />
+          <Box w={88} h={20} />
+        </Between>
+        <Box w="100%" h={88} style={{ marginTop: 12 }} />
+        <Box w={216} h={20} style={{ marginTop: 12 }} />
+      </Section>
+      <Section>
+        <Between>
+          <Box w={72} h={24} />
+          <Box w={48} h={20} />
+        </Between>
+        <div style={{ marginTop: 8 }}>
+          {[80, 72, 88, 80, 104].map((w, i) => (
+            <Between key={i} style={{ padding: "16px 0", borderTop: i ? `1px solid ${DIVIDER}` : 0 }}>
+              <Col>
+                <Box w={w} h={22} />
+                <Box w={w + 80} h={18} />
+              </Col>
+              <Box w={40} h={24} />
+            </Between>
+          ))}
+        </div>
+      </Section>
     </main>
   );
 }

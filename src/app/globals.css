@@ -6,6 +6,7 @@
 
 html,
 body {
+  -webkit-font-smoothing: antialiased; /* so a computer draws text as light as the phone does */
   margin: 0;
   background: #ffffff;
   color: var(--ink);
@@ -26,11 +27,7 @@ a {
 button,
 input {
   font-family: inherit;
-}
-
-/* Any number shown at 22px or bigger. Use BigNumber or Numbers (src/components/ui.tsx) rather than this directly. */
-.num {
-  font-family: var(--font-display);
+  letter-spacing: inherit;
 }
 
 button {
@@ -39,39 +36,52 @@ button {
   user-select: none;
 }
 
-/* Space above the top bar. iOS fades the top of Home Screen apps to white under the
-   clock and battery, so the top bar sits below that fade. */
+/* The look, set once here from the Figma designs (rules in designs/README.md). Screens use INK, GREY, inkAlpha() and the
+   rest from src/lib/session.ts, never a colour or font of their own: src/lib/look.test.ts checks. */
 :root {
-  /* The look, set once here (rules in designs/README.md). Screens use INK, GREY, inkAlpha() and the rest from
-     src/lib/session.ts, never a colour or font of their own: src/lib/look.test.ts checks. */
-  --ink-rgb: 22, 22, 22;
-  --ink: rgb(var(--ink-rgb)); /* #161616 */
-  --grey: #5e5e5e;
-  --grey-2: #909090; /* lighter: tabs that aren't open */
-  --line: rgba(var(--ink-rgb), 0.1);
-  --chip-bg: #efefef; /* LT circle, back button, loading boxes */
-  --field-bg: #f2f2f2; /* switches and boxes to fill in */
-  --card-bg: #f4f4f4; /* Activities and Settings cards */
+  --font-text: var(--font-inter), "Inter", system-ui, sans-serif;
+
+  --ink-rgb: 17, 17, 17;
+  --ink: rgb(var(--ink-rgb)); /* #111111 */
+  --grey: #6b6b6b;
+  --grey-2: #909090; /* lighter: placeholders */
+  --danger: #b3261e; /* delete and errors */
+
+  --subtle: #f5f5f5; /* header, Activities page, fields, chips, loading boxes, and the 4px bands between sections */
+  --filter: #ebebeb; /* the All / Runs / Gym switch, on the grey Activities page */
+  --round: #dddddd; /* LT circle, back button, sheet handle */
   --switch-off: #cccccc;
-  /* Words are Inter Tight. Numbers at 22px and up are Inter (.num, below). */
-  --font-text: var(--font-inter-tight), "Inter Tight", system-ui, sans-serif;
-  --font-display: var(--font-inter), "Inter", system-ui, sans-serif;
-  /* Session colours (LOOKS in src/lib/session.ts). Phones get them a touch stronger, below. */
-  --interval: #00c9b7;
-  --interval-tint: #bef5ed;
-  --quality: #4b57e8;
-  --quality-tint: #d3d8ff;
+  --line: #e5e5e5; /* dividers, and the lines on the header and footer */
+  --line-control: #d2d2d2; /* outlined buttons, chips and boxes to fill in */
+  --line-axis: #bdbdbd; /* dashed line under the session graph */
+
+  /* Session colours (LOOKS in src/lib/session.ts). Pale ones are the bars in Splits. */
+  --quality: #00c9b7; /* intervals, threshold, tempo, goal pace, time trials */
+  --quality-pale: #99e9e2;
   --easy: #8f98ff;
-  --easy-tint: #e8eaff;
-  --long: #a4ec3f;
-  --long-tint: #e1fab9;
-  --gym-tint: #ebeee5; /* gym and race */
-  --gym-dot: #8a938f;
-  /* Workout names and times in the week rows (Home and Plan). */
-  --name-weight: 500;
-  /* Display type: anything 22px and up (headlines, big numbers, card titles, stat values). Screen headings are 600. */
-  --display-weight: 500;
+  --easy-pale: #d2d6ff;
+  --easy-text: #4b57e8; /* words in the easy colour, which is too light to read */
+  --long: #a3ee39;
+  --long-pale: #dbf8b0;
+  --dark: #1a1a1a; /* gym and race */
+  --dark-pale: #a3a3a3;
+  --rest: #d9d9d9; /* warm ups, jogs and cool downs */
+  --better: #00a896; /* the up arrow in Progress */
+
+  /* Phase colours: the Progress distance bars. */
+  --phase-foundation: #8f98ff;
+  --phase-build: #00c9b7;
+  --phase-specific: #4b57e8;
+  --phase-down: #d9d9d9;
+  --phase-taper: #c2f95a;
+
+  /* Space above the header's buttons. iOS fades the top of Home Screen apps under the clock and battery,
+     so they sit below that fade. */
   --top-gap: calc(env(safe-area-inset-top) + 34px);
+  /* The header and footer are fixed on every screen; .screen holds their room. */
+  --header-h: calc(var(--top-gap) + 59px);
+  --nav-gap: max(24px, env(safe-area-inset-bottom));
+  --nav-h: calc(var(--nav-gap) + 60px);
 }
 
 /* Pressing anything shows straight away, so a screen that takes a moment to load never looks
@@ -93,15 +103,21 @@ button:not(:disabled):active,
   transform: scale(0.98);
 }
 
-/* One phone-width column, centred on bigger screens. */
+/* One phone-width column, centred on bigger screens. Sections run edge to edge and hold their own side padding. */
 .screen {
   position: relative;
   max-width: 430px;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: var(--top-gap) 24px 130px;
+  padding: var(--header-h) 0 var(--nav-h);
   display: flex;
   flex-direction: column;
+}
+
+/* Boxes to fill in: the placeholder is lighter than what's typed. */
+input::placeholder {
+  color: var(--grey-2);
+  opacity: 1;
 }
 
 .strip {
@@ -120,7 +136,6 @@ button:not(:disabled):active,
 }
 
 .tick {
-  transform-box: fill-box;
   transform-origin: 50% 100%;
   animation: rise 0.5s ease-out both;
 }
@@ -181,7 +196,7 @@ button:not(:disabled):active,
 
 /* Grey boxes standing in for words while a screen loads. */
 .skeleton {
-  background: var(--chip-bg);
+  background: var(--subtle);
   animation: skeleton 1.2s ease-in-out infinite;
 }
 @keyframes skeleton {
@@ -237,18 +252,4 @@ button:not(:disabled):active,
 }
 @media (prefers-reduced-motion: reduce) {
   .boxes-in > * { animation: none; }
-}
-
-/* Phones (touch screens) show colour lighter than a desktop screen, so the session colours are a touch stronger. */
-@media (hover: none) and (pointer: coarse) {
-  :root {
-    --interval: #00c5b4;
-    --interval-tint: #b4f8ee;
-    --quality: #3e4bee;
-    --quality-tint: #c4caff;
-    --easy: #8791ff;
-    --easy-tint: #d9dcff;
-    --long: #a3ee39;
-    --long-tint: #dffcaf;
-  }
 }

@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { PinnedTabs } from "@/components/PinnedTabs";
-import { BigNumber, HeaderSpace, Numbers, Segmented, SessionScale } from "@/components/ui";
+import { Segmented, SessionGraph, Stat, TYPE } from "@/components/ui";
 import { formatDay, todayNZ } from "@/lib/dates";
 import { clock, pace, runKm } from "@/lib/format";
 import { gymLine } from "@/lib/gym";
-import { GREY, INK, headline, isQuality, shoeOf, title, CARD_BG } from "@/lib/session";
+import { GREY, INK, SUBTLE, headline, isQuality, shoeOf, title } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { Activity, GymSession, PlannedSession } from "@/lib/types";
 import { byDayOrder } from "@/lib/week";
@@ -31,17 +31,14 @@ export default function Activities() {
 
   if (nothingYet) {
     return (
-      <main className="screen">
-        <HeaderSpace />
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 10, paddingBottom: 80 }}>
-          <span style={{ fontSize: 30, lineHeight: 1.1, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em" }}>Nothing here yet</span>
-          <span style={{ fontSize: 15, lineHeight: 1.45, color: GREY }}>
-            Tick off your first workout and it’ll show up here, with your distance, pace and how it went.
-          </span>
+      <main className="screen" style={{ background: SUBTLE }}>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 8, padding: 24 }}>
+          <h1 style={{ margin: 0, ...TYPE.h24 }}>Nothing here yet</h1>
+          <span style={{ ...TYPE.body, color: GREY }}>Tick off your first workout and it’ll show up here, with your distance, pace and how it went.</span>
           {firstUp && (
-            <span style={{ fontSize: 14, marginTop: 10 }}>
+            <span style={{ ...TYPE.small, marginTop: 8 }}>
               First up:{" "}
-              <span style={{ fontWeight: 600 }}>
+              <span style={{ fontWeight: 500 }}>
                 {title(firstUp)}, {formatDay(firstUp.date)}
               </span>
             </span>
@@ -52,9 +49,10 @@ export default function Activities() {
   }
 
   return (
-    <main className="screen">
-      <PinnedTabs>
+    <main className="screen" style={{ background: SUBTLE }}>
+      <PinnedTabs background={SUBTLE}>
         <Segmented
+          onGrey
           options={[
             { value: "all", label: "All" },
             { value: "runs", label: "Runs" },
@@ -68,80 +66,61 @@ export default function Activities() {
           }}
         />
       </PinnedTabs>
-      <ol style={{ listStyle: "none", margin: "2px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+      <ol style={{ listStyle: "none", margin: 0, padding: "8px 24px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
         {items.map((it) => (it.gym ? <GymCard key={it.gym.id} gym={it.gym} /> : <RunCard key={it.run!.id} run={it.run!} activity={activities.find((a) => a.planned_session_id === it.run!.id) ?? null} />))}
       </ol>
       {items.length === 0 && (
-        <p style={{ fontSize: 15, color: GREY, marginTop: 24 }}>{filter === "gym" ? "No gym sessions ticked off yet." : "No runs ticked off yet."}</p>
+        <p style={{ ...TYPE.body, color: GREY, margin: "-24px 24px 0" }}>{filter === "gym" ? "No gym sessions ticked off yet." : "No runs ticked off yet."}</p>
       )}
     </main>
   );
 }
 
-const card: React.CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-  padding: 18,
-  borderRadius: 22,
-  background: CARD_BG,
-  color: INK,
-};
+const card: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 16, padding: 20, borderRadius: 8, background: "#FFFFFF", color: INK };
 
-function CardTop({ label, date }: { label: string; date: string }) {
+function CardTop({ label, date, name, line }: { label: string; date: string; name: string; line?: string }) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13, color: GREY }}>
-      <span>{label}</span>
-      <span>{formatDay(date)}</span>
+    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, ...TYPE.small, color: GREY }}>
+        <span>{label}</span>
+        <span>{formatDay(date)}</span>
+      </div>
+      <span style={{ ...TYPE.h20, overflowWrap: "anywhere" }}>{name}</span>
+      {line && <span style={{ ...TYPE.small, color: GREY }}>{line}</span>}
     </div>
   );
 }
 
-function kindLabel(s: PlannedSession): string {
-  if (s.source === "manual") return "Run";
-  const t = title(s);
-  return t === "Easy + strides" ? "Easy" : t;
+/** Above the name: "2×8min · Evo SL", "Superblast", or "Run · Superblast" for a run she added. */
+function runLabel(s: PlannedSession): string {
+  const h = headline(s);
+  const kind = s.source === "manual" ? "Run" : isQuality(s) ? `${h.big}${h.unit}` : "";
+  return [kind, shoeOf(s).short].filter(Boolean).join(" · ");
 }
 
 function RunCard({ run, activity }: { run: PlannedSession; activity: Activity | null }) {
-  const h = headline(run);
-  const stats = activity
-    ? [
-        { value: activity.distance_km ? runKm(activity.distance_km) : "—", unit: activity.distance_km ? "km" : "", label: "Distance" },
-        { value: activity.avg_pace_s_per_km ? pace(activity.avg_pace_s_per_km) : "—", unit: activity.avg_pace_s_per_km ? "/km" : "", label: "Avg pace" },
-        { value: activity.time_s ? clock(activity.time_s) : "—", unit: "", label: "Time" },
-      ]
-    : null;
   return (
     <li>
       <Link href={`/session/${run.id}`} className="press" style={card}>
-        <CardTop label={`${kindLabel(run)} · ${shoeOf(run).short}`} date={run.date} />
-        <span style={{ fontSize: 26, lineHeight: 1.05, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em", marginTop: 10 }}>
-          {isQuality(run) ? <Numbers>{`${h.big}${h.unit}`}</Numbers> : title(run)}
-        </span>
-        {stats && (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginTop: 16 }}>
-            {stats.map((c) => (
-              <div key={c.label} style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-                <BigNumber value={c.value} unit={c.unit} size={22} spacing="-0.04em" unitSize={12} unitGap={1} />
-                <span style={{ fontSize: 12, color: GREY }}>{c.label}</span>
-              </div>
-            ))}
+        <CardTop label={runLabel(run)} date={run.date} name={title(run)} />
+        {activity && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+            <Stat small value={activity.distance_km ? `${runKm(activity.distance_km)}km` : "—"} label="Distance" />
+            <Stat small value={activity.avg_pace_s_per_km ? `${pace(activity.avg_pace_s_per_km)}/km` : "—"} label="Avg pace" />
+            <Stat small value={activity.time_s ? clock(activity.time_s) : "—"} label="Time" />
           </div>
         )}
-        <SessionScale session={run} marginTop={16} animate={false} />
+        <SessionGraph session={run} mini />
       </Link>
     </li>
   );
 }
 
 function GymCard({ gym }: { gym: GymSession }) {
-  const line = gymLine(gym);
   return (
     <li>
       <div style={card}>
-        <CardTop label="Gym" date={gym.date} />
-        <span style={{ fontSize: 22, lineHeight: 1.05, fontWeight: "var(--display-weight)", letterSpacing: "-0.04em", marginTop: 10 }}>{gym.name}</span>
-        {line && <span style={{ fontSize: 13, color: GREY, marginTop: 8 }}>{line}</span>}
+        <CardTop label={gym.is_class ? "Gym class" : "Gym"} date={gym.date} name={gym.name} line={gymLine(gym)} />
       </div>
     </li>
   );

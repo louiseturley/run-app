@@ -7,39 +7,41 @@ import type { PlannedSession, Prescription, RunKind } from "./types";
 export const INK = "var(--ink)";
 export const GREY = "var(--grey)";
 export const GREY_2 = "var(--grey-2)";
+export const DANGER = "var(--danger)";
 export const DIVIDER = "var(--line)";
-export const CHIP_BG = "var(--chip-bg)";
-export const FIELD_BG = "var(--field-bg)";
-export const CARD_BG = "var(--card-bg)";
+export const CONTROL_LINE = "var(--line-control)";
+export const AXIS_LINE = "var(--line-axis)";
+export const SUBTLE = "var(--subtle)";
+export const ROUND = "var(--round)";
+/** Warm ups, jogs and cool downs, in the session graph and the steps. */
+export const REST = "var(--rest)";
+export const BETTER = "var(--better)";
 /** See-through ink, for borders, shadows and faint marks. */
 export const inkAlpha = (alpha: number) => `rgba(var(--ink-rgb), ${alpha})`;
-const LAVENDER = "#8F98FF";
 
-/** Phase colours: the 16-week strip and the Progress distance bars. */
+/** Phase colours, for the Progress distance bars. */
 export const PHASE_COLOR: Record<Phase, string> = {
-  foundation: "#8F98FF",
-  build: "#00C9B7",
-  specific: "#4B57E8",
-  down: "#D5D9D3",
-  taper: "#C2F95A",
+  foundation: "var(--phase-foundation)",
+  build: "var(--phase-build)",
+  specific: "var(--phase-specific)",
+  down: "var(--phase-down)",
+  taper: "var(--phase-taper)",
   race: INK,
 };
 
 export interface Look {
-  color: string; // session colour (ticks, pills, dots)
-  tint: string; // ticket background
-  pillText: string; // text on a pill in the session colour
-  dot: string; // dot in Activities
+  color: string; // session colour (graph, step bars, tick)
+  pale: string; // bars in Splits
+  text: string; // "Complete" on workout details
+  onColor: string; // the check mark on the session colour
 }
 
-export const LOOKS: Record<"interval" | "qualityB" | "easy" | "long" | "race" | "gym", Look> = {
-  // The colours are CSS variables (globals.css) so phones can show them a touch stronger.
-  interval: { color: "var(--interval)", tint: "var(--interval-tint)", pillText: INK, dot: "var(--interval)" },
-  qualityB: { color: "var(--quality)", tint: "var(--quality-tint)", pillText: "#FFFFFF", dot: "var(--quality)" },
-  easy: { color: "var(--easy)", tint: "var(--easy-tint)", pillText: INK, dot: "var(--easy)" },
-  long: { color: "var(--long)", tint: "var(--long-tint)", pillText: INK, dot: "var(--long)" },
-  race: { color: INK, tint: "var(--gym-tint)", pillText: "#FFFFFF", dot: INK },
-  gym: { color: INK, tint: "var(--gym-tint)", pillText: "#FFFFFF", dot: "var(--gym-dot)" },
+export const LOOKS: Record<"quality" | "easy" | "long" | "race" | "gym", Look> = {
+  quality: { color: "var(--quality)", pale: "var(--quality-pale)", text: "var(--quality)", onColor: INK },
+  easy: { color: "var(--easy)", pale: "var(--easy-pale)", text: "var(--easy-text)", onColor: INK },
+  long: { color: "var(--long)", pale: "var(--long-pale)", text: INK, onColor: INK },
+  race: { color: "var(--dark)", pale: "var(--dark-pale)", text: INK, onColor: "#FFFFFF" },
+  gym: { color: "var(--dark)", pale: "var(--dark-pale)", text: INK, onColor: "#FFFFFF" },
 };
 
 export const SHOES = {
@@ -47,14 +49,12 @@ export const SHOES = {
     short: "Evo SL",
     full: "Adidas Adizero Evo SL",
     img: "/shoes/shoe-evo-sl.png",
-    bg: "#F4F0E6",
     line: "Lighter and faster, for quality days",
   },
   superblast: {
     short: "Superblast",
     full: "ASICS Superblast",
     img: "/shoes/shoe-superblast.png",
-    bg: "#ECEAF8",
     line: "Soft and bouncy, for easy and long runs",
   },
 };
@@ -71,18 +71,36 @@ function kind(s: PlannedSession): RunKind {
 export function lookOf(s: PlannedSession): Look {
   switch (kind(s)) {
     case "interval":
-      return LOOKS.interval;
     case "threshold":
     case "tempo":
     case "goal_pace":
     case "time_trial":
-      return LOOKS.qualityB;
+      return LOOKS.quality;
     case "long":
       return LOOKS.long;
     case "race":
       return LOOKS.race;
     default:
       return LOOKS.easy;
+  }
+}
+
+/** The workout tiles in public/tiles, one file per type. To change a tile, replace its file. */
+export type TileName = "intervals" | "sharpener" | "threshold" | "tempo" | "goal-pace" | "time-trial" | "easy" | "easy-strides" | "long" | "race" | "gym";
+
+export function tileOf(s: PlannedSession): TileName {
+  const p = rx(s);
+  switch (p.type) {
+    case "interval":
+      return p.note === "sharpener" ? "sharpener" : "intervals";
+    case "goal_pace":
+      return "goal-pace";
+    case "time_trial":
+      return "time-trial";
+    case "easy":
+      return p.strides ? "easy-strides" : "easy";
+    default:
+      return p.type;
   }
 }
 
@@ -116,12 +134,6 @@ export function title(s: PlannedSession): string {
     case "race":
       return "Race day";
   }
-}
-
-/** Short name for tickets in a week: easy runs are just "Easy". */
-export function ticketTitle(s: PlannedSession): string {
-  if (s.source === "plan" && kind(s) === "easy") return "Easy";
-  return title(s);
 }
 
 /** "Quality A", "Quality B", "Easy run", "Manual"… for the details screen. */
@@ -168,7 +180,8 @@ export function headline(s: PlannedSession): { big: string; unit: string } {
 const WARMUP_PACE = 410; // 6:50/km, warm ups and cool downs
 const JOG_PACE = 465; // 7:45/km, jogs between reps
 const JOG_400M_MIN = (0.4 * JOG_PACE) / 60; // about 3:05
-const STRIDE_MIN = (20 + 60) / 60; // 20 secs fast, 60 secs walk or jog
+const STRIDE_FAST_MIN = 20 / 60;
+const STRIDE_MIN = STRIDE_FAST_MIN + 1; // 20 secs fast, 60 secs walk or jog
 const EASY_PACE = 375; // easy and long runs, for distance estimates only
 const TRIAL_PACE = 285;
 
@@ -270,12 +283,12 @@ function recoveryShort(p: Prescription): string {
   return (p.recovery ?? "").replace(" easy", "");
 }
 
-/** The row of numbers under the tick scale on Home. */
+/** The row of numbers above the session graph on Home. */
 export function cells(s: PlannedSession): { cells: Cell[]; columns: string } {
   const p = rx(s);
   const wu: Cell = { value: String(WARMUP_MIN), unit: "min", label: "Warm up" };
   const cd: Cell = { value: String(COOLDOWN_MIN), unit: "min", label: "Cool down" };
-  const three = "12fr 18fr 10fr";
+  const three = "auto minmax(0, 1fr) auto";
   switch (p.type) {
     case "interval":
       return {
@@ -311,58 +324,66 @@ export function cells(s: PlannedSession): { cells: Cell[]; columns: string } {
     default: {
       const easy: Cell = { value: band(EASY_BAND), unit: "/km", label: "Easy" };
       if (!p.strides) return { cells: [easy], columns: "1fr" };
-      return { cells: [easy, { value: `${p.strides}×20`, unit: "secs", label: "Strides" }], columns: "1fr 1fr" };
+      return { cells: [easy, { value: `${p.strides}×20`, unit: "secs", label: "Strides" }], columns: "auto auto" };
     }
   }
 }
 
-// ---------- Tick scale ----------
+// ---------- Session graph ----------
 
-export interface Tick {
-  y: number;
-  w: number;
-  h: number;
-  fill: string;
+export interface GraphBar {
+  /** How long it lasts, which sets its width. */
+  min: number;
+  /** tall: a rep or stride. mid: easy running, a warm up or a cool down. low: a jog. */
+  height: "tall" | "mid" | "low";
+  color: string;
 }
 
-/** Thin vertical ticks, one per half minute: warm-up and cool-down lavender, work reps tall in the session colour. */
-export function ticks(s: PlannedSession): { ticks: Tick[]; height: number; label: string } {
+export interface Graph {
+  bars: GraphBar[];
+  /** Minutes to mark along the bottom, between 0 and the end. */
+  marks: number[];
+  total: number;
+  /** For screen readers. */
+  label: string;
+}
+
+/** Steady running is drawn as this many pieces when it's the whole run. */
+const PIECES = 13;
+
+/** The session from start to finish: one bar per rep, jog, warm up and cool down, as wide as it is long. */
+export function graph(s: PlannedSession): Graph {
   const p = rx(s);
   const color = lookOf(s).color;
-  const easyTick: Tick = { y: 28, w: 2.6, h: 20, fill: LAVENDER };
-  const jogTick: Tick = { y: 36, w: 2.6, h: 12, fill: LAVENDER };
-  const n = (min: number) => Math.max(1, Math.round(min * 2));
-  const rep = (t: Tick, count: number) => Array.from({ length: count }, () => t);
+  const total = minutes(s);
+  const steady = (min: number, pieces: number, height: GraphBar["height"] = "mid"): GraphBar[] => Array.from({ length: pieces }, () => ({ min: min / pieces, height, color }));
 
-  if (p.type === "long" || (p.type === "easy" && !p.strides)) {
-    const count = p.type === "long" ? 70 : 60;
+  if (p.type === "race") return { bars: steady(total, PIECES, "tall"), marks: [], total, label: "the 5K race" };
+  if (p.type === "long" || p.type === "easy") {
+    const min = p.minutes ?? 0;
+    if (!p.strides) return { bars: steady(min, PIECES), marks: [], total, label: "one steady easy run" };
+    const strides = Array.from({ length: p.strides }, (): GraphBar[] => [
+      { min: STRIDE_FAST_MIN, height: "tall", color },
+      { min: STRIDE_MIN - STRIDE_FAST_MIN, height: "low", color: REST },
+    ]).flat();
     return {
-      ticks: rep({ y: 0, w: 2.6, h: 20, fill: LAVENDER }, count),
-      height: 20,
-      label: "one steady easy run",
+      bars: [...steady(min, Math.max(1, Math.round((PIECES * min) / total))), ...strides],
+      marks: [min],
+      total,
+      label: `${p.minutes} minutes easy, then ${word(p.strides).toLowerCase()} 20secs strides`,
     };
   }
-  if (p.type === "easy") {
-    return {
-      ticks: [...rep(easyTick, 60), ...rep({ y: 0, w: 1.6, h: 48, fill: LOOKS.interval.color }, p.strides!)],
-      height: 48,
-      label: `${p.minutes} minutes easy, then ${word(p.strides!).toLowerCase()} 20secs strides`,
-    };
-  }
-  if (p.type === "race") {
-    return { ticks: rep({ y: 0, w: 2.6, h: 48, fill: color }, 46), height: 48, label: "the 5K race" };
-  }
 
-  const out: Tick[] = [...rep(easyTick, n(WARMUP_MIN))];
-  const count = repCount(p);
-  const workW = p.type === "interval" ? 1.6 : 2.6;
-  for (let i = 0; i < count; i++) {
-    const workMin = p.type === "time_trial" ? (p.distance_km! * TRIAL_PACE) / 60 : p.type === "tempo" ? p.block_min! : repMinutes(p);
-    out.push(...rep({ y: 0, w: workW, h: 48, fill: color }, n(workMin)));
-    if (i < count - 1) out.push(...rep(jogTick, n(recoveryMinutes(p))));
+  const bars: GraphBar[] = [{ min: WARMUP_MIN, height: "mid", color: REST }];
+  const work = p.type === "time_trial" ? (p.distance_km! * TRIAL_PACE) / 60 : repMinutes(p);
+  const jog = recoveryMinutes(p);
+  for (let i = 0; i < repCount(p); i++) {
+    bars.push({ min: work, height: "tall", color });
+    // A jog after every rep, the last one too, as in minutes().
+    if (jog) bars.push({ min: jog, height: "low", color: REST });
   }
-  out.push(...rep(easyTick, n(COOLDOWN_MIN)));
-  return { ticks: out, height: 48, label: scaleLabel(p) };
+  bars.push({ min: COOLDOWN_MIN, height: "mid", color: REST });
+  return { bars, marks: [WARMUP_MIN, total - COOLDOWN_MIN], total, label: scaleLabel(p) };
 }
 
 function scaleLabel(p: Prescription): string {
@@ -397,13 +418,13 @@ export function steps(s: PlannedSession): StepItem[] {
   const p = rx(s);
   const color = lookOf(s).color;
   const easyBand = `${band(EASY_BAND)}/km, easy`;
-  const wu: Step = { label: "Warm up", sub: "Easy, any pace", right: clock(WARMUP_MIN * 60), color: LAVENDER };
-  const cd: Step = { label: "Cool down", sub: "Easy, any pace", right: clock(COOLDOWN_MIN * 60), color: LAVENDER };
+  const wu: Step = { label: "Warm up", sub: "Easy, any pace", right: clock(WARMUP_MIN * 60), color: REST };
+  const cd: Step = { label: "Cool down", sub: "Easy, any pace", right: clock(COOLDOWN_MIN * 60), color: REST };
   const strides = (count: number): StepItem => ({
     repeat: count,
     steps: [
-      { label: "Stride", sub: "Fast but relaxed", right: "0:20", color: LOOKS.interval.color, work: true },
-      { label: "Walk or jog", sub: "Let your breathing settle", right: "1:00", color: LAVENDER },
+      { label: "Stride", sub: "Fast but relaxed", right: "0:20", color, work: true },
+      { label: "Walk or jog", sub: "Let your breathing settle", right: "1:00", color: REST },
     ],
   });
 
@@ -416,7 +437,7 @@ export function steps(s: PlannedSession): StepItem[] {
           repeat: p.reps!,
           steps: [
             { label: "Fast run", sub: `${band(p.band_s_per_km!)}/km`, right: `${p.rep_m}m`, color, work: true },
-            { label: "Easy jog", sub: "About 3min, any pace", right: "400m", color: LAVENDER },
+            { label: "Easy jog", sub: "About 3min, any pace", right: "400m", color: REST },
           ],
         },
         cd,
@@ -428,7 +449,7 @@ export function steps(s: PlannedSession): StepItem[] {
           repeat: p.blocks!,
           steps: [
             { label: "Threshold", sub: `${band(p.band_s_per_km!)}/km`, right: clock(p.block_min! * 60), color, work: true },
-            { label: "Easy jog", sub: "Slow right down", right: clock(recoveryMinutes(p) * 60), color: LAVENDER },
+            { label: "Easy jog", sub: "Slow right down", right: clock(recoveryMinutes(p) * 60), color: REST },
           ],
         },
         cd,
@@ -442,7 +463,7 @@ export function steps(s: PlannedSession): StepItem[] {
           repeat: p.blocks!,
           steps: [
             { label: "Goal pace", sub: `${pace(p.goal_s_per_km!)}/km`, right: `${p.block_km}km`, color, work: true },
-            { label: "Easy jog", sub: "Slow right down", right: clock(recoveryMinutes(p) * 60), color: LAVENDER },
+            { label: "Easy jog", sub: "Slow right down", right: clock(recoveryMinutes(p) * 60), color: REST },
           ],
         },
         cd,
@@ -454,10 +475,37 @@ export function steps(s: PlannedSession): StepItem[] {
       return [{ label: "Race", sub: `${pace(g / 5)}/km`, right: clock(g), color, work: true }];
     }
     case "long":
-      return [{ label: "Long run", sub: `${band(p.band_s_per_km!)}/km, easy`, right: clock(p.minutes! * 60), color: LAVENDER }];
+      return [{ label: "Long run", sub: `${band(p.band_s_per_km!)}/km, easy`, right: clock(p.minutes! * 60), color }];
     default: {
-      const run: Step = { label: "Easy run", sub: easyBand, right: clock((p.minutes ?? 0) * 60), color: LAVENDER };
+      const run: Step = { label: "Easy run", sub: easyBand, right: clock((p.minutes ?? 0) * 60), color };
       return p.strides ? [run, strides(p.strides)] : [run];
+    }
+  }
+}
+
+/** The plan in one line, under the splits of a finished run: "12:00 easy, 5×600m at 4:25–4:35/km with 400m jogs, 10:00 easy". */
+export function planLine(s: PlannedSession): string {
+  const p = rx(s);
+  const around = (work: string) => `${clock(WARMUP_MIN * 60)} easy, ${work}, ${clock(COOLDOWN_MIN * 60)} easy`;
+  const jogs = repCount(p) < 2 ? "" : p.type === "interval" ? " with 400m jogs" : ` with ${recoveryMinutes(p)}min jogs`;
+  switch (p.type) {
+    case "interval":
+      return around(`${p.reps}×${p.rep_m}m at ${band(p.band_s_per_km!)}/km${jogs}`);
+    case "threshold":
+      return around(`${p.blocks}×${clock(p.block_min! * 60)} at ${band(p.band_s_per_km!)}/km${jogs}`);
+    case "tempo":
+      return around(`${clock(p.block_min! * 60)} at ${band(p.band_s_per_km!)}/km`);
+    case "goal_pace":
+      return around(`${p.blocks}×${km(p.block_km!)}km at ${pace(p.goal_s_per_km!)}/km${jogs}`);
+    case "time_trial":
+      return around(`${p.distance_km}km hard and even`);
+    case "race": {
+      const g = p.goal_s ?? RACE_GOAL_S;
+      return `${clock(g)} at ${pace(g / 5)}/km`;
+    }
+    default: {
+      const run = `${clock((p.minutes ?? 0) * 60)} at ${band(p.type === "long" ? (p.band_s_per_km ?? EASY_BAND) : EASY_BAND)}/km`;
+      return p.strides ? `${run}, then ${p.strides}×20secs strides` : run;
     }
   }
 }
