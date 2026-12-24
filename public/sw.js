@@ -1,7 +1,7 @@
 // Offline support: keeps a copy of the app's pages and files so the plan can be viewed without signal.
 // Pages: try the network first, fall back to the saved copy. Files (scripts, fonts, images): saved copy first.
 // Change the number in CACHE whenever a file in public/ changes (a workout tile, say), or phones keep showing the old one.
-const CACHE = "run-app-v5";
+const CACHE = "run-app-v6";
 const TILES = ["intervals", "sharpener", "threshold", "tempo", "goal-pace", "time-trial", "easy", "easy-strides", "long", "race", "gym", "gym-pull", "gym-push", "gym-legs", "gym-pilates"].map((t) => `/tiles/${t}.svg`);
 const SHELL = ["/", "/plan", "/plan/all", "/activities", "/progress", "/manifest.webmanifest", "/icon-192.png", ...TILES];
 

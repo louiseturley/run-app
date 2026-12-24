@@ -95,7 +95,7 @@ If code and `docs/rules.md` disagree, the doc wins. When a rule changes, update 
 ## Not designed yet (ask Louise before building these)
 
 - Missed and skipped sessions.
-- App icon and name (a placeholder icon and the name "Run" are in place).
+- App name (the placeholder "Run" is in place). The icon is final: "Stepping up", three runners in the run colours, picked by Louise 24 Dec 2026.
 
 ## Style
 
