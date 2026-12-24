@@ -59,6 +59,13 @@ export const PlusIcon = ({ size = 20, stroke = 1.8 }: { size?: number; stroke?: 
     <path d="M12 5v14M5 12h14" />
   </Icon>
 );
+/** A plus that flattens into a minus when open. */
+export const PlusMinusIcon = ({ open }: { open: boolean }) => (
+  <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <path d="M4 10h12" />
+    <path className="turn" d="M10 4v12" style={{ transformOrigin: "10px 10px", transform: open ? "scaleY(0)" : undefined, opacity: open ? 0 : 1 }} />
+  </svg>
+);
 export const XIcon = ({ size = 16 }: { size?: number }) => (
   <Icon size={size} stroke={1.8}>
     <path d="M6 6l12 12M18 6L6 18" />
@@ -201,6 +208,7 @@ export function WorkoutRow({
   title,
   sub,
   done,
+  fade = done,
   after,
   href,
   style,
@@ -214,12 +222,14 @@ export function WorkoutRow({
   title: string;
   sub: string;
   done: boolean;
+  /** Off for the done rows on Home, which have a place of their own. */
+  fade?: boolean;
   after?: ReactNode;
   href?: string;
 } & Omit<HTMLAttributes<HTMLElement>, "title">) {
   const body = (
     <>
-      <span style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 16, opacity: done ? DONE_FADE : 1 }}>
+      <span style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 16, opacity: fade ? DONE_FADE : 1 }}>
         <Tile name={tile} />
         <RowText over={over} strong={strong} title={title} sub={sub} />
       </span>

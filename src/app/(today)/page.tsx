@@ -2,14 +2,14 @@
 // Home: today's workout big, or what's done and what's up next, then this week as a list.
 // Workouts are ticked off on their own page, so everything here opens one.
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { GymSummary, gymKindLabel } from "@/components/GymParts";
-import { DONE_FADE, DoneMark, HeroName, HeroNumber, RowText, Section, SessionGraph, Stat, TYPE, Tile, TitleBlock, WorkoutRow } from "@/components/ui";
+import { DONE_FADE, DoneMark, HeroName, HeroNumber, PlusMinusIcon, RowText, Section, SessionGraph, Stat, TYPE, Tile, TitleBlock, WorkoutRow } from "@/components/ui";
 import { dayName, todayNZ, upNextDay } from "@/lib/dates";
 import { clock, km as formatKm, pace, runKm } from "@/lib/format";
 import { gymLine } from "@/lib/gym";
 import { weekOf } from "@/lib/plan";
-import { GREY, INK, cells, gymTileOf, headline, minutes, tileOf, title, type TileName } from "@/lib/session";
+import { DIVIDER, GREY, INK, cells, gymTileOf, headline, minutes, tileOf, title, type TileName } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { Activity, GymSession, PlannedSession } from "@/lib/types";
 import { byDayOrder, daysOfWeek, weekCounts, weekKm } from "@/lib/week";
@@ -176,9 +176,13 @@ function Complete({ runs, gyms, activities }: { runs: PlannedSession[]; gyms: Gy
   );
 }
 
-/** This week, one row per workout. A day with a run and a gym session gets two, run first, both with the day. */
+/** Whether "Done (2)" is open. Kept while the app is, so coming back from a workout finds it as it was. */
+let doneOpen = false;
+
+/** This week, one row per workout, with the done ones tucked into "Done (2)" under the rest. A day with a run and a gym session gets two, run first, both with the day. */
 function WeekList({ week, today, showNext }: { week: number; today: string; showNext: boolean }) {
   const { sessions, gyms } = useStore();
+  const [open, setOpen] = useState(doneOpen);
   const rows: { key: string; date: string; title: string; sub: string; done: boolean; tile: TileName; href: string }[] = [];
   for (const d of daysOfWeek(week, sessions, gyms)) {
     d.runs.forEach((s) => rows.push({ key: s.id, date: d.date, title: title(s), sub: s.slot === "race" ? "5K" : `${minutes(s)}min`, done: s.status === "done", tile: tileOf(s), href: `/session/${s.id}` }));
@@ -190,9 +194,12 @@ function WeekList({ week, today, showNext }: { week: number; today: string; show
 
   if (!rows.length) return <p style={{ ...TYPE.small, color: GREY, margin: "24px 0 0" }}>Nothing planned this week.</p>;
 
+  const todo = rows.filter((t) => !t.done);
+  const done = rows.filter((t) => t.done);
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 24, color: INK }}>
-      {rows.map((t, i) => {
+      {todo.map((t, i) => {
         const isToday = t.date === today;
         const next = t.key === nextKey;
         return (
@@ -205,11 +212,37 @@ function WeekList({ week, today, showNext }: { week: number; today: string; show
             strong={isToday || next}
             title={t.title}
             sub={t.sub}
-            done={t.done}
+            done={false}
             style={{ animationDelay: `${(0.1 + i * 0.05).toFixed(2)}s` }}
           />
         );
       })}
+      {done.length > 0 && (
+        <div style={{ marginTop: todo.length ? 8 : 0, borderTop: `1px solid ${DIVIDER}`, borderBottom: `1px solid ${DIVIDER}` }}>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls="week-done"
+            onClick={() => {
+              doneOpen = !open;
+              setOpen(!open);
+            }}
+            style={{ ...TYPE.bodyMedium, width: "100%", padding: "16px 0", border: 0, background: "transparent", color: INK, display: "flex", alignItems: "center", justifyContent: "space-between", textAlign: "left" }}
+          >
+            Done ({done.length})
+            <PlusMinusIcon open={open} />
+          </button>
+          <div id="week-done" className={open ? "unfold open" : "unfold"} inert={!open}>
+            <div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 16, paddingBottom: 24 }}>
+                {done.map((t) => (
+                  <WorkoutRow key={t.key} href={t.href} className="press" tile={t.tile} over={t.date === today ? "Today" : dayName(t.date)} strong={t.date === today} title={t.title} sub={t.sub} done fade={false} after={<DoneMark size={24} />} />
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

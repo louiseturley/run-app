@@ -166,9 +166,30 @@ input::placeholder {
 .view-in {
   animation: fade 0.28s ease-out both;
 }
-/* The arrow on a field that unfolds. */
+/* The arrow on a field that unfolds, and the plus on "Done (2)". */
 .turn {
-  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+  transition:
+    transform 0.28s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.28s;
+}
+/* "Done (2)" on Home: opens to the height of what's in it. */
+.unfold {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.36s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.unfold.open {
+  grid-template-rows: 1fr;
+}
+.unfold > * {
+  min-height: 0;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .turn,
+  .unfold {
+    transition: none;
+  }
 }
 /* A closed sheet on its way out: it's put back on the page, which would start everything in it again. */
 .sheet-leaving,
