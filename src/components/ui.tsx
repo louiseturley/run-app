@@ -170,7 +170,7 @@ export function Stat({ value, unit = "", label, smallUnit, small }: { value: str
 
 export const TILE = 72;
 
-/** How see-through a done workout's tile and words are, everywhere they fade. */
+/** How see-through a done workout is where it fades: the 16 week overview, and "Also today" on Home. */
 export const DONE_FADE = 0.75;
 
 /** A workout's square. Each type is one file in public/tiles, so a new design only means replacing that file. */
@@ -200,7 +200,7 @@ export function RowText({ over, strong, title, sub, quiet }: { over: string; str
   );
 }
 
-/** A workout in a week: the one row Home and Plan share, so they always look the same. Done ones fade; `after` (the handle or tick) doesn't. */
+/** A workout in a week: the one row Home and Plan share, so they always look the same. `after` is the handle, or RowTick once done. */
 export function WorkoutRow({
   tile,
   over,
@@ -208,7 +208,6 @@ export function WorkoutRow({
   title,
   sub,
   done,
-  fade = done,
   after,
   href,
   style,
@@ -222,17 +221,13 @@ export function WorkoutRow({
   title: string;
   sub: string;
   done: boolean;
-  /** Off for the done rows on Home, which have a place of their own. */
-  fade?: boolean;
   after?: ReactNode;
   href?: string;
 } & Omit<HTMLAttributes<HTMLElement>, "title">) {
   const body = (
     <>
-      <span style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 16, opacity: fade ? DONE_FADE : 1 }}>
-        <Tile name={tile} />
-        <RowText over={over} strong={strong} title={title} sub={sub} />
-      </span>
+      <Tile name={tile} />
+      <RowText over={over} strong={strong} title={title} sub={sub} />
       {after}
     </>
   );
@@ -284,10 +279,21 @@ export function SessionGraph({ session, mini, animate = !mini }: { session: Plan
 }
 
 /** The small round black tick beside a finished workout at the top of Home. */
-export function DoneMark({ size = 18 }: { size?: 18 | 24 }) {
+export function DoneMark() {
   return (
-    <span aria-hidden="true" style={{ width: size, height: size, borderRadius: size / 2, flexShrink: 0, background: INK, color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <CheckIcon size={size === 24 ? 14 : 11} stroke={2.6} />
+    <span aria-hidden="true" style={{ width: 18, height: 18, borderRadius: 9, flexShrink: 0, background: INK, color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <CheckIcon size={11} stroke={2.6} />
+    </span>
+  );
+}
+
+/** On the right of a done workout's row, on Home and in Plan's week: a tick in an outlined circle. */
+export function RowTick() {
+  return (
+    <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 12, flexShrink: 0, border: `1.5px solid ${INK}`, color: INK, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <svg viewBox="0 0 12 12" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+        <path d="M2.5 6.2 5 8.5 9.5 3.5" />
+      </svg>
     </span>
   );
 }

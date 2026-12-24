@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { GymSummary, gymKindLabel } from "@/components/GymParts";
-import { DONE_FADE, DoneMark, HeroName, HeroNumber, PlusMinusIcon, RowText, Section, SessionGraph, Stat, TYPE, Tile, TitleBlock, WorkoutRow } from "@/components/ui";
+import { DONE_FADE, DoneMark, HeroName, HeroNumber, PlusMinusIcon, RowText, RowTick, Section, SessionGraph, Stat, TYPE, Tile, TitleBlock, WorkoutRow } from "@/components/ui";
 import { dayName, todayNZ, upNextDay } from "@/lib/dates";
 import { clock, km as formatKm, pace, runKm } from "@/lib/format";
 import { gymLine } from "@/lib/gym";
@@ -197,7 +197,7 @@ function WeekList({ week, today, showNext }: { week: number; today: string; show
   const todo = rows.filter((t) => !t.done);
   const done = rows.filter((t) => t.done);
   const doneRows = done.map((t) => (
-    <WorkoutRow key={t.key} href={t.href} className="press" tile={t.tile} over={t.date === today ? "Today" : dayName(t.date)} strong={t.date === today} title={t.title} sub={t.sub} done fade={false} after={<DoneMark size={24} />} />
+    <WorkoutRow key={t.key} href={t.href} className="press" tile={t.tile} over={t.date === today ? "Today" : dayName(t.date)} strong={t.date === today} title={t.title} sub={t.sub} done after={<RowTick />} />
   ));
 
   return (
