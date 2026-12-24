@@ -31,7 +31,7 @@ export default function Activities() {
 
   if (nothingYet) {
     return (
-      <main className="screen" style={{ background: SUBTLE }}>
+      <main className="screen">
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 8, padding: 24 }}>
           <h1 style={{ margin: 0, ...TYPE.h24 }}>Nothing here yet</h1>
           <span style={{ ...TYPE.body, color: GREY }}>Tick off your first workout and it’ll show up here, with your distance, pace and how it went.</span>
@@ -49,10 +49,9 @@ export default function Activities() {
   }
 
   return (
-    <main className="screen" style={{ background: SUBTLE }}>
-      <PinnedTabs background={SUBTLE}>
+    <main className="screen">
+      <PinnedTabs gap={24}>
         <Segmented
-          onGrey
           options={[
             { value: "all", label: "All" },
             { value: "runs", label: "Runs" },
@@ -66,7 +65,7 @@ export default function Activities() {
           }}
         />
       </PinnedTabs>
-      <ol style={{ listStyle: "none", margin: 0, padding: "8px 24px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
+      <ol style={{ listStyle: "none", margin: 0, padding: "0 24px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
         {items.map((it) => (it.gym ? <GymCard key={it.gym.id} gym={it.gym} /> : <RunCard key={it.run!.id} run={it.run!} activity={activities.find((a) => a.planned_session_id === it.run!.id) ?? null} />))}
       </ol>
       {items.length === 0 && (
@@ -76,7 +75,7 @@ export default function Activities() {
   );
 }
 
-const card: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 16, padding: 20, borderRadius: 8, background: "#FFFFFF", color: INK };
+const card: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 16, padding: 20, borderRadius: 8, background: SUBTLE, color: INK };
 
 function CardTop({ label, date, name, line }: { label: string; date: string; name: string; line?: string }) {
   return (
@@ -85,7 +84,7 @@ function CardTop({ label, date, name, line }: { label: string; date: string; nam
         <span>{label}</span>
         <span>{formatDay(date)}</span>
       </div>
-      <span style={{ ...TYPE.h20, overflowWrap: "anywhere" }}>{name}</span>
+      <span style={{ ...TYPE.h20, marginTop: 4, overflowWrap: "anywhere" }}>{name}</span>
       {line && <span style={{ ...TYPE.small, color: GREY }}>{line}</span>}
     </div>
   );

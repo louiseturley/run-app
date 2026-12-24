@@ -23,7 +23,7 @@ export function AppLoading() {
       </Section>
       <Section>
         <Box w={96} h={24} />
-        <Box w={148} h={20} style={{ marginTop: 8, marginBottom: 24 }} />
+        <Box w={148} h={20} style={{ marginTop: 12, marginBottom: 24 }} />
         <TileRows widths={[112, 72, 96, 120]} />
       </Section>
     </main>

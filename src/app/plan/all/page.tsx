@@ -7,13 +7,15 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { dayName, dayOfMonth, formatRange, todayNZ } from "@/lib/dates";
 import { PHASE_LABEL, WEEKS, weekEnd, weekOf, weekStart } from "@/lib/plan";
 import { TYPE } from "@/components/ui";
-import { DIVIDER, GREY, INK, SUBTLE, minutes, summary, title } from "@/lib/session";
+import { GREY, INK, SUBTLE, minutes, summary, title } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { byDayOrder } from "@/lib/week";
 
 /** Space above a week's heading, and the grey band above that. The first week has neither, and a stuck heading loses both. */
 const HEAD_GAP = 32;
 const BAND = 4;
+/** Space from a heading to its first row: part of it sticks with the heading, and the grey line under a stuck heading fills the rest. */
+const UNDER_HEAD = 16;
 
 export default function AllWeeks() {
   const { sessions, gyms } = useStore();
@@ -64,14 +66,14 @@ export default function AllWeeks() {
     return () => ro.disconnect();
   }, []);
 
-  // The line under a heading shows only while it's stuck with its days passing under it.
+  // The grey band above a week moves under its heading: it grows there over the first few px that the days pass beneath.
   const list = useRef<HTMLOListElement>(null);
   useLayoutEffect(() => {
     const update = () => {
       for (const [i, li] of [...(list.current?.children ?? [])].entries()) {
         const head = li.firstElementChild as HTMLElement;
-        const stuck = li.getBoundingClientRect().top + (i ? HEAD_GAP + BAND : 0) < pin - 1;
-        head.style.borderBottomColor = stuck ? DIVIDER : "transparent";
+        const past = pin - (li.getBoundingClientRect().top + (i ? HEAD_GAP + BAND : 0));
+        (head.lastElementChild as HTMLElement).style.height = `${Math.min(Math.max(past, 0), BAND)}px`;
       }
     };
     update();
@@ -94,7 +96,7 @@ export default function AllWeeks() {
             ...gym.map((g) => ({ date: g.date, order: 1, key: g.id, run: null, gym: g })),
           ].sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order);
           return (
-            <li key={w.week} ref={w.week === current ? anchor : undefined} style={{ paddingBottom: 16, borderTop: n ? `${BAND}px solid ${SUBTLE}` : 0 }}>
+            <li key={w.week} ref={w.week === current ? anchor : undefined} style={{ borderTop: n ? `${BAND}px solid ${SUBTLE}` : 0 }}>
               <div
                 style={{
                   position: "sticky",
@@ -104,20 +106,21 @@ export default function AllWeeks() {
                   display: "flex",
                   flexDirection: "column",
                   gap: 4,
-                  padding: `${n ? HEAD_GAP : 0}px 24px 15px`,
+                  padding: `${n ? HEAD_GAP : 0}px 24px ${UNDER_HEAD}px`,
                   background: "#FFFFFF",
-                  borderBottom: "1px solid transparent",
                 }}
               >
                 <span style={TYPE.h20}>Week {w.week}</span>
                 <span style={{ ...TYPE.small, color: GREY }}>
                   {formatRange(start, end)} · {PHASE_LABEL[w.phase]}
                 </span>
+                <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: "100%", height: 0, background: SUBTLE }} />
               </div>
-              <ol style={{ listStyle: "none", margin: 0, padding: "0 24px" }}>
+              {/* The space under a week is in here, so its heading stays put until the next week's band meets the one under it and the two become one. */}
+              <ol style={{ listStyle: "none", margin: 0, padding: `${BAND}px 24px 32px` }}>
                 {rows.map((r, i) => {
                   const isToday = r.date === today;
-                  const day = { first: i === 0, today: isToday, date: isToday ? "Today" : `${dayName(r.date)} ${dayOfMonth(r.date)}` };
+                  const day = { first: i === 0, last: i === rows.length - 1, today: isToday, date: isToday ? "Today" : `${dayName(r.date)} ${dayOfMonth(r.date)}` };
                   if (r.gym) return <Row key={r.key} {...day} name={r.gym.name} sub="Gym" done={r.gym.done} />;
                   const s = r.run!;
                   return (
@@ -168,6 +171,7 @@ function Row({
   right,
   href,
   first,
+  last,
 }: {
   date: string;
   today: boolean;
@@ -176,8 +180,9 @@ function Row({
   done: boolean;
   right?: string;
   href?: string;
-  /** No divider above a week's first row. */
+  /** No divider or space above a week's first row, and none below its last. */
   first: boolean;
+  last: boolean;
 }) {
   const body = (
     <>
@@ -189,7 +194,7 @@ function Row({
       {right && <span style={{ ...TYPE.smallMedium, flexShrink: 0 }}>{right}</span>}
     </>
   );
-  const row = { display: "flex", alignItems: "center", gap: 16, padding: first ? "8px 0 16px" : "16px 0", opacity: done ? 0.5 : 1 } as const;
+  const row = { display: "flex", alignItems: "center", gap: 16, padding: `${first ? 0 : 12}px 0 ${last ? 0 : 12}px`, opacity: done ? 0.5 : 1 } as const;
   return (
     <li style={{ borderTop: first ? 0 : `1px solid ${SUBTLE}` }}>
       {href ? (

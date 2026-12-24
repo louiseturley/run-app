@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
-import { AXIS_LINE, CONTROL_LINE, DANGER, DIVIDER, GREY, INK, ROUND, SUBTLE, graph, inkAlpha, type Look, type TileName } from "@/lib/session";
+import { AXIS_LINE, CONTROL_LINE, DANGER, DIVIDER, GREY, INK, ROUND, SUBTLE, graph, inkAlpha, type TileName } from "@/lib/session";
 import type { PlannedSession } from "@/lib/types";
 
 /** Every text size in the app, named as in Figma. */
@@ -12,6 +12,7 @@ export const TYPE = {
   display: { fontSize: 80, lineHeight: "80px", fontWeight: 700, letterSpacing: "-5.5px" },
   displayName: { fontSize: 64, lineHeight: "80px", fontWeight: 600, letterSpacing: "-4.4px" },
   displayUnit: { fontSize: 24, lineHeight: "28px", fontWeight: 700, letterSpacing: "-1px" },
+  h40: { fontSize: 40, lineHeight: "40px", fontWeight: 500, letterSpacing: "-0.3px" },
   h32: { fontSize: 32, lineHeight: "40px", fontWeight: 500, letterSpacing: "-0.3px" },
   h24: { fontSize: 24, lineHeight: "28px", fontWeight: 500, letterSpacing: "-0.44px" },
   h20: { fontSize: 20, lineHeight: "24px", fontWeight: 500, letterSpacing: "-0.3px" },
@@ -94,12 +95,12 @@ export function CogIcon({ size = 20 }: { size?: number }) {
 
 // ---------- Layout ----------
 
-/** A full-width part of a screen. Every one but the first has the 4px grey band above it. */
-export function Section({ label, first, style, children }: { label?: string; first?: boolean; style?: CSSProperties; children: ReactNode }) {
+/** A full-width part of a screen. Every one but the first has the 4px grey band above it, unless band is false (it carries on from the part above). */
+export function Section({ label, first, band = !first, style, children }: { label?: string; first?: boolean; band?: boolean; style?: CSSProperties; children: ReactNode }) {
   return (
     <section
       aria-label={label}
-      style={{ display: "flex", flexDirection: "column", padding: first ? "32px 24px 48px" : "48px 24px", borderTop: first ? 0 : `4px solid ${SUBTLE}`, ...style }}
+      style={{ display: "flex", flexDirection: "column", padding: first ? "32px 24px 48px" : "48px 24px", borderTop: band ? `4px solid ${SUBTLE}` : 0, ...style }}
     >
       {children}
     </section>
@@ -141,17 +142,17 @@ export function HeroNumber({ value, unit }: { value: string; unit: string }) {
   );
 }
 
-/** A gym session's name, big. Louise's own longer names come down in size to fit. */
-export function HeroName({ children }: { children: string }) {
+/** A gym session's name, big. Louise's own longer names come down in size to fit. gap is the space above it: 12 on Home, 16 on its details. */
+export function HeroName({ children, gap = 16 }: { children: string; gap?: number }) {
   const n = children.length;
   const size: CSSProperties = n <= 9 ? {} : n <= 13 ? { fontSize: 44, lineHeight: "52px", letterSpacing: "-2.4px" } : { fontSize: 36, lineHeight: "42px", letterSpacing: "-1.6px" };
-  return <p style={{ margin: "24px 0 0", ...TYPE.displayName, ...size, overflowWrap: "break-word" }}>{children}</p>;
+  return <p style={{ margin: `${gap}px 0 0`, ...TYPE.displayName, ...size, overflowWrap: "break-word" }}>{children}</p>;
 }
 
 /** A number with its name under it. smallUnit: "8.32km" with the km small, as on a finished run. */
 export function Stat({ value, unit = "", label, smallUnit, small }: { value: string; unit?: string; label: string; smallUnit?: boolean; small?: boolean }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: small ? 0 : 4, minWidth: 0 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: small ? 2 : 4, minWidth: 0 }}>
       <span style={{ ...(small ? TYPE.bodyMedium : TYPE.h24) }}>
         {value}
         {unit && (smallUnit ? <span style={{ fontSize: 14, lineHeight: 1, letterSpacing: 0 }}>{unit}</span> : unit)}
@@ -270,11 +271,11 @@ export function SessionGraph({ session, mini, animate = !mini }: { session: Plan
   );
 }
 
-/** The small round tick beside "Complete" on Home. */
-export function DoneMark({ look }: { look: Look }) {
+/** The small round black tick beside a finished workout at the top of Home. */
+export function DoneMark() {
   return (
-    <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: 10, flexShrink: 0, background: look.color, color: look.onColor, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <CheckIcon size={12} stroke={2.6} />
+    <span aria-hidden="true" style={{ width: 18, height: 18, borderRadius: 9, flexShrink: 0, background: INK, color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <CheckIcon size={11} stroke={2.6} />
     </span>
   );
 }
@@ -359,11 +360,11 @@ export function TextField({ label, unit, style, ...input }: { label: string; uni
   );
 }
 
-/** Switches like Week / 16 week overview. onGrey is the darker one for the grey Activities page. */
-export function Segmented<T extends string>({ options, value, onChange, onGrey }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; onGrey?: boolean }) {
+/** Switches like Week / 16 week overview, and All / Runs / Gym. */
+export function Segmented<T extends string>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   const index = Math.max(0, options.findIndex((o) => o.value === value));
   return (
-    <div style={{ position: "relative", display: "flex", flexShrink: 0, height: 44, padding: 4, borderRadius: 999, background: onGrey ? "var(--filter)" : SUBTLE }}>
+    <div style={{ position: "relative", display: "flex", flexShrink: 0, height: 44, padding: 4, borderRadius: 999, background: SUBTLE }}>
       {/* The white pill slides to the chosen option. */}
       <span
         aria-hidden="true"

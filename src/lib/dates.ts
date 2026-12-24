@@ -70,10 +70,10 @@ export function formatDay(d: string): string {
 
 const LONG_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-/** Starts the line under "Up next" on Home: "Tomorrow:", then "Saturday:", or "Sat 2 Jan:" when it's a week or more away and the day alone could mean this week's. */
+/** The day in "Up next: Tomorrow" on Home: "Tomorrow", then "Saturday", or "Sat 2 Jan" when it's a week or more away and the day alone could mean this week's. */
 export function upNextDay(d: string, today: string): string {
-  if (daysBetween(today, d) === 1) return "Tomorrow:";
-  return `${daysBetween(today, d) < 7 ? LONG_DAYS[new Date(toUTC(d)).getUTCDay()] : formatDay(d)}:`;
+  if (daysBetween(today, d) === 1) return "Tomorrow";
+  return daysBetween(today, d) < 7 ? LONG_DAYS[new Date(toUTC(d)).getUTCDay()] : formatDay(d);
 }
 
 /** "21–27 Dec" or "28 Dec – 3 Jan" */

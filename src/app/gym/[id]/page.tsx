@@ -35,7 +35,7 @@ export default function GymDetails() {
   const muscles = musclesOf(g);
   const eyebrow = g.is_class ? `${g.name} · ${g.gym || DEFAULT_GYM}` : `Gym · ${g.name}`;
   const undo = g.done && (
-    <Button kind="text" onClick={() => toggleGym(g.id)} style={{ marginTop: 32, marginBottom: -16 }}>
+    <Button kind="text" onClick={() => toggleGym(g.id)} style={{ marginTop: 48, marginBottom: -12 }}>
       Undo complete
     </Button>
   );

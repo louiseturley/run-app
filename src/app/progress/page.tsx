@@ -26,12 +26,12 @@ export default function Progress() {
 
   return (
     <main className="screen">
-      <Section first label="How you’re going">
+      <Section first label="How you’re going" style={{ paddingTop: 48 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", ...TYPE.bodyMedium, color: GREY }}>
           <span>How you’re going</span>
           <span style={TYPE.small}>{early ? "So far" : "Last 4 weeks"}</span>
         </div>
-        <h1 style={{ margin: "4px 0 0", ...TYPE.h32 }}>{word}</h1>
+        <h1 style={{ margin: "12px 0 0", ...TYPE.h40 }}>{word}</h1>
         <p style={{ margin: "16px 0 0", ...TYPE.body }}>{why}</p>
 
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: 40, ...TYPE.smallMedium }}>
@@ -56,7 +56,7 @@ export default function Progress() {
         </div>
       </Section>
 
-      <Section label="The details">
+      <Section label="The details" band={false} style={{ paddingTop: 16 }}>
         <Heading right={early ? "So far" : "Last 4 weeks"}>The details</Heading>
         <div style={{ marginTop: 8, marginBottom: -16 }}>
           {rows.map((r, i) => (

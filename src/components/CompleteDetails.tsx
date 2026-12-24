@@ -131,7 +131,7 @@ export function CompleteDetails({ session: s, day, onUndo }: { session: PlannedS
     </div>
   );
   const undo = (
-    <Button kind="text" onClick={onUndo} style={{ marginTop: 40, marginBottom: -16 }}>
+    <Button kind="text" onClick={onUndo} style={{ marginTop: 48, marginBottom: -12 }}>
       Undo complete
     </Button>
   );
@@ -153,7 +153,7 @@ export function CompleteDetails({ session: s, day, onUndo }: { session: PlannedS
         )}
       </Section>
 
-      <Section>
+      <Section band={false} style={{ paddingTop: 24 }}>
         {/* The switch is taller than the heading, so the row keeps the same height with and without it. */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: 24 }}>
           <Heading>Splits</Heading>
@@ -163,7 +163,7 @@ export function CompleteDetails({ session: s, day, onUndo }: { session: PlannedS
         <p style={{ margin: "16px 0 0", ...TYPE.small, color: GREY }}>Plan: {planLine(s)}</p>
 
         {story && (
-          <div role="group" aria-label="How it went" style={{ marginTop: 64 }}>
+          <div role="group" aria-label="How it went" style={{ marginTop: 68 }}>
             <Heading>{story.head}</Heading>
             {story.text && <p style={{ margin: "8px 0 0", ...TYPE.body }}>{story.text}</p>}
           </div>
@@ -186,7 +186,7 @@ export function CompleteDetails({ session: s, day, onUndo }: { session: PlannedS
       </Section>
 
       {tip && (
-        <Section>
+        <Section band={false} style={{ paddingTop: 20 }}>
           <div role="group" aria-label="Next time">
             <Heading>For splits next time</Heading>
             <p style={{ margin: "12px 0 0", ...TYPE.body }}>
@@ -221,7 +221,7 @@ function Splits({ rows, average, look }: { rows: ActualRow[]; average: ActualRow
   const dash = <span style={{ color: GREY_2, fontWeight: 400 }}>—</span>;
   return (
     <div role="table" aria-label="Splits" style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 16 }}>
-      <div role="row" style={{ display: "flex", gap: 8, ...TYPE.small, color: GREY }}>
+      <div role="row" style={{ display: "flex", gap: 8, marginBottom: 4, ...TYPE.small, color: GREY }}>
         <span role="columnheader" style={{ width: STEP_W }}>
           Step
         </span>

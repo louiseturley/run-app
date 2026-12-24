@@ -26,10 +26,14 @@ The look was rebuilt on 24 Dec 2026 from Louise's Figma file (Activity-planning-
 
 - Set once: colours are CSS variables in `src/app/globals.css`, used through `src/lib/session.ts` (`INK`, `GREY`, `DIVIDER`, `SUBTLE`, `LOOKS`, `inkAlpha()`…). Text sizes are in `TYPE` in `src/components/ui.tsx`, named as in Figma. Never put a colour or font straight into a screen: `src/lib/look.test.ts` fails if one is.
 - Font: Inter for everything.
-- Colours: ink #111111, grey text #6B6B6B, placeholders #909090, header, fields and the Activities page #F5F5F5, dividers #E5E5E5, outlined buttons #D2D2D2, delete and errors #B3261E.
+- Colours: ink #111111, grey text #6B6B6B, placeholders #909090, header, fields, cards on Activities and the shoe block #F5F5F5, dividers #E5E5E5, outlined buttons #D2D2D2, delete and errors #B3261E.
 - Session colours: intervals, threshold, tempo, goal pace, sharpener and time trials #00C9B7, easy #8F98FF, long #A3EE39, gym and race #1A1A1A, warm ups, jogs and cool downs #D9D9D9. The bars in Splits use a paler version of each. The 16 week overview has no session colours, on purpose.
 - Header and footer: fixed on every screen, edge to edge. LT or a back button (40px, #DDDDDD) on the left, the cog on the right (not on Settings).
-- Sections: 24px side padding, 48px above and below, with a 4px #F5F5F5 band between them (`Section`).
+- Sections: 24px side padding, 48px above and below, with a 4px #F5F5F5 band between them (`Section`). No band (`band={false}`), changed by Louise on 24 Dec 2026: above "The details" on Progress and "From your plan" (16px above), above "Splits" (24px), above "For splits next time" (20px), and above the shoe block, which is 32px at the top and 40px at the bottom.
+- Home, once something is done: "Today" in grey, then a black 18px tick with each workout on one line ("Easy + strides 30min • Push Gym"), 24px above and below, or 32px below when an "Also today" tile shows. No "Complete" and no verdict there. What's next reads "Up next: Tomorrow" or "Up next: Saturday" in grey, with the name under it.
+- Gym names (big): 12px above on Home, 16px above on their own page; 16px to the chips or class details under them.
+- Progress: 48px at the top and a 40px status word. Activities: white page, #F5F5F5 cards, the same switch as Plan.
+- 16 week overview: 20px from a week's heading to its first row, 12px either side of the row dividers, 32px above and below a week. As the page scrolls, the 4px band moves under the stuck heading (no thin line); the next week's band meets it and pushes it up.
 - Workout tiles: one 72px file per type in `public/tiles`, picked by `tileOf()` and `gymTileOf()` in `session.ts` (Louise's "long shadows" set, 24 Dec 2026). The week 16 sharpener has its own; Pull, Push, Legs and Pilates have their own, and BodyPump, other classes and her own gym sessions share `gym.svg`. Square files; the app rounds them to 4px, and finished ones fade to 50% with their row, as in Figma. To change one, replace its file and raise the number in `CACHE` in `public/sw.js`, or phones keep the old one.
 - Week rows: Home and Plan share `WorkoutRow`. Done rows are half faded, with no strike-through.
 - Session graph (`SessionGraph`): one bar per step, as wide as it is long in minutes; reps tall, warm ups, cool downs and easy running mid, jogs low. Activities cards use the half-height one.

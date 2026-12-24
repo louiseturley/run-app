@@ -10,7 +10,7 @@ export type PlanView = "week" | "all";
 
 export function PlanHeader({ view, onChange }: { view: PlanView; onChange?: (v: PlanView) => void }) {
   return (
-    // On the overview the week headings stick under this, with a line of their own.
+    // On the overview the week headings stick under this, with a grey band of their own.
     <PinnedTabs line={view === "week"} gap={view === "week" ? 12 : 24}>
       <Segmented
         options={[

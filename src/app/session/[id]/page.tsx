@@ -84,18 +84,18 @@ export default function SessionDetails() {
         <div style={{ marginTop: 48 }}>
           <Heading right={`about ${formatKm(estimateKm(s))}km`}>Steps</Heading>
           <ol style={{ listStyle: "none", margin: "12px 0 0", padding: 0 }}>
-            {steps(s).map((item, i) =>
+            {steps(s).map((item, i, all) =>
               "repeat" in item ? (
                 <li key={i} style={{ paddingTop: 16, borderTop: `1px solid ${DIVIDER}` }}>
                   <span style={{ ...TYPE.small, color: GREY }}>Repeat {item.repeat}×</span>
                   <ul style={{ listStyle: "none", margin: "12px 0 0", padding: "0 0 0 16px" }}>
                     {item.steps.map((st, j) => (
-                      <StepRow key={j} step={st} />
+                      <StepRow key={j} step={st} last={i === all.length - 1 && j === item.steps.length - 1} />
                     ))}
                   </ul>
                 </li>
               ) : (
-                <StepRow key={i} step={item} />
+                <StepRow key={i} step={item} last={i === all.length - 1} />
               ),
             )}
           </ol>
@@ -103,7 +103,7 @@ export default function SessionDetails() {
       </Section>
 
       {tipList.length > 0 && (
-        <Section label="Tips">
+        <Section label="Tips" band={false} style={{ paddingTop: 16 }}>
           <Heading>From your plan</Heading>
           <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 12 }}>
             {tipList.map((t) => (
@@ -115,11 +115,11 @@ export default function SessionDetails() {
         </Section>
       )}
 
-      <Section label="Shoe" style={{ background: SUBTLE }}>
+      <Section label="Shoe" band={false} style={{ padding: "32px 24px 40px", background: SUBTLE }}>
         <span style={{ ...TYPE.body, color: GREY }}>Wear</span>
         <span style={{ ...TYPE.h20, marginTop: 4 }}>{shoe.full}</span>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={shoe.img} alt="" style={{ width: 240, height: 114, objectFit: "contain", alignSelf: "center", margin: "24px 0", display: "block" }} />
+        <img src={shoe.img} alt="" style={{ width: 240, height: 112, objectFit: "contain", alignSelf: "center", margin: "24px 0", display: "block" }} />
         <span style={{ ...TYPE.small, color: GREY }}>{shoe.line}</span>
       </Section>
 
@@ -141,9 +141,9 @@ function DeleteRun({ name, day, onDelete }: { name: string; day: string; onDelet
   );
 }
 
-function StepRow({ step }: { step: Step }) {
+function StepRow({ step, last }: { step: Step; last?: boolean }) {
   return (
-    <li style={{ display: "flex", alignItems: "center", gap: 16, padding: "16px 0", borderTop: `1px solid ${DIVIDER}` }}>
+    <li style={{ display: "flex", alignItems: "center", gap: 16, padding: last ? "16px 0 0" : "16px 0", borderTop: `1px solid ${DIVIDER}` }}>
       <span aria-hidden="true" style={{ width: 4, height: 48, background: step.color, flexShrink: 0 }} />
       <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
         <span style={TYPE.bodyMedium}>{step.label}</span>

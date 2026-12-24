@@ -43,7 +43,7 @@ export function GymSummary({ gym }: { gym: GymSession }) {
     ].filter((c) => c.value);
     if (!stats.length) return null;
     return (
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", columnGap: 12, marginTop: 28 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", columnGap: 16, marginTop: 16 }}>
         {stats.map((c) => (
           <Stat key={c.label} value={c.value} label={c.label} />
         ))}
@@ -53,7 +53,7 @@ export function GymSummary({ gym }: { gym: GymSession }) {
   const muscles = musclesOf(gym);
   if (!muscles.length) return null;
   return (
-    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 28 }}>
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 16 }}>
       {muscles.map((m) => (
         <span key={m} style={MUSCLE_CHIP}>
           {m}

@@ -8,9 +8,8 @@ import { DoneMark, HeroName, HeroNumber, RowText, Section, SessionGraph, Stat, T
 import { dayName, todayNZ, upNextDay } from "@/lib/dates";
 import { clock, km as formatKm, pace, runKm } from "@/lib/format";
 import { gymLine } from "@/lib/gym";
-import { howItWent } from "@/lib/howItWent";
 import { weekOf } from "@/lib/plan";
-import { GREY, INK, LOOKS, cells, gymTileOf, headline, lookOf, minutes, tileOf, title, type Look, type TileName } from "@/lib/session";
+import { GREY, INK, cells, gymTileOf, headline, minutes, tileOf, title, type TileName } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { Activity, GymSession, PlannedSession } from "@/lib/types";
 import { byDayOrder, daysOfWeek, weekCounts, weekKm } from "@/lib/week";
@@ -25,7 +24,7 @@ export default function Home() {
   const heroRun = todayRuns.find((s) => s.status !== "done");
   const doneRuns = todayRuns.filter((s) => s.status === "done");
   const nextRun = sessions.filter((s) => s.date > today && s.status !== "done").sort(byDayOrder)[0];
-  // A done gym session moves up under "Complete", like a done run. While today's run is still to do it stays under it, half faded.
+  // A done gym session moves up beside the tick, like a done run. While today's run is still to do it stays under it, half faded.
   const openGyms = todayGyms.filter((g) => !g.done);
   const doneGyms = heroRun ? [] : todayGyms.filter((g) => g.done);
   const anyDone = doneRuns.length > 0 || doneGyms.length > 0;
@@ -72,13 +71,13 @@ export default function Home() {
   return (
     <main className="screen">
       {parts.map((p, i) => (
-        <Section key={p.key} label={p.label} first={i === 0} style={{ paddingTop: 32, paddingBottom: p.key === "done" || p.key === "over" ? 32 : 48 }}>
+        <Section key={p.key} label={p.label} first={i === 0} style={p.key === "done" ? { paddingTop: 24, paddingBottom: also.length && showNext ? 32 : 24 } : { paddingTop: 32 }}>
           {p.body}
         </Section>
       ))}
       <Section label="This week">
         <h2 style={{ margin: 0, ...TYPE.h20 }}>This week</h2>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, ...TYPE.small, color: GREY, marginTop: 8 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, ...TYPE.small, color: GREY, marginTop: 12 }}>
           <span>
             Workouts done: {counts.done} of {counts.total}
           </span>
@@ -90,16 +89,6 @@ export default function Home() {
   );
 }
 
-/** "Saturday: Long run", the line under "Up next": the day in grey, the name in black. */
-function NextLine({ day, children }: { day?: string; children: ReactNode }) {
-  return (
-    <>
-      {day && <span style={{ color: GREY, fontWeight: 400 }}>{day} </span>}
-      {children}
-    </>
-  );
-}
-
 /** Today's run, or (with a day) the next one coming up. */
 function RunHero({ session, day, extra }: { session: PlannedSession; day?: string; extra?: ReactNode }) {
   const h = headline(session);
@@ -107,14 +96,12 @@ function RunHero({ session, day, extra }: { session: PlannedSession; day?: strin
   return (
     <>
       <Link href={`/session/${session.id}`} className="press" style={{ display: "block" }}>
-        <TitleBlock over={day ? "Up next" : "Today"}>
-          <NextLine day={day}>
-            {title(session)}
-            {session.source === "manual" && " · Manual"}
-          </NextLine>
+        <TitleBlock over={day ? `Up next: ${day}` : "Today"}>
+          {title(session)}
+          {session.source === "manual" && " · Manual"}
         </TitleBlock>
         <HeroNumber value={h.big} unit={h.unit} />
-        <div style={{ display: "grid", gridTemplateColumns: c.columns, justifyContent: "start", columnGap: 20, margin: "28px 0 40px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: c.columns, justifyContent: "start", columnGap: 16, margin: "28px 0 40px" }}>
           {c.cells.map((cell, i) => (
             <Stat key={i} value={`${cell.value}${cell.unit}`} label={cell.label} />
           ))}
@@ -131,10 +118,8 @@ function GymHero({ gym, day, extra }: { gym: GymSession; day?: string; extra?: R
   return (
     <>
       <Link href={`/gym/${gym.id}`} className="press" style={{ display: "block" }}>
-        <TitleBlock over={day ? "Up next" : "Today"}>
-          <NextLine day={day}>{day ? (gym.is_class ? "Gym class" : "Gym") : `Gym · ${gymKindLabel(gym)}`}</NextLine>
-        </TitleBlock>
-        <HeroName>{gym.name}</HeroName>
+        <TitleBlock over={day ? `Up next: ${day}` : "Today"}>{day ? (gym.is_class ? "Gym class" : "Gym") : `Gym · ${gymKindLabel(gym)}`}</TitleBlock>
+        <HeroName gap={12}>{gym.name}</HeroName>
         <GymSummary gym={gym} />
       </Link>
       {extra}
@@ -151,49 +136,43 @@ function AlsoToday({ gym }: { gym: GymSession }) {
   );
 }
 
-/** What's done today, small, at the top of Home. Several share one "Complete". */
+/** What's done today, small, at the top of Home: one tick, then each workout beside it. The race keeps its numbers. */
 function Complete({ runs, gyms, activities }: { runs: PlannedSession[]; gyms: GymSession[]; activities: Activity[] }) {
-  const only = runs.length + gyms.length === 1;
-  const run = runs[0];
-  const activityOf = (s: PlannedSession) => activities.find((x) => x.planned_session_id === s.id) ?? null;
-  // One workout gets its verdict beside "Complete" and the tick in its colour.
-  const a = only && run ? activityOf(run) : null;
-  const short = a && run ? (howItWent(run, a)?.short ?? "") : "";
-  const look: Look = only && run ? lookOf(run) : LOOKS.gym;
   const raceRun = runs.find((s) => s.slot === "race");
-  const race = raceRun ? activityOf(raceRun) : null;
+  const race = raceRun ? activities.find((x) => x.planned_session_id === raceRun.id) : null;
+  const items = [
+    ...runs.map((s) => {
+      const h = headline(s);
+      return { id: s.id, href: `/session/${s.id}`, name: title(s), detail: `${h.big}${h.unit}` };
+    }),
+    ...gyms.map((g) => ({ id: g.id, href: `/gym/${g.id}`, name: g.name, detail: "Gym" })),
+  ];
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-      <span style={{ display: "flex", alignItems: "center", gap: 8, ...TYPE.bodyMedium, color: GREY }}>
-        <DoneMark look={look} />
-        Complete{short && ` · ${short}`}
-      </span>
-      {runs.map((s) => {
-        const h = headline(s);
-        return <CompleteLine key={s.id} href={`/session/${s.id}`} name={title(s)} detail={`${h.big}${h.unit}`} />;
-      })}
-      {gyms.map((g) => (
-        <CompleteLine key={g.id} href={`/gym/${g.id}`} name={g.name} detail="Gym" line={gymLine(g)} />
-      ))}
+    <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+      <span style={{ ...TYPE.bodyMedium, color: GREY }}>Today</span>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+        <span style={{ height: 24, display: "flex", alignItems: "center" }}>
+          <DoneMark />
+        </span>
+        <div style={{ flex: 1, minWidth: 0, display: "flex", flexWrap: "wrap", columnGap: 8 }}>
+          {items.map((it, i) => (
+            <span key={it.id} style={{ display: "flex", alignItems: "center", gap: 8, maxWidth: "100%" }}>
+              <Link href={it.href} aria-label={`${it.name}, complete`} className="press" style={{ ...TYPE.bodyMedium, letterSpacing: "-0.3px", minWidth: 0, overflowWrap: "anywhere" }}>
+                {it.name} <span style={{ color: GREY }}>{it.detail}</span>
+              </Link>
+              {i < items.length - 1 && <span aria-hidden="true" style={{ width: 4, height: 4, borderRadius: 2, flexShrink: 0, background: GREY }} />}
+            </span>
+          ))}
+        </div>
+      </div>
       {race?.distance_km && race.time_s && race.avg_pace_s_per_km && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", marginTop: 24 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", marginTop: 28 }}>
           <Stat value={`${runKm(race.distance_km)}km`} label="Distance" />
           <Stat value={clock(race.time_s)} label="Time" />
           <Stat value={pace(race.avg_pace_s_per_km)} label="Avg pace" />
         </div>
       )}
     </div>
-  );
-}
-
-function CompleteLine({ href, name, detail, line }: { href: string; name: string; detail: string; line?: string }) {
-  return (
-    <Link href={href} aria-label={`${name}, complete`} className="press" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-      <span style={TYPE.h20}>
-        {name} <span style={{ color: GREY, fontWeight: 400 }}>{detail}</span>
-      </span>
-      {line && <span style={{ ...TYPE.small, color: GREY }}>{line}</span>}
-    </Link>
   );
 }
 

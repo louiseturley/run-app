@@ -54,16 +54,16 @@ export function PlanAllBody() {
   return (
     <div aria-busy="true" aria-label="Loading">
       {[0, 1].map((w) => (
-        <div key={w} style={{ padding: w ? "32px 24px" : "12px 24px 32px", borderTop: w ? `4px solid ${SUBTLE}` : 0 }}>
-          <Col style={{ marginBottom: 24 }}>
+        <div key={w} style={{ padding: w ? "32px 24px" : "0 24px 32px", borderTop: w ? `4px solid ${SUBTLE}` : 0 }}>
+          <Col style={{ marginBottom: 20 }}>
             <Box w={72} h={24} />
             <Box w={160} h={20} />
           </Col>
-          {[72, 40, 80, 112, 48, 72].map((n, i) => (
-            <div key={i} style={{ display: "flex", alignItems: "center", gap: 16, padding: "16px 0", borderTop: i ? `1px solid ${SUBTLE}` : 0 }}>
+          {[72, 40, 80, 112, 48, 72].map((n, i, all) => (
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 16, padding: `${i ? 12 : 0}px 0 ${i < all.length - 1 ? 12 : 0}px`, borderTop: i ? `1px solid ${SUBTLE}` : 0 }}>
               <Box w={48} h={20} style={{ marginRight: 12 }} />
-              <Col style={{ flex: 1 }}>
-                <Box w={n} h={20} />
+              <Col gap={2} style={{ flex: 1 }}>
+                <Box w={n} h={24} />
                 <Box w={n + 48} h={20} />
               </Col>
               <Box w={40} h={20} />
@@ -87,10 +87,9 @@ export function PlanWeekLoading() {
 
 export function ActivitiesLoading() {
   return (
-    <main className="screen" aria-busy="true" aria-label="Loading" style={{ background: SUBTLE }}>
-      <PinnedTabs background={SUBTLE}>
+    <main className="screen" aria-busy="true" aria-label="Loading">
+      <PinnedTabs gap={24}>
         <Segmented
-          onGrey
           options={[
             { value: "all", label: "All" },
             { value: "runs", label: "Runs" },
@@ -100,9 +99,9 @@ export function ActivitiesLoading() {
           onChange={() => {}}
         />
       </PinnedTabs>
-      <Col gap={16} style={{ padding: "8px 24px 24px" }}>
+      <Col gap={16} style={{ padding: "0 24px 24px" }}>
         {[120, 96, 144].map((w, i) => (
-          <Col key={i} gap={16} style={{ padding: 20, borderRadius: 8, background: "#FFFFFF" }}>
+          <Col key={i} gap={16} style={{ padding: 20, borderRadius: 8, background: SUBTLE }}>
             <Col>
               <Between>
                 <Box w={88} h={20} />
@@ -129,12 +128,12 @@ export function ActivitiesLoading() {
 export function ProgressLoading() {
   return (
     <main className="screen" aria-busy="true" aria-label="Loading">
-      <Section first>
+      <Section first style={{ paddingTop: 48 }}>
         <Between>
           <Box w={112} h={24} />
           <Box w={48} h={20} />
         </Between>
-        <Box w={136} h={40} style={{ marginTop: 4 }} />
+        <Box w={136} h={40} style={{ marginTop: 12 }} />
         <Col gap={8} style={{ marginTop: 16 }}>
           <Box w="100%" h={24} />
           <Box w="100%" h={24} />
@@ -147,7 +146,7 @@ export function ProgressLoading() {
         <Box w="100%" h={88} style={{ marginTop: 12 }} />
         <Box w={216} h={20} style={{ marginTop: 12 }} />
       </Section>
-      <Section>
+      <Section band={false} style={{ paddingTop: 16 }}>
         <Between>
           <Box w={72} h={24} />
           <Box w={48} h={20} />
