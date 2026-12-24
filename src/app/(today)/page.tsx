@@ -145,7 +145,7 @@ function GymHero({ gym, day, extra }: { gym: GymSession; day?: string; extra?: R
 function AlsoToday({ gym }: { gym: GymSession }) {
   return (
     <Link href={`/gym/${gym.id}`} className="press" aria-label={`Also today, ${gym.name}${gym.done ? ", done" : ""}`} style={{ display: "flex", alignItems: "center", gap: 16, opacity: gym.done ? 0.5 : 1 }}>
-      <Tile name={gymTileOf(gym.name)} done={gym.done} />
+      <Tile name={gymTileOf(gym.name)} />
       <RowText over="Also today" title={gym.name} sub={gym.is_class ? gymLine(gym) || "Gym" : "Gym"} />
     </Link>
   );
