@@ -68,6 +68,37 @@ describe("Progress summary", () => {
     expect(r.rows[0]).toMatchObject({ sub: "Faster at the same heart rate", value: "3%", trend: "improving" });
   });
 
+  // One thing stronger, one slipped or steady: the verb follows the name, not the count.
+  const easyRuns = (then: number, now: number): [PlannedSession, Activity][] =>
+    [["e1", "2026-12-15", then] as const, ["e2", "2027-01-20", now] as const].map(([id, date, p]) => {
+      const s = session(id, date, { type: "easy", minutes: 30 }, "easy");
+      return [s, activity(s, { avg_pace_s_per_km: p, avg_hr: 150, time_s: 1800 })];
+    });
+  const intervalRuns = (then: number, now: number): [PlannedSession, Activity][] =>
+    [["i1", "2026-12-21", then] as const, ["i2", "2027-01-25", now] as const].map(([id, date, t]) => {
+      const s = session(id, date, intervals);
+      return [s, activity(s, { laps: repLaps(t, 175) })];
+    });
+  const threshold = { type: "threshold" as const, blocks: 2, block_min: 8, band_s_per_km: [290, 300] as [number, number] };
+  // Same pace, so heart rate decides.
+  const thresholdRuns = (then: number, now: number): [PlannedSession, Activity][] =>
+    [["t1", "2026-12-23", then] as const, ["t2", "2027-01-22", now] as const].map(([id, date, hr]) => {
+      const s = session(id, date, threshold, "quality_b");
+      const block = () => lap(1633, 480, hr);
+      return [s, activity(s, { laps: [lap(1800, 700, 140), block(), lap(260, 120, 150), block(), lap(1500, 600, 150)] })];
+    });
+
+  it.each([
+    ["one plural stronger, one plural slipped", [...easyRuns(360, 350), ...intervalRuns(160, 164)], "Easy runs are stronger, but intervals have slipped."],
+    ["one plural stronger, the rest steady", [...easyRuns(360, 350), ...intervalRuns(162, 162)], "Easy runs are stronger than four weeks ago; the rest is about the same."],
+    ["threshold stays singular when stronger", [...thresholdRuns(172, 165), ...easyRuns(350, 360)], "Threshold is stronger, but easy runs have slipped."],
+    ["threshold stays singular when slipped", [...thresholdRuns(165, 172), ...easyRuns(360, 350)], "Easy runs are stronger, but threshold has slipped."],
+  ])("words it properly: %s", (_, runs, why) => {
+    const r = progressSummary(runs.map(([s]) => s), runs.map(([, a]) => a), "2027-01-27", 6);
+    expect(r.word).toBe("Flat");
+    expect(r.why).toBe(why);
+  });
+
   it("from week 5 with little to compare, it says so", () => {
     expect(progressSummary([], [], "2027-01-27", 6)).toMatchObject({
       word: "Flat",

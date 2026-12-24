@@ -154,9 +154,9 @@ export function progressSummary(sessions: PlannedSession[], activities: Activity
   } else if (measured < 2) {
     why = "There aren’t enough runs to compare with four weeks ago yet. Keep logging them and this fills in.";
   } else if (up.length && down.length) {
-    why = `${cap(list(up))} ${up.length > 1 ? "are" : "is"} stronger, but ${list(down)} ${down.length > 1 ? "have" : "has"} slipped.`;
+    why = `${cap(list(up))} ${plural(up) ? "are" : "is"} stronger, but ${list(down)} ${plural(down) ? "have" : "has"} slipped.`;
   } else if (up.length) {
-    why = `${cap(list(up))} ${up.length > 1 ? "are" : "is"} stronger than four weeks ago; the rest is about the same.`;
+    why = `${cap(list(up))} ${plural(up) ? "are" : "is"} stronger than four weeks ago; the rest is about the same.`;
   } else {
     why = "Much the same as four weeks ago. That’s normal between big steps.";
   }
@@ -165,5 +165,7 @@ export function progressSummary(sessions: PlannedSession[], activities: Activity
   return { status, word: WORD[status], why, rows };
 }
 
+/** "Easy runs are", "Threshold is": one name can still be a plural ("easy runs", "intervals", "long runs"). */
+const plural = (names: string[]) => names.length > 1 || names[0].endsWith("s");
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const list = (items: string[]) => (items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
