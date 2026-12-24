@@ -4,7 +4,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { GymSummary, gymKindLabel } from "@/components/GymParts";
-import { DoneMark, HeroName, HeroNumber, RowText, Section, SessionGraph, Stat, TYPE, Tile, TitleBlock, WorkoutRow } from "@/components/ui";
+import { DONE_FADE, DoneMark, HeroName, HeroNumber, RowText, Section, SessionGraph, Stat, TYPE, Tile, TitleBlock, WorkoutRow } from "@/components/ui";
 import { dayName, todayNZ, upNextDay } from "@/lib/dates";
 import { clock, km as formatKm, pace, runKm } from "@/lib/format";
 import { gymLine } from "@/lib/gym";
@@ -24,7 +24,7 @@ export default function Home() {
   const heroRun = todayRuns.find((s) => s.status !== "done");
   const doneRuns = todayRuns.filter((s) => s.status === "done");
   const nextRun = sessions.filter((s) => s.date > today && s.status !== "done").sort(byDayOrder)[0];
-  // A done gym session moves up beside the tick, like a done run. While today's run is still to do it stays under it, half faded.
+  // A done gym session moves up beside the tick, like a done run. While today's run is still to do it stays under it, faded.
   const openGyms = todayGyms.filter((g) => !g.done);
   const doneGyms = heroRun ? [] : todayGyms.filter((g) => g.done);
   const anyDone = doneRuns.length > 0 || doneGyms.length > 0;
@@ -129,7 +129,7 @@ function GymHero({ gym, day, extra }: { gym: GymSession; day?: string; extra?: R
 
 function AlsoToday({ gym }: { gym: GymSession }) {
   return (
-    <Link href={`/gym/${gym.id}`} className="press" aria-label={`Also today, ${gym.name}${gym.done ? ", done" : ""}`} style={{ display: "flex", alignItems: "center", gap: 16, opacity: gym.done ? 0.5 : 1 }}>
+    <Link href={`/gym/${gym.id}`} className="press" aria-label={`Also today, ${gym.name}${gym.done ? ", done" : ""}`} style={{ display: "flex", alignItems: "center", gap: 16, opacity: gym.done ? DONE_FADE : 1 }}>
       <Tile name={gymTileOf(gym.name)} />
       <RowText over="Also today" title={gym.name} sub={gym.is_class ? gymLine(gym) || "Gym" : "Gym"} />
     </Link>

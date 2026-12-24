@@ -163,6 +163,9 @@ export function Stat({ value, unit = "", label, smallUnit, small }: { value: str
 
 export const TILE = 72;
 
+/** How see-through a done workout's tile and words are, everywhere they fade. */
+export const DONE_FADE = 0.75;
+
 /** A workout's square. Each type is one file in public/tiles, so a new design only means replacing that file. */
 export function Tile({ name }: { name: TileName }) {
   // eslint-disable-next-line @next/next/no-img-element
@@ -190,7 +193,7 @@ export function RowText({ over, strong, title, sub, quiet }: { over: string; str
   );
 }
 
-/** A workout in a week: the one row Home and Plan share, so they always look the same. Done ones are half faded. */
+/** A workout in a week: the one row Home and Plan share, so they always look the same. Done ones fade; `after` (the handle or tick) doesn't. */
 export function WorkoutRow({
   tile,
   over,
@@ -216,12 +219,14 @@ export function WorkoutRow({
 } & Omit<HTMLAttributes<HTMLElement>, "title">) {
   const body = (
     <>
-      <Tile name={tile} />
-      <RowText over={over} strong={strong} title={title} sub={sub} />
+      <span style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 16, opacity: done ? DONE_FADE : 1 }}>
+        <Tile name={tile} />
+        <RowText over={over} strong={strong} title={title} sub={sub} />
+      </span>
       {after}
     </>
   );
-  const box: CSSProperties = { display: "flex", alignItems: "center", gap: 16, minHeight: TILE, color: INK, opacity: done ? 0.5 : 1, ...style };
+  const box: CSSProperties = { display: "flex", alignItems: "center", gap: 16, minHeight: TILE, color: INK, ...style };
   const label = `${over}, ${title}, ${sub}${done ? ", done" : ""}`;
   return href ? (
     <Link href={href} aria-label={label} {...rest} style={box}>
@@ -269,10 +274,10 @@ export function SessionGraph({ session, mini, animate = !mini }: { session: Plan
 }
 
 /** The small round black tick beside a finished workout at the top of Home. */
-export function DoneMark() {
+export function DoneMark({ size = 18 }: { size?: 18 | 24 }) {
   return (
-    <span aria-hidden="true" style={{ width: 18, height: 18, borderRadius: 9, flexShrink: 0, background: INK, color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <CheckIcon size={11} stroke={2.6} />
+    <span aria-hidden="true" style={{ width: size, height: size, borderRadius: size / 2, flexShrink: 0, background: INK, color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <CheckIcon size={size === 24 ? 14 : 11} stroke={2.6} />
     </span>
   );
 }

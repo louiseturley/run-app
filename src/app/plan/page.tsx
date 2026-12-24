@@ -4,7 +4,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AddSheet } from "@/components/AddSheet";
-import { AddTile, Button, ChevronLeft, ChevronRight, GripIcon, PlusIcon, RowText, TILE, TYPE, WorkoutRow } from "@/components/ui";
+import { AddTile, Button, ChevronLeft, ChevronRight, DoneMark, GripIcon, PlusIcon, RowText, TILE, TYPE, WorkoutRow } from "@/components/ui";
 import { dayName, dayOfMonth, formatRange, todayNZ } from "@/lib/dates";
 import { km as formatKm } from "@/lib/format";
 import { PHASE_LABEL, TOTAL_WEEKS, WEEKS, phaseOf, weekEnd, weekOf, weekStart } from "@/lib/plan";
@@ -450,10 +450,14 @@ function TileView({
       sub={tile.sub}
       done={tile.done}
       after={
-        movable && (
-          <span style={{ flexShrink: 0, display: "flex", color: inkAlpha(0.45) }}>
-            <GripIcon />
-          </span>
+        tile.done ? (
+          <DoneMark size={24} />
+        ) : (
+          movable && (
+            <span style={{ flexShrink: 0, display: "flex", color: inkAlpha(0.45) }}>
+              <GripIcon />
+            </span>
+          )
         )
       }
       role="button"

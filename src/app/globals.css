@@ -128,7 +128,7 @@ input::placeholder {
     opacity: 0;
   }
   to {
-    /* No opacity here, so a done row fades in to its half-faded look. */
+    /* No opacity here, so a row ends at its own. */
     transform: translateY(0);
   }
 }
