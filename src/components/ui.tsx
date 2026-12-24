@@ -550,6 +550,8 @@ function slideAway(root: HTMLElement, from: { y: string; shade: string; scroll: 
   leaving.onfinish = leaving.oncancel = () => root.remove();
 }
 
+const HANDLE_H = 40;
+
 export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -571,6 +573,7 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
         aria-modal="true"
         aria-label={label}
         className="sheet-in"
+        onScroll={(e) => e.currentTarget.toggleAttribute("data-scrolled", e.currentTarget.scrollTop > 0)}
         style={{
           position: "absolute",
           left: 0,
@@ -581,15 +584,19 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
           bottom: 0,
           background: "#FFFFFF",
           borderRadius: "16px 16px 0 0",
-          padding: "12px 24px calc(24px + env(safe-area-inset-bottom))",
+          padding: "0 24px calc(24px + env(safe-area-inset-bottom))",
           display: "flex",
           flexDirection: "column",
           gap: 24,
           maxHeight: "92dvh",
           overflowY: "auto",
+          scrollPaddingTop: 104, // room for the header, which stays put
         }}
       >
-        <span aria-hidden="true" style={{ alignSelf: "center", width: 40, height: 4, flexShrink: 0, borderRadius: 2, background: ROUND }} />
+        {/* The handle and the white above the title. With SheetHead it stays at the top while the rest scrolls. */}
+        <div aria-hidden="true" style={{ position: "sticky", top: 0, zIndex: 2, flexShrink: 0, height: HANDLE_H, margin: "0 -24px -24px", paddingTop: 12, background: "#FFFFFF" }}>
+          <span style={{ display: "block", width: 40, height: 4, margin: "0 auto", borderRadius: 2, background: ROUND }} />
+        </div>
         {children}
       </section>
     </div>
@@ -639,10 +646,10 @@ export function SheetBody({ view, children }: { view: string; children: ReactNod
   );
 }
 
-/** The words at the top of a sheet: which workout and day, the question, and a line or two under it. note is the smaller kind. */
+/** The words at the top of a sheet, which stay there if it scrolls, with a line under them once it has: which workout and day, the question, and a line or two under it. note is the smaller kind. */
 export function SheetHead({ over, right, title, text, note }: { over?: ReactNode; right?: string; title: string; text?: string; note?: string }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+    <div className="sheet-head" style={{ position: "sticky", top: HANDLE_H, zIndex: 2, flexShrink: 0, margin: "0 -24px -16px", padding: "0 24px 15px", background: "#FFFFFF", display: "flex", flexDirection: "column", gap: 4 }}>
       {over && (
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, color: GREY, ...TYPE.bodyMedium }}>
           <span>{over}</span>

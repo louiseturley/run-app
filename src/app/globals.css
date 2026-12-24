@@ -159,6 +159,15 @@ input::placeholder {
   }
 }
 
+/* The line under a sheet's header, once what's below has scrolled under it. */
+.sheet-head {
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.15s ease-out;
+}
+[data-scrolled] .sheet-head {
+  border-bottom-color: var(--line);
+}
+
 .fade-in {
   animation: fade 0.3s ease-out both;
 }
