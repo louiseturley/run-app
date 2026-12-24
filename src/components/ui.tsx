@@ -165,10 +165,11 @@ export function Stat({ value, unit = "", label, smallUnit, small }: { value: str
 
 export const TILE = 72;
 
-/** A workout's square. Each type is one file in public/tiles, so a new design only means replacing that file. */
-export function Tile({ name }: { name: TileName }) {
+/** A workout's square. Each type is one file in public/tiles, so a new design only means replacing that file.
+ * Done rows are half faded, and the tile a touch more, to 45% (0.9 of 0.5), as Louise's tiles ask. */
+export function Tile({ name, done }: { name: TileName; done?: boolean }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={`/tiles/${name}.svg`} alt="" width={TILE} height={TILE} draggable={false} style={{ display: "block", flexShrink: 0, borderRadius: 4 }} />;
+  return <img src={`/tiles/${name}.svg`} alt="" width={TILE} height={TILE} draggable={false} style={{ display: "block", flexShrink: 0, borderRadius: 4, opacity: done ? 0.9 : 1 }} />;
 }
 
 /** The dashed square for a day with nothing on it. */
@@ -218,7 +219,7 @@ export function WorkoutRow({
 } & Omit<HTMLAttributes<HTMLElement>, "title">) {
   const body = (
     <>
-      <Tile name={tile} />
+      <Tile name={tile} done={done} />
       <RowText over={over} strong={strong} title={title} sub={sub} />
       {after}
     </>

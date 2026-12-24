@@ -8,7 +8,7 @@ import { AddTile, Button, ChevronLeft, ChevronRight, GripIcon, PlusIcon, RowText
 import { dayName, dayOfMonth, formatRange, todayNZ } from "@/lib/dates";
 import { km as formatKm } from "@/lib/format";
 import { PHASE_LABEL, TOTAL_WEEKS, WEEKS, phaseOf, weekEnd, weekOf, weekStart } from "@/lib/plan";
-import { CONTROL_LINE, GREY, INK, LOOKS, inkAlpha, lookOf, minutes, tileOf, title, type TileName } from "@/lib/session";
+import { CONTROL_LINE, GREY, INK, LOOKS, gymTileOf, inkAlpha, lookOf, minutes, tileOf, title, type TileName } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { daysOfWeek, weekCounts, weekKm } from "@/lib/week";
 
@@ -109,7 +109,7 @@ export default function PlanWeek() {
       sub: `${s.slot === "race" ? "5K" : `${minutes(s)}min`}${s.source === "manual" ? " · Manual" : ""}`,
       done: s.status === "done",
     })),
-    ...d.gyms.map((g) => ({ id: g.id, kind: "gym" as const, date: d.date, title: g.name, image: "gym" as const, color: LOOKS.gym.color, sub: "Gym", done: g.done })),
+    ...d.gyms.map((g) => ({ id: g.id, kind: "gym" as const, date: d.date, title: g.name, image: gymTileOf(g.name), color: LOOKS.gym.color, sub: "Gym", done: g.done })),
   ];
 
   // ---- Drag and drop ----

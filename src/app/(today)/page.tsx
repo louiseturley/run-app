@@ -10,7 +10,7 @@ import { clock, km as formatKm, pace, runKm } from "@/lib/format";
 import { gymLine } from "@/lib/gym";
 import { howItWent } from "@/lib/howItWent";
 import { weekOf } from "@/lib/plan";
-import { GREY, INK, LOOKS, cells, headline, lookOf, minutes, tileOf, title, type Look, type TileName } from "@/lib/session";
+import { GREY, INK, LOOKS, cells, gymTileOf, headline, lookOf, minutes, tileOf, title, type Look, type TileName } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { Activity, GymSession, PlannedSession } from "@/lib/types";
 import { byDayOrder, daysOfWeek, weekCounts, weekKm } from "@/lib/week";
@@ -145,7 +145,7 @@ function GymHero({ gym, day, extra }: { gym: GymSession; day?: string; extra?: R
 function AlsoToday({ gym }: { gym: GymSession }) {
   return (
     <Link href={`/gym/${gym.id}`} className="press" aria-label={`Also today, ${gym.name}${gym.done ? ", done" : ""}`} style={{ display: "flex", alignItems: "center", gap: 16, opacity: gym.done ? 0.5 : 1 }}>
-      <Tile name="gym" />
+      <Tile name={gymTileOf(gym.name)} done={gym.done} />
       <RowText over="Also today" title={gym.name} sub={gym.is_class ? gymLine(gym) || "Gym" : "Gym"} />
     </Link>
   );
@@ -208,7 +208,7 @@ function WeekList({ week, today, showNext }: { week: number; today: string; show
       const sub = `${time}${names(true) && ` · ${names(true)} done`}${names(false) && `, then ${names(false)} at the gym`}`;
       rows.push({ key: s.id, date: d.date, title: title(s), sub, done: s.status === "done", tile: tileOf(s), href: `/session/${s.id}` });
     });
-    if (!d.runs.length) d.gyms.forEach((g) => rows.push({ key: g.id, date: d.date, title: g.name, sub: "Gym", done: g.done, tile: "gym", href: `/gym/${g.id}` }));
+    if (!d.runs.length) d.gyms.forEach((g) => rows.push({ key: g.id, date: d.date, title: g.name, sub: "Gym", done: g.done, tile: gymTileOf(g.name), href: `/gym/${g.id}` }));
   }
 
   // The next workout after today that isn't done, run or gym.

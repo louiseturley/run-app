@@ -86,7 +86,7 @@ export function lookOf(s: PlannedSession): Look {
 }
 
 /** The workout tiles in public/tiles, one file per type. To change a tile, replace its file. */
-export type TileName = "intervals" | "sharpener" | "threshold" | "tempo" | "goal-pace" | "time-trial" | "easy" | "easy-strides" | "long" | "race" | "gym";
+export type TileName = "intervals" | "sharpener" | "threshold" | "tempo" | "goal-pace" | "time-trial" | "easy" | "easy-strides" | "long" | "race" | "gym" | "gym-pull" | "gym-push" | "gym-legs" | "gym-pilates";
 
 export function tileOf(s: PlannedSession): TileName {
   const p = rx(s);
@@ -103,6 +103,10 @@ export function tileOf(s: PlannedSession): TileName {
       return p.type;
   }
 }
+
+/** Pull, Push, Legs and Pilates have their own tile; BodyPump, other classes and her own sessions share the plain gym one. */
+const GYM_TILES: Record<string, TileName> = { Pull: "gym-pull", Push: "gym-push", Legs: "gym-legs", Pilates: "gym-pilates" };
+export const gymTileOf = (name: string): TileName => GYM_TILES[name] ?? "gym";
 
 export function isQuality(s: PlannedSession): boolean {
   return ["interval", "threshold", "tempo", "goal_pace", "time_trial"].includes(kind(s));
