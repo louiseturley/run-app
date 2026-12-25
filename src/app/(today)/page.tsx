@@ -24,19 +24,19 @@ export default function Home() {
   const heroRun = todayRuns.find((s) => s.status !== "done");
   const doneRuns = todayRuns.filter((s) => s.status === "done");
   const nextRun = sessions.filter((s) => s.date > today && s.status !== "done").sort(byDayOrder)[0];
-  // A done gym session moves up beside the tick, like a done run. While today's run is still to do it stays under it, faded.
+  // Everything done today sits beside the tick at the top. The big one is the first still to do today, run first, then gym.
   const openGyms = todayGyms.filter((g) => !g.done);
-  const doneGyms = heroRun ? [] : todayGyms.filter((g) => g.done);
+  const doneGyms = todayGyms.filter((g) => g.done);
   const anyDone = doneRuns.length > 0 || doneGyms.length > 0;
-  const gymHero = todayRuns.length ? null : (openGyms[0] ?? null);
+  const gymHero = heroRun ? null : (openGyms[0] ?? null);
   // What's next once today is done: a gym session if it comes before the next run (a run wins on the same day).
   const nextGym = gyms.filter((g) => g.date > today && !g.done).sort((a, b) => a.date.localeCompare(b.date))[0];
   const nextIsGym = nextGym && (!nextRun || nextGym.date < nextRun.date) ? nextGym : null;
 
   // The week's "Next up" goes on the next workout, gym included, but only when nothing today still needs doing.
   const todayOpen = Boolean(heroRun || openGyms.length);
-  // Under what's done today, or with today's run: any gym session that isn't the big one.
-  const also = heroRun ? todayGyms : gymHero ? openGyms.slice(1) : openGyms;
+  // Under the big one: any other gym session still to do today.
+  const also = heroRun ? openGyms : openGyms.slice(1);
   const alsoRows = also.length > 0 && (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 40 }}>
       {also.map((g) => (
@@ -44,24 +44,12 @@ export default function Home() {
       ))}
     </div>
   );
-  const showNext = !heroRun && !gymHero;
-  const nothingLeft = showNext && !nextRun && !nextIsGym && !anyDone;
+  const nothingLeft = !todayOpen && !nextRun && !nextIsGym && !anyDone;
   const counts = weekCounts(week, sessions, gyms);
 
   // The parts of the screen, top to bottom, so only the first goes without a band above it.
   const parts: { key: string; label: string; body: ReactNode }[] = [];
-  if (anyDone || (showNext && also.length > 0)) {
-    parts.push({
-      key: "done",
-      label: "Done today",
-      body: (
-        <>
-          {anyDone && <Complete runs={doneRuns} gyms={doneGyms} activities={activities} />}
-          {!heroRun && !gymHero && alsoRows}
-        </>
-      ),
-    });
-  }
+  if (anyDone) parts.push({ key: "done", label: "Done today", body: <Complete runs={doneRuns} gyms={doneGyms} activities={activities} /> });
   if (heroRun) parts.push({ key: "today", label: "Today’s session", body: <RunHero session={heroRun} extra={alsoRows} /> });
   else if (gymHero) parts.push({ key: "today", label: "Today’s session", body: <GymHero gym={gymHero} extra={alsoRows} /> });
   else if (nextIsGym) parts.push({ key: "next", label: "Next session", body: <GymHero gym={nextIsGym} day={upNextDay(nextIsGym.date, today)} /> });
@@ -71,7 +59,7 @@ export default function Home() {
   return (
     <main className="screen">
       {parts.map((p, i) => (
-        <Section key={p.key} label={p.label} first={i === 0} style={p.key === "done" ? { paddingTop: 24, paddingBottom: also.length && showNext ? 32 : 24 } : { paddingTop: 32 }}>
+        <Section key={p.key} label={p.label} first={i === 0} style={p.key === "done" ? { paddingTop: 24, paddingBottom: 24 } : { paddingTop: 32 }}>
           {p.body}
         </Section>
       ))}
@@ -126,7 +114,7 @@ function GymHero({ gym, day, extra }: { gym: GymSession; day?: string; extra?: R
 
 function AlsoToday({ gym }: { gym: GymSession }) {
   return (
-    <Link href={`/gym/${gym.id}`} className="press" aria-label={`Also today, ${gym.name}${gym.done ? ", done" : ""}`} style={{ display: "flex", alignItems: "center", gap: 16, opacity: gym.done ? 0.75 : 1 }}>
+    <Link href={`/gym/${gym.id}`} className="press" aria-label={`Also today, ${gym.name}`} style={{ display: "flex", alignItems: "center", gap: 16 }}>
       <Tile name={gymTileOf(gym.name)} />
       <RowText over="Also today" title={gym.name} sub={gym.is_class ? gymLine(gym) || "Gym" : "Gym"} />
     </Link>
