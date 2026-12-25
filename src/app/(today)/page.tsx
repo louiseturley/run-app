@@ -50,10 +50,12 @@ export default function Home() {
   // The parts of the screen, top to bottom, so only the first goes without a band above it.
   const parts: { key: string; label: string; body: ReactNode }[] = [];
   if (anyDone) parts.push({ key: "done", label: "Done today", body: <Complete runs={doneRuns} gyms={doneGyms} activities={activities} /> });
-  if (heroRun) parts.push({ key: "today", label: "Today’s session", body: <RunHero session={heroRun} extra={alsoRows} /> });
-  else if (gymHero) parts.push({ key: "today", label: "Today’s session", body: <GymHero gym={gymHero} extra={alsoRows} /> });
-  else if (nextIsGym) parts.push({ key: "next", label: "Next session", body: <GymHero gym={nextIsGym} day={upNextDay(nextIsGym.date, today)} /> });
-  else if (nextRun) parts.push({ key: "next", label: "Next session", body: <RunHero session={nextRun} day={upNextDay(nextRun.date, today)} /> });
+  // With something already done, "Today" is above that, so the one still to do says "Also today".
+  const over = anyDone ? "Also today" : "Today";
+  if (heroRun) parts.push({ key: "today", label: "Today’s session", body: <RunHero session={heroRun} over={over} extra={alsoRows} /> });
+  else if (gymHero) parts.push({ key: "today", label: "Today’s session", body: <GymHero gym={gymHero} over={over} extra={alsoRows} /> });
+  else if (nextIsGym) parts.push({ key: "next", label: "Next session", body: <GymHero gym={nextIsGym} over={`Up next: ${upNextDay(nextIsGym.date, today)}`} upNext /> });
+  else if (nextRun) parts.push({ key: "next", label: "Next session", body: <RunHero session={nextRun} over={`Up next: ${upNextDay(nextRun.date, today)}`} /> });
   if (nothingLeft) parts.push({ key: "over", label: "Today", body: <TitleBlock over="Today">That’s the plan done!</TitleBlock> });
 
   return (
@@ -74,14 +76,14 @@ export default function Home() {
   );
 }
 
-/** Today's run, or (with a day) the next one coming up. */
-function RunHero({ session, day, extra }: { session: PlannedSession; day?: string; extra?: ReactNode }) {
+/** Today's run, or the next one coming up. */
+function RunHero({ session, over, extra }: { session: PlannedSession; over: string; extra?: ReactNode }) {
   const h = headline(session);
   const c = cells(session);
   return (
     <>
       <Link href={`/session/${session.id}`} className="press" style={{ display: "block" }}>
-        <TitleBlock over={day ? `Up next: ${day}` : "Today"}>
+        <TitleBlock over={over}>
           {title(session)}
           {session.source === "manual" && " · Manual"}
         </TitleBlock>
@@ -98,12 +100,12 @@ function RunHero({ session, day, extra }: { session: PlannedSession; day?: strin
   );
 }
 
-/** Today's gym session, or (with a day) the next one coming up. */
-function GymHero({ gym, day, extra }: { gym: GymSession; day?: string; extra?: ReactNode }) {
+/** Today's gym session, or the next one coming up. */
+function GymHero({ gym, over, upNext = false, extra }: { gym: GymSession; over: string; upNext?: boolean; extra?: ReactNode }) {
   return (
     <>
       <Link href={`/gym/${gym.id}`} className="press" style={{ display: "block" }}>
-        <TitleBlock over={day ? `Up next: ${day}` : "Today"}>{day ? (gym.is_class ? "Gym class" : "Gym") : `Gym · ${gymKindLabel(gym)}`}</TitleBlock>
+        <TitleBlock over={over}>{upNext ? (gym.is_class ? "Gym class" : "Gym") : `Gym · ${gymKindLabel(gym)}`}</TitleBlock>
         <HeroName>{gym.name}</HeroName>
         <GymSummary gym={gym} />
       </Link>
