@@ -105,7 +105,7 @@ export function CompleteDetails({ session: s, onUndo }: { session: PlannedSessio
     : activity?.source === "garmin"
       ? null
       : {
-          head: activity ? "Entered by you." : "Ticked off.",
+          head: activity ? "Entered by you" : "Ticked off",
           text: !activity
             ? "No run is saved for this one."
             : isQuality(s)

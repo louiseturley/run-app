@@ -1,5 +1,5 @@
-// "How it went" on a completed workout: a short headline from the section 2 verdicts, then up to three short sentences:
-// how it was paced, how hard it was (only when heart rate is good enough), and what it means for next time.
+// "How it went" on a completed workout: a title saying what happened ("Strong finish"), then a few short sentences: how
+// many reps were on target, how it was paced, how hard it was (only when heart rate is good enough), and what it means for next time.
 // Only for runs from Garmin; a run typed in by hand keeps its own "Entered by you" box.
 import { driftOf, judgeEasy, judgeLong, judgeRepSession, judgeTempo, judgeTrial, type EasyReason, type RepResult, type Verdict } from "@/rules/judging";
 import { driftFromLaps } from "@/rules/improvement";
@@ -24,7 +24,46 @@ export interface HowItWent {
   reps: RepResult[];
 }
 
-const HEADLINE: Record<Verdict, string> = { on_target: "On target.", slightly_off: "Slightly off.", miss: "Off target." };
+/** Every title, picked by Louise on 26 Dec 2026 in place of "On target" and "Off target". Time trials and the race use the time. */
+const TITLE = {
+  steady: "Steady all the way",
+  strongFinish: "Strong finish",
+  faded: "Faded late",
+  uneven: "Up and down",
+  onPace: "Right on pace",
+  justOff: "Just off the pace",
+  tough: "Tough one today",
+  tooHard: "Harder than planned",
+  short: "Shorter than planned",
+  noSplits: "Done, without splits",
+  easy: "Nice and easy",
+  long: "Strong and steady",
+  tooQuick: "Quicker than easy",
+  hrHigh: "Harder than easy",
+  drift: "Heart rate crept up",
+} as const;
+
+/** The title for reps and blocks. The order matches pacingLine, so the title and the first sentence agree. */
+function repTitle(r: { completed: number; planned: number; onTarget: number }, pacing: Pacing | null, change: Reason | null, what: string): string {
+  const off = r.completed - r.onTarget;
+  if (r.completed < r.planned) return `Some ${what}s missing`;
+  if (r.onTarget / r.completed < JUDGING.session.missShareBelow) return TITLE.tough;
+  if (pacing?.shape === "faded") return TITLE.faded;
+  if (off) return `${word(off)} slow ${what}${off === 1 ? "" : "s"}`;
+  if (change === "too_hard") return TITLE.tooHard;
+  if (pacing?.shape === "sped_up") return TITLE.strongFinish;
+  if (pacing?.shape === "uneven") return TITLE.uneven;
+  return pacing ? TITLE.steady : TITLE.onPace;
+}
+
+/** The title for easy and long runs: the first thing that wasn't easy, or that it was. */
+function easyTitle(reasons: EasyReason[], long: boolean): string {
+  if (reasons.includes("too_quick")) return TITLE.tooQuick;
+  if (reasons.includes("hr_high")) return TITLE.hrHigh;
+  if (reasons.includes("drift")) return TITLE.drift;
+  if (reasons.includes("short")) return TITLE.short;
+  return long ? TITLE.long : TITLE.easy;
+}
 
 /** "4:24 to 4:29/km", or "5:01 and 5:03/km" for two. */
 function paceSpread(paces: number[]): string {
@@ -168,17 +207,17 @@ function judged(s: PlannedSession, a: Activity, hrTrace: number[] | null, sessio
       const what = p.type === "interval" ? "rep" : "block";
       const n = repCount(p);
       if (p.note === "sharpener") {
-        return { verdict: null, headline: "Done.", detail: "A sharpener for race day, so it isn’t scored.", reps: [] };
+        return { verdict: null, headline: "Done", detail: "A sharpener for race day, so it isn’t scored.", reps: [] };
       }
       if (!paces.length) {
-        return { verdict: null, headline: "Done, without splits.", detail: `Your watch didn’t split the ${what}s, so they can’t be checked.`, reps: [] };
+        return { verdict: null, headline: TITLE.noSplits, detail: `Your watch didn’t split the ${what}s, so they can’t be checked.`, reps: [] };
       }
       const goal = p.type === "goal_pace";
       const [lo, hi] = goal ? [p.goal_s_per_km!, p.goal_s_per_km!] : p.band_s_per_km!;
       const work = joinLaps([...fit.work, ...fit.rec]);
       const r = judgeRepSession({ paces, planned: n, lo, hi, goalPace: goal, threshold: p.type === "threshold", workHr: work?.avg_hr ?? null });
       const whats = `${what}${n === 1 ? "" : "s"}`;
-      const head =
+      const count =
         r.completed < n
           ? `${word(r.completed)} of ${n} ${whats} run, ${r.onTarget} on target.`
           : r.onTarget === n
@@ -192,25 +231,40 @@ function judged(s: PlannedSession, a: Activity, hrTrace: number[] | null, sessio
       const change = reasonToChange({ paces, onTarget: r.onTarget, lo, pacing, effort, threshold: p.type === "threshold" });
       const missing = n - r.completed;
       const detail = say(
+        count,
         pacingLine(paces, r.reps, pacing, what, lo, target, Boolean(effort?.strain)),
         missing > 0 ? `The other ${missing === 1 ? what : `${missing} ${what}s`} didn’t show up on your watch.` : effortLine(effort, what, paces.length, pacing),
         change ? changeLine(change, what, lo, hi) : nextLine(s, sessions),
       );
       const short =
         r.completed < n ? `${r.completed} of ${n} ${whats}, ${r.onTarget} on target` : r.onTarget === n ? `${whats} on target` : `${r.onTarget} of ${n} ${whats} on target`;
-      return { verdict: r.verdict, headline: head, detail, short, reps: r.reps };
+      return { verdict: r.verdict, headline: repTitle(r, pacing, change, what), detail, short, reps: r.reps };
     }
     case "tempo": {
       const block = fit.work[0];
-      if (!block?.avg_pace_s_per_km) return { verdict: null, headline: "Done, without splits.", detail: "Your watch didn’t split the tempo block, so it can’t be checked.", reps: [] };
+      if (!block?.avg_pace_s_per_km) return { verdict: null, headline: TITLE.noSplits, detail: "Your watch didn’t split the tempo block, so it can’t be checked.", reps: [] };
       const r = judgeTempo({ pace: block.avg_pace_s_per_km, lo: p.band_s_per_km![0], hi: p.band_s_per_km![1], minutes: block.time_s / 60, plannedMinutes: p.block_min! });
       // Auto Lap's 1km laps show how it was paced.
       const split = splitOf(fit.parts[0]);
       const slowed = split !== null && split > FEEDBACK.steadyWithin;
       const tooSlow = r.rep.verdict === "miss";
+      const cutShort = block.time_s / 60 / p.block_min! < JUDGING.tempoMinutesOnTarget;
+      const title = cutShort
+        ? TITLE.short
+        : tooSlow
+          ? TITLE.tough
+          : slowed
+            ? TITLE.faded
+            : r.rep.verdict === "slightly_off"
+              ? TITLE.justOff
+              : split === null
+                ? TITLE.onPace
+                : split < -FEEDBACK.steadyWithin
+                  ? TITLE.strongFinish
+                  : TITLE.steady;
       return {
         verdict: r.verdict,
-        headline: HEADLINE[r.verdict],
+        headline: title,
         detail: say(
           `${pace(block.avg_pace_s_per_km)}/km for ${clock(block.time_s)}, against ${band(p.band_s_per_km!)}.`,
           split === null ? null : slowed ? `The second half was ${split}secs/km slower.` : split < -FEEDBACK.steadyWithin ? "You had enough left to finish faster." : "You kept a steady pace.",
@@ -224,7 +278,7 @@ function judged(s: PlannedSession, a: Activity, hrTrace: number[] | null, sessio
       const measuredKm = t ? t.distance_m / 1000 : (a.distance_km ?? 0);
       const time = t ? t.time_s : (a.time_s ?? 0);
       const r = judgeTrial(p.distance_km!, measuredKm, time);
-      if (!r) return { verdict: null, headline: `${km(measuredKm)}km in ${clock(time)}.`, detail: `Not close enough to ${p.distance_km}km to count as a checkpoint.`, reps: [] };
+      if (!r) return { verdict: null, headline: `${km(measuredKm)}km in ${clock(time)}`, detail: `Not close enough to ${p.distance_km}km to count as a checkpoint.`, reps: [] };
       const limits = JUDGING.trials[p.distance_km!];
       const detail = r.beat
         ? `Under ${clock(limits.beat)}: a big step forward.`
@@ -240,10 +294,10 @@ function judged(s: PlannedSession, a: Activity, hrTrace: number[] | null, sessio
             : split < -ADAPTATION.trialSplitCause
               ? `Your second half was ${-split}secs/km faster, so you had more left.`
               : "You paced it evenly.";
-      return { verdict: r.verdict, headline: `${clock(r.time_s)} for ${p.distance_km}km.`, detail: say(detail, paced, nextLine(s, sessions)), reps: [] };
+      return { verdict: r.verdict, headline: `${clock(r.time_s)} for ${p.distance_km}km`, detail: say(detail, paced, nextLine(s, sessions)), reps: [] };
     }
     case "race":
-      return { verdict: null, headline: a.time_s ? `${clock(a.time_s)} for 5km.` : "Race done.", detail: "Race day isn’t scored. Well run.", reps: [] };
+      return { verdict: null, headline: a.time_s ? `${clock(a.time_s)} for 5km` : "Race done", detail: "Race day isn’t scored. Well run.", reps: [] };
     case "long":
     case "easy":
     default: {
@@ -258,7 +312,7 @@ function judged(s: PlannedSession, a: Activity, hrTrace: number[] | null, sessio
       const level = long && drift !== null && a.avg_hr ? ` Heart rate ${drift > 0 ? `only rose ${drift}bpm` : "didn’t rise"} from the first half to the second.` : "";
       const summary = notes.length ? notes.slice(0, 2).join(" ") : `${pace(a.avg_pace_s_per_km)}/km${a.avg_hr ? ` at an average ${a.avg_hr}bpm` : ""}, easy as planned.${level}`;
       const detail = say(summary, easyChange(a.avg_pace_s_per_km, a.avg_hr, drift, long) ?? nextLine(s, sessions));
-      return { verdict: r.verdict, headline: HEADLINE[r.verdict], detail, reps: [] };
+      return { verdict: r.verdict, headline: easyTitle(r.reasons, long), detail, reps: [] };
     }
   }
 }

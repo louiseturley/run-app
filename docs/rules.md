@@ -151,10 +151,14 @@ Race day (10 or 11 Apr): target 23:00 (1380 s), or the goal set by rule 1.24. Ve
 
 What the feedback says ("How it went", added 23 Dec 2026)
 
-The headline says how many reps were on target. Under it come up to three short sentences: how it was paced, how hard it was, and what it means for next time. These only choose the words; they never change a verdict or the plan.
+The title says what happened (26 Dec 2026, Louise's pick, in place of "On target" and "Off target"). Under it come a few short sentences: how many reps were on target, how it was paced, how hard it was, and what it means for next time. These only choose the words; they never change a verdict or the plan.
 
 | Part | Rule |
 |---|---|
+| Title, reps and blocks (the first that applies) | "Some reps missing" (fewer found than planned); "Tough one today" (fewer than half on target); "Faded late" (slowing); "One slow rep", "Two slow reps" (off target); "Harder than planned" (reason 2 below); "Strong finish" (finishing faster); "Up and down" (uneven); "Steady all the way". "Right on pace" when there's one block and no pacing to compare. "Done, without splits" with no laps. |
+| Title, tempo (the first that applies) | "Shorter than planned" (under 90% of the minutes); "Tough one today" (pace a miss); "Faded late"; "Just off the pace" (pace slightly off); "Strong finish"; "Steady all the way", or "Right on pace" when the halves can't be compared. |
+| Title, easy and long runs (the first that applies) | "Quicker than easy" (pace); "Harder than easy" (heart rate); "Heart rate crept up" (long-run drift); "Shorter than planned"; otherwise "Nice and easy" (easy) or "Strong and steady" (long). The limits are the ones for on target above. |
+| Title, time trials and the race | The time: "14:54 for 3.22km". |
 | Pacing | The last rep against the start (the first rep of two, or the average of the first two when there are more). Within 4 s/km is steady; more than 4 slower is slowing; more than 4 faster is finishing faster. Steady by that measure but with reps more than 10 s/km apart is uneven. |
 | Heart rate is used only if | every rep has it, reps are 2 minutes or longer, every rep is above the warm-up's average and at least 100 bpm, and nothing reads over 196 (4.13). Otherwise it's left out. Reps are compared only with each other, because a wrist sensor lags equally in each. |
 | How hard it was | Up to 10 bpm higher in the last rep than at the start is normal (said only when the pace was steady). 15 or more without speeding up is a climb. Threshold blocks averaging 175 or lower are comfortable, and over 185 is above the limit. In between, nothing is said. |

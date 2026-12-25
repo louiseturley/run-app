@@ -107,7 +107,7 @@ export function buildExport({ sessions, gyms, activities, adjustments, today }: 
     ].filter(Boolean);
     md.push(`- ${formatDay(a.date)} · ${title(s)} (${describe(rx(s))}): ${bits.join(", ")}${a.source === "manual" ? " · typed in by hand" : " · from Garmin"}`);
     if (reps.length) md.push(`  - ${rx(s).type === "interval" ? "Reps" : "Blocks"}: ${reps.map(pace).join(", ")}`);
-    if (how?.verdict) md.push(`  - How it went: ${how.headline} ${how.detail}`.trimEnd());
+    if (how?.verdict) md.push(`  - How it went: ${how.headline}. ${how.detail}`);
   }
 
   md.push("", "## Changes the plan has made", "");
