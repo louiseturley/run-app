@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type InputHTMLAttributes, type PointerEvent, type ReactNode } from "react";
 import { AXIS_LINE, CONTROL_LINE, DANGER, DIVIDER, GREY, INK, ROUND, SUBTLE, graph, inkAlpha, type TileName } from "@/lib/session";
+import { PLAN_TAPPED, forgetPlanWeek } from "@/lib/planWeek";
 import type { PlannedSession } from "@/lib/types";
 
 /** Every text size in the app, named as in Figma. */
@@ -511,6 +512,8 @@ export function TabBar({ onTap }: { onTap?: (href: string) => void }) {
               key={t.href}
               href={t.href}
               onClick={() => {
+                forgetPlanWeek();
+                if (t.href === "/plan" && path === "/plan") window.dispatchEvent(new Event(PLAN_TAPPED));
                 if (t.href !== current) setTapped(t.href);
                 if (t.href !== path) onTap?.(t.href);
               }}

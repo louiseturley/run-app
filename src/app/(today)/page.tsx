@@ -6,13 +6,13 @@ import { useState, type ReactNode } from "react";
 import { GymSummary, gymKindLabel } from "@/components/GymParts";
 import { DoneMark, HeroName, HeroNumber, PlusMinusIcon, RowText, RowTick, Section, SessionGraph, Stat, TYPE, Tile, TitleBlock, WorkoutRow } from "@/components/ui";
 import { dayName, todayNZ, upNextDay } from "@/lib/dates";
-import { clock, km as formatKm, pace, runKm } from "@/lib/format";
+import { clock, pace, runKm } from "@/lib/format";
 import { gymLine } from "@/lib/gym";
 import { weekOf } from "@/lib/plan";
 import { DIVIDER, GREY, INK, cells, gymTileOf, headline, minutes, tileOf, title, type TileName } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { Activity, GymSession, PlannedSession } from "@/lib/types";
-import { byDayOrder, daysOfWeek, weekCounts, weekKm } from "@/lib/week";
+import { byDayOrder, daysOfWeek, weekCounts } from "@/lib/week";
 
 export default function Home() {
   const { sessions, gyms, activities } = useStore();
@@ -77,12 +77,9 @@ export default function Home() {
       ))}
       <Section label="This week">
         <h2 style={{ margin: 0, ...TYPE.h20 }}>This week</h2>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, ...TYPE.small, color: GREY, marginTop: 12 }}>
-          <span>
-            {counts.done < counts.total ? `Workouts remaining: ${counts.total - counts.done}` : `Workouts done: ${counts.done}`} of {counts.total}
-          </span>
-          <span>{formatKm(weekKm(week, activities))}km</span>
-        </div>
+        <p style={{ margin: "12px 0 0", ...TYPE.small, color: GREY }}>
+          {counts.done < counts.total ? `Workouts remaining: ${counts.total - counts.done}` : `Workouts done: ${counts.done}`} of {counts.total}
+        </p>
         <WeekList week={week} today={today} showNext={!todayOpen} />
       </Section>
     </main>

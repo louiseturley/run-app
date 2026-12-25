@@ -2,17 +2,18 @@
 // Plan tab, week view. This week and next can be changed: hold and drag to move, or add a workout.
 // Past weeks and weeks after next are read-only (the adaptive rules may rewrite them).
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AddSheet } from "@/components/AddSheet";
 import { AddTile, Button, ChevronLeft, ChevronRight, GripIcon, PlusIcon, RowText, RowTick, TILE, TYPE, WorkoutRow } from "@/components/ui";
 import { dayName, dayOfMonth, formatRange, todayNZ } from "@/lib/dates";
 import { km as formatKm } from "@/lib/format";
 import { PHASE_LABEL, TOTAL_WEEKS, WEEKS, phaseOf, weekEnd, weekOf, weekStart } from "@/lib/plan";
 import { CONTROL_LINE, GREY, INK, LOOKS, gymTileOf, inkAlpha, lookOf, minutes, tileOf, title, type TileName } from "@/lib/session";
+import { PLAN_TAPPED, keepPlanWeek, takePlanWeek } from "@/lib/planWeek";
 import { useStore } from "@/lib/store";
 import { daysOfWeek, weekCounts, weekKm } from "@/lib/week";
 
-const WEEK_KEY = "plan-week";
+const AWAY_MS = 3_600_000; // back in the app after this long counts as opening Plan again
 // Swiping between weeks.
 const PANEL_GAP = 48; // space between one week and the next as they slide
 const SETTLE_MS = 260; // how long the week takes to finish sliding after letting go
@@ -85,14 +86,32 @@ export default function PlanWeek() {
   };
   useEffect(() => () => clearTimeout(settleTimer.current), []);
 
-  // Remember which week was open while moving between tabs.
-  useEffect(() => {
-    const saved = Number(sessionStorage.getItem(WEEK_KEY));
-    if (saved >= 1 && saved <= TOTAL_WEEKS) setWeek(saved);
+  // Plan opens on the current week, except when going back from a workout opened in another one (planWeek.ts).
+  useLayoutEffect(() => {
+    const back = takePlanWeek();
+    if (back) setWeek(back);
   }, []);
+  // Tapping the Plan tab again, or coming back to the app after a while, returns to the current week too.
+  const goHome = useRef(() => {});
+  goHome.current = () => {
+    const now = weekOf(todayNZ());
+    if (Math.abs(now - weekNow.current) === 1) goToWeek(now);
+    else setWeek(now);
+  };
   useEffect(() => {
-    sessionStorage.setItem(WEEK_KEY, String(week));
-  }, [week]);
+    let left = 0;
+    const tapped = () => goHome.current();
+    const seen = () => {
+      if (document.visibilityState === "hidden") left = Date.now();
+      else if (left && Date.now() - left > AWAY_MS) goHome.current();
+    };
+    window.addEventListener(PLAN_TAPPED, tapped);
+    document.addEventListener("visibilitychange", seen);
+    return () => {
+      window.removeEventListener(PLAN_TAPPED, tapped);
+      document.removeEventListener("visibilitychange", seen);
+    };
+  }, []);
 
   const editable = week === current || week === current + 1;
   const days = daysOfWeek(week, sessions, gyms);
@@ -230,6 +249,7 @@ export default function PlanWeek() {
 
   const open = (tile: Tile) => {
     if (justDragged.current || drag) return;
+    keepPlanWeek(week);
     router.push(tile.kind === "run" ? `/session/${tile.id}` : `/gym/${tile.id}`);
   };
 
