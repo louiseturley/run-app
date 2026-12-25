@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Activity } from "./types";
-import { kmBetween, weekKm } from "./week";
+import { seedSessions } from "./plan";
+import { kmBetween, weekCounts, weekKm } from "./week";
 
 const run = (date: string, distance_km: number | null, planned_session_id: string | null = "x") =>
   ({ date, distance_km, planned_session_id }) as Activity;
@@ -19,4 +20,13 @@ describe("km run", () => {
     expect(weekKm(3, runs)).toBe(0);
   });
   it("adds the whole plan", () => expect(kmBetween("2026-12-21", "2027-04-11", runs)).toBeCloseTo(23.3));
+});
+
+describe("weekCounts", () => {
+  it("counts the race in week 16", () => {
+    const plan = seedSessions();
+    expect(weekCounts(16, plan, [])).toEqual({ done: 0, total: 3 });
+    const allButRace = plan.map((s) => (s.slot === "race" ? s : { ...s, status: "done" as const }));
+    expect(weekCounts(16, allButRace, [])).toEqual({ done: 2, total: 3 });
+  });
 });

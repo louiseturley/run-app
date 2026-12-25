@@ -39,9 +39,9 @@ export function weekKm(week: number, activities: Activity[]): number {
   return kmBetween(weekStart(week), weekEnd(week), activities);
 }
 
-/** Sessions that sit in a plan week by their current date. */
+/** Workouts done and planned in a week, by their current date: runs, gym and the race. Home and Plan both use this. */
 export function weekCounts(week: number, sessions: PlannedSession[], gyms: GymSession[]) {
-  const runs = sessions.filter((s) => weekOf(s.date) === week && s.slot !== "race");
+  const runs = sessions.filter((s) => weekOf(s.date) === week);
   const gym = gyms.filter((g) => weekOf(g.date) === week);
   return {
     done: runs.filter((s) => s.status === "done").length + gym.filter((g) => g.done).length,
